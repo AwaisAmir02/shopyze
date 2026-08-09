@@ -11,6 +11,8 @@ use App\Http\Controllers\Client\SettingsController;
 use App\Http\Controllers\Client\AppearanceController;
 use App\Http\Controllers\Client\BillingController;
 use App\Http\Controllers\Client\SupportTicketController;
+use App\Http\Controllers\Client\StorefrontSectionController;
+use App\Http\Controllers\Client\TestimonialController;
 
 // Auth Routes (Public for resolved tenants)
 Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -48,6 +50,19 @@ Route::middleware(['auth:client'])->group(function () {
         // Appearance Theme Customization
         Route::get('appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
         Route::put('appearance', [AppearanceController::class, 'update'])->name('appearance.update');
+
+        // Homepage Sections
+        Route::post('appearance/sections/reorder', [StorefrontSectionController::class, 'reorder'])->name('appearance.sections.reorder');
+        Route::resource('appearance/sections', StorefrontSectionController::class)
+            ->except(['show'])
+            ->parameters(['sections' => 'section'])
+            ->names('appearance.sections');
+
+        // Testimonials
+        Route::resource('appearance/testimonials', TestimonialController::class)
+            ->except(['show'])
+            ->parameters(['testimonials' => 'testimonial'])
+            ->names('appearance.testimonials');
 
         // Subscription & Billing Renewal
         Route::get('billing', [BillingController::class, 'index'])->name('billing');

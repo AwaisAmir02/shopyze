@@ -37,11 +37,14 @@ class CategoryController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'parent_id' => 'nullable|exists:categories,id',
+            'nav_badge' => 'nullable|string|max:20',
         ]);
 
         Category::create([
             'name' => $request->name,
             'parent_id' => $request->parent_id,
+            'is_featured_in_nav' => $request->boolean('is_featured_in_nav'),
+            'nav_badge' => $request->nav_badge,
         ]);
 
         return redirect()->route('client.categories.index')->with('success', 'Category created successfully.');
@@ -66,11 +69,14 @@ class CategoryController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'parent_id' => 'nullable|exists:categories,id|different:id',
+            'nav_badge' => 'nullable|string|max:20',
         ]);
 
         $category->update([
             'name' => $request->name,
             'parent_id' => $request->parent_id,
+            'is_featured_in_nav' => $request->boolean('is_featured_in_nav'),
+            'nav_badge' => $request->nav_badge,
         ]);
 
         return redirect()->route('client.categories.index')->with('success', 'Category updated successfully.');

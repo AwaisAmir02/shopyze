@@ -51,6 +51,21 @@
                         @endforeach
                     </select>
                 </div>
+
+                <!-- Navigation Badge -->
+                <div>
+                    <label for="nav_badge" class="block text-sm font-semibold text-slate-700">Nav Badge (Optional)</label>
+                    <input type="text" name="nav_badge" id="nav_badge" value="{{ old('nav_badge', $category->nav_badge) }}" placeholder="e.g. HOT, SALE, NEW"
+                        class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
+                    <p class="mt-1 text-xs text-slate-400">Shows a small badge next to this category in the storefront header menu.</p>
+                </div>
+
+                <!-- Featured in Nav -->
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                    <input type="checkbox" name="is_featured_in_nav" value="1" {{ old('is_featured_in_nav', $category->is_featured_in_nav) ? 'checked' : '' }}
+                        class="h-4 w-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500">
+                    <span class="text-sm font-medium text-slate-700">Feature in header navigation</span>
+                </label>
             </div>
 
             <!-- Submit Buttons -->

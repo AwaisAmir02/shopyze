@@ -19,37 +19,83 @@ class AppearanceController extends Controller
 
     /**
      * Update the appearance customization settings.
+     *
+     * Each tab in the Appearance UI (branding, header/nav, offer strip,
+     * footer/social, SEO) posts here independently, so every field is
+     * validated as optional and only written when actually present in the
+     * request - a "Branding" tab submission must never wipe SEO fields
+     * it didn't include, etc. Boolean toggles are read with
+     * Request::boolean() and only touched when their form was the one
+     * submitted (checked via a same-named hidden input the form emits
+     * alongside the checkbox, so the field is always present when that
+     * tab is the one being saved).
      */
     public function update(Request $request)
     {
         $tenant = app('tenant');
 
-        $data = $request->validate([
+        $hexColor = 'nullable|string|max:10|regex:/^#[0-9a-fA-F]{6}$/';
+
+        $validated = $request->validate([
             'logo_path' => 'nullable|string|max:500',
             'banner_path' => 'nullable|string|max:500',
-            'accent_color' => 'required|string|max:10|regex:/^#[0-9a-fA-F]{6}$/',
+            'favicon_path' => 'nullable|string|max:500',
+            'accent_color' => $hexColor,
+            'primary_color' => $hexColor,
+            'background_color' => $hexColor,
+            'button_color' => $hexColor,
+            'button_text_color' => $hexColor,
+            'text_color' => $hexColor,
             'tagline' => 'nullable|string|max:255',
             'subheadline' => 'nullable|string|max:255',
             'logo_file' => 'nullable|image|max:2048',
             'banner_file' => 'nullable|image|max:4096',
+            'favicon_file' => 'nullable|image|max:512',
+
+            'announcement_bar_enabled' => 'nullable|boolean',
+            'announcement_bar_text' => 'nullable|string|max:255',
+            'offer_marquee_enabled' => 'nullable|boolean',
+            'offer_marquee_text' => 'nullable|string|max:255',
+
+            'seo_heading' => 'nullable|string|max:255',
+            'seo_subheading' => 'nullable|string|max:255',
+            'seo_body' => 'nullable|string|max:10000',
+            'seo_cta_enabled' => 'nullable|boolean',
+
+            'footer_address' => 'nullable|string|max:255',
+            'contact_phone' => 'nullable|string|max:50',
+            'contact_email' => 'nullable|email|max:255',
+            'facebook_url' => 'nullable|url|max:255',
+            'instagram_url' => 'nullable|url|max:255',
+            'whatsapp_url' => 'nullable|url|max:255',
+            'youtube_url' => 'nullable|url|max:255',
+            'tiktok_url' => 'nullable|url|max:255',
+            'newsletter_enabled' => 'nullable|boolean',
         ]);
 
-        // Process File Uploads if available
+        // File uploads override the corresponding *_path field, if provided.
         if ($request->hasFile('logo_file')) {
-            $path = $request->file('logo_file')->store('uploads', 'public');
-            $data['logo_path'] = '/storage/' . $path;
+            $validated['logo_path'] = '/storage/' . $request->file('logo_file')->store('uploads', 'public');
         }
-
         if ($request->hasFile('banner_file')) {
-            $path = $request->file('banner_file')->store('uploads', 'public');
-            $data['banner_path'] = '/storage/' . $path;
+            $validated['banner_path'] = '/storage/' . $request->file('banner_file')->store('uploads', 'public');
+        }
+        if ($request->hasFile('favicon_file')) {
+            $validated['favicon_path'] = '/storage/' . $request->file('favicon_file')->store('uploads', 'public');
+        }
+        unset($validated['logo_file'], $validated['banner_file'], $validated['favicon_file']);
+
+        // Only persist a boolean toggle when its tab actually submitted it.
+        // Request::validate() already omits any optional field the request
+        // didn't send at all, so $validated only ever contains what this
+        // particular tab's form actually posted.
+        foreach (['announcement_bar_enabled', 'offer_marquee_enabled', 'seo_cta_enabled', 'newsletter_enabled'] as $flag) {
+            if ($request->has($flag)) {
+                $validated[$flag] = $request->boolean($flag);
+            }
         }
 
-        // Clean up input fields that might be null
-        unset($data['logo_file']);
-        unset($data['banner_file']);
-
-        $tenant->update($data);
+        $tenant->update($validated);
 
         ActivityLog::log('appearance.updated', 'Updated store branding/appearance settings', $tenant);
 

@@ -1,0 +1,252 @@
+@php
+    $config = $section->config ?? [];
+    $selectedType = old('section_type', $section->section_type ?? 'hero_slider');
+@endphp
+
+<div class="space-y-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div>
+            <label for="section_type" class="block text-sm font-semibold text-slate-700">Section Type</label>
+            <select name="section_type" id="section_type" onchange="showConfigBlock(this.value)"
+                class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm bg-white">
+                @foreach($types as $type)
+                    <option value="{{ $type }}" {{ $selectedType === $type ? 'selected' : '' }}>{{ str_replace('_', ' ', ucfirst($type)) }}</option>
+                @endforeach
+            </select>
+        </div>
+        <label class="flex items-center gap-2.5 mt-7 cursor-pointer">
+            <input type="checkbox" name="is_enabled" value="1" {{ old('is_enabled', $section->is_enabled ?? true) ? 'checked' : '' }}
+                class="h-4 w-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500">
+            <span class="text-sm font-medium text-slate-700">Enabled on storefront</span>
+        </label>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div>
+            <label for="title" class="block text-sm font-semibold text-slate-700">Title</label>
+            <input type="text" name="title" id="title" value="{{ old('title', $section->title ?? '') }}" placeholder="e.g. New Arrivals"
+                class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
+        </div>
+        <div>
+            <label for="subtitle" class="block text-sm font-semibold text-slate-700">Subtitle (Optional)</label>
+            <input type="text" name="subtitle" id="subtitle" value="{{ old('subtitle', $section->subtitle ?? '') }}"
+                class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
+        </div>
+    </div>
+
+    <!-- HERO SLIDER -->
+    <div id="config-hero_slider" class="config-block space-y-3 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+        <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Slides</label>
+            <button type="button" onclick="addRow('hero-rows', heroRowHtml())" class="text-xs font-semibold text-indigo-600 hover:underline">+ Add Slide</button>
+        </div>
+        <div id="hero-rows" class="space-y-3">
+            @foreach($config['slides'] ?? [['image_url' => '', 'heading' => '', 'subheading' => '', 'cta_text' => '', 'cta_link' => '']] as $slide)
+                <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3 bg-white border border-slate-200 rounded-lg relative">
+                    <input type="text" name="slide_image_url[]" value="{{ $slide['image_url'] ?? '' }}" placeholder="Image URL" class="sm:col-span-2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <input type="text" name="slide_heading[]" value="{{ $slide['heading'] ?? '' }}" placeholder="Heading" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <input type="text" name="slide_subheading[]" value="{{ $slide['subheading'] ?? '' }}" placeholder="Subheading" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <div class="flex gap-1">
+                        <input type="text" name="slide_cta_text[]" value="{{ $slide['cta_text'] ?? '' }}" placeholder="CTA text" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                        <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700">&times;</button>
+                    </div>
+                    <input type="text" name="slide_cta_link[]" value="{{ $slide['cta_link'] ?? '' }}" placeholder="CTA link (e.g. /catalog)" class="sm:col-span-5 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    <!-- PRODUCT CAROUSEL -->
+    <div id="config-product_carousel" class="config-block space-y-3 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Source</label>
+                <select name="carousel_source" class="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs bg-white">
+                    @foreach(['new_arrivals' => 'New Arrivals', 'featured' => 'Featured', 'best_seller' => 'Best Sellers', 'category' => 'Specific Category'] as $val => $label)
+                        <option value="{{ $val }}" {{ ($config['source'] ?? 'new_arrivals') === $val ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Category (if source = Specific Category)</label>
+                <select name="carousel_category_id" class="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs bg-white">
+                    <option value="">—</option>
+                    @foreach($categories as $cat)
+                        <option value="{{ $cat->id }}" {{ ($config['category_id'] ?? null) == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Product Limit</label>
+                <input type="number" name="carousel_limit" min="1" max="24" value="{{ $config['limit'] ?? 8 }}" class="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs">
+            </div>
+        </div>
+    </div>
+
+    <!-- CATEGORY SHOWCASE -->
+    <div id="config-category_showcase" class="config-block space-y-3 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+        <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Categories</label>
+            <button type="button" onclick="addRow('showcase-rows', showcaseRowHtml())" class="text-xs font-semibold text-indigo-600 hover:underline">+ Add Category</button>
+        </div>
+        <div id="showcase-rows" class="space-y-3">
+            @forelse($config['items'] ?? [] as $item)
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
+                    <select name="showcase_category_id[]" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white">
+                        <option value="">Select category</option>
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat->id }}" {{ ($item['category_id'] ?? null) == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
+                        @endforeach
+                    </select>
+                    <input type="text" name="showcase_override_label[]" value="{{ $item['override_label'] ?? '' }}" placeholder="Override label (optional)" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <input type="text" name="showcase_override_image_url[]" value="{{ $item['override_image_url'] ?? '' }}" placeholder="Override image URL (optional)" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700 text-left">&times; Remove</button>
+                </div>
+            @empty
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
+                    <select name="showcase_category_id[]" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white">
+                        <option value="">Select category</option>
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                        @endforeach
+                    </select>
+                    <input type="text" name="showcase_override_label[]" placeholder="Override label (optional)" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <input type="text" name="showcase_override_image_url[]" placeholder="Override image URL (optional)" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700 text-left">&times; Remove</button>
+                </div>
+            @endforelse
+        </div>
+    </div>
+
+    <!-- TABBED PRODUCT GROUP -->
+    <div id="config-tabbed_product_group" class="config-block space-y-3 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+        <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Tabs</label>
+            <button type="button" onclick="addRow('tab-rows', tabRowHtml())" class="text-xs font-semibold text-indigo-600 hover:underline">+ Add Tab</button>
+        </div>
+        <div id="tab-rows" class="space-y-3">
+            @forelse($config['tabs'] ?? [] as $tab)
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
+                    <input type="text" name="tab_label[]" value="{{ $tab['tab_label'] ?? '' }}" placeholder="Tab label" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <select name="tab_category_id[]" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white">
+                        <option value="">Select category</option>
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat->id }}" {{ ($tab['category_id'] ?? null) == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
+                        @endforeach
+                    </select>
+                    <input type="number" name="tab_limit[]" min="1" max="24" value="{{ $tab['limit'] ?? 8 }}" placeholder="Limit" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700 text-left">&times; Remove</button>
+                </div>
+            @empty
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
+                    <input type="text" name="tab_label[]" placeholder="Tab label" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <select name="tab_category_id[]" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white">
+                        <option value="">Select category</option>
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                        @endforeach
+                    </select>
+                    <input type="number" name="tab_limit[]" min="1" max="24" value="8" placeholder="Limit" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700 text-left">&times; Remove</button>
+                </div>
+            @endforelse
+        </div>
+    </div>
+
+    <!-- TESTIMONIALS -->
+    <div id="config-testimonials" class="config-block p-4 bg-slate-50 border border-slate-100 rounded-xl">
+        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">How many testimonials to show</label>
+        <input type="number" name="testimonials_limit" min="1" max="20" value="{{ $config['limit'] ?? 6 }}" class="w-full sm:w-48 px-2.5 py-2 border border-slate-200 rounded-lg text-xs">
+        <p class="text-xs text-slate-400 mt-2">Pulls from your Testimonials list, most recent first.</p>
+    </div>
+
+    <!-- IMAGE GALLERY -->
+    <div id="config-image_gallery" class="config-block space-y-3 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+        <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Images</label>
+            <button type="button" onclick="addRow('gallery-rows', galleryRowHtml())" class="text-xs font-semibold text-indigo-600 hover:underline">+ Add Image</button>
+        </div>
+        <div id="gallery-rows" class="space-y-3">
+            @forelse($config['images'] ?? [] as $img)
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
+                    <input type="text" name="gallery_image_url[]" value="{{ $img['image_url'] ?? '' }}" placeholder="Image URL" class="sm:col-span-2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <div class="flex gap-1">
+                        <input type="text" name="gallery_caption[]" value="{{ $img['caption'] ?? '' }}" placeholder="Caption (optional)" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                        <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700">&times;</button>
+                    </div>
+                </div>
+            @empty
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
+                    <input type="text" name="gallery_image_url[]" placeholder="Image URL" class="sm:col-span-2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    <div class="flex gap-1">
+                        <input type="text" name="gallery_caption[]" placeholder="Caption (optional)" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                        <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700">&times;</button>
+                    </div>
+                </div>
+            @endforelse
+        </div>
+    </div>
+
+    <!-- SEO BLOCK -->
+    <div id="config-seo_block" class="config-block p-4 bg-slate-50 border border-slate-100 rounded-xl text-xs text-slate-500">
+        This section renders your store's SEO Content block, configured under Appearance &rarr; SEO Content.
+    </div>
+</div>
+
+<script>
+    function showConfigBlock(type) {
+        document.querySelectorAll('.config-block').forEach(el => el.classList.add('hidden'));
+        const active = document.getElementById('config-' + type);
+        if (active) active.classList.remove('hidden');
+    }
+    showConfigBlock(document.getElementById('section_type').value);
+
+    function addRow(containerId, html) {
+        document.getElementById(containerId).insertAdjacentHTML('beforeend', html);
+    }
+
+    function heroRowHtml() {
+        return `<div class="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3 bg-white border border-slate-200 rounded-lg relative">
+            <input type="text" name="slide_image_url[]" placeholder="Image URL" class="sm:col-span-2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+            <input type="text" name="slide_heading[]" placeholder="Heading" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+            <input type="text" name="slide_subheading[]" placeholder="Subheading" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+            <div class="flex gap-1">
+                <input type="text" name="slide_cta_text[]" placeholder="CTA text" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700">&times;</button>
+            </div>
+            <input type="text" name="slide_cta_link[]" placeholder="CTA link (e.g. /catalog)" class="sm:col-span-5 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+        </div>`;
+    }
+
+    function showcaseRowHtml() {
+        const options = {!! json_encode($categories->map(fn($c) => ['id' => $c->id, 'name' => $c->name])) !!};
+        const opts = options.map(o => `<option value="${o.id}">${o.name}</option>`).join('');
+        return `<div class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
+            <select name="showcase_category_id[]" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white"><option value="">Select category</option>${opts}</select>
+            <input type="text" name="showcase_override_label[]" placeholder="Override label (optional)" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+            <input type="text" name="showcase_override_image_url[]" placeholder="Override image URL (optional)" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+            <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700 text-left">&times; Remove</button>
+        </div>`;
+    }
+
+    function tabRowHtml() {
+        const options = {!! json_encode($categories->map(fn($c) => ['id' => $c->id, 'name' => $c->name])) !!};
+        const opts = options.map(o => `<option value="${o.id}">${o.name}</option>`).join('');
+        return `<div class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
+            <input type="text" name="tab_label[]" placeholder="Tab label" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+            <select name="tab_category_id[]" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white"><option value="">Select category</option>${opts}</select>
+            <input type="number" name="tab_limit[]" min="1" max="24" value="8" placeholder="Limit" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+            <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700 text-left">&times; Remove</button>
+        </div>`;
+    }
+
+    function galleryRowHtml() {
+        return `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
+            <input type="text" name="gallery_image_url[]" placeholder="Image URL" class="sm:col-span-2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+            <div class="flex gap-1">
+                <input type="text" name="gallery_caption[]" placeholder="Caption (optional)" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700">&times;</button>
+            </div>
+        </div>`;
+    }
+</script>
