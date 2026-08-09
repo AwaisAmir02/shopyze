@@ -52,6 +52,11 @@ class Product extends Model
         return $this->hasMany(Testimonial::class);
     }
 
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
     public function averageRating(): ?float
     {
         $avg = $this->testimonials()->whereNotNull('rating')->avg('rating');
