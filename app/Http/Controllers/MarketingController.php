@@ -181,6 +181,8 @@ class MarketingController extends Controller
                 'is_active' => true,
             ]);
 
+            \App\Models\StorefrontSection::seedDefaultsForCurrentTenant();
+
             return $tenant;
         });
 

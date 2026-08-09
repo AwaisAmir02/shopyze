@@ -120,6 +120,8 @@ class TenantController extends Controller
 
             $user->assignRole($ownerRole);
             $owner = $user;
+
+            \App\Models\StorefrontSection::seedDefaultsForCurrentTenant();
         });
 
         $subdomainHost = $tenant->slug . '.' . ($centralDomain === 'localhost' ? 'localhost' : $centralDomain);

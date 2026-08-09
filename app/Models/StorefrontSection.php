@@ -34,4 +34,42 @@ class StorefrontSection extends Model
         'sort_order' => 'integer',
         'config' => 'array',
     ];
+
+    /**
+     * Give a freshly-provisioned tenant a working (not blank) homepage:
+     * a disabled hero slider ready to customize, and an enabled "New
+     * Arrivals" carousel so the store never looks broken on day one -
+     * even before the owner has added any content of their own.
+     *
+     * Called from both provisioning paths (self-service /signup and the
+     * central admin's manual tenant creation) with the tenant already
+     * bound in the container, matching how Category/Product/etc. are
+     * seeded alongside it.
+     */
+    public static function seedDefaultsForCurrentTenant(): void
+    {
+        static::create([
+            'section_type' => 'hero_slider',
+            'title' => null,
+            'subtitle' => null,
+            'is_enabled' => false,
+            'sort_order' => 0,
+            'config' => ['slides' => [[
+                'image_url' => '',
+                'heading' => 'Welcome to Our Store',
+                'subheading' => 'Discover our latest collection',
+                'cta_text' => 'Shop Now',
+                'cta_link' => '/',
+            ]]],
+        ]);
+
+        static::create([
+            'section_type' => 'product_carousel',
+            'title' => 'New Arrivals',
+            'subtitle' => null,
+            'is_enabled' => true,
+            'sort_order' => 1,
+            'config' => ['source' => 'new_arrivals', 'limit' => 8],
+        ]);
+    }
 }
