@@ -10,6 +10,7 @@ use App\Http\Controllers\Client\CouponController;
 use App\Http\Controllers\Client\SettingsController;
 use App\Http\Controllers\Client\AppearanceController;
 use App\Http\Controllers\Client\BillingController;
+use App\Http\Controllers\Client\SupportTicketController;
 
 // Auth Routes (Public for resolved tenants)
 Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -35,6 +36,12 @@ Route::middleware(['auth:client'])->group(function () {
     // Shipping & Tax Settings
     Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
+
+    // Support tickets raised with Shopyze
+    Route::resource('support', SupportTicketController::class)
+        ->only(['index', 'create', 'store', 'show'])
+        ->parameters(['support' => 'ticket']);
+    Route::post('support/{ticket}/reply', [SupportTicketController::class, 'reply'])->name('support.reply');
 
     // Owner-only: storefront branding and subscription billing
     Route::middleware(['client.owner'])->group(function () {

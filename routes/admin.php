@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\InvoiceController;
+use App\Http\Controllers\Admin\SupportTicketController;
 
 // Authentication routes
 Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -28,4 +29,10 @@ Route::middleware(['auth:admin'])->group(function () {
 
     // Invoices list
     Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+
+    // Support tickets raised by tenants
+    Route::get('support', [SupportTicketController::class, 'index'])->name('support.index');
+    Route::get('support/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');
+    Route::post('support/{ticket}/reply', [SupportTicketController::class, 'reply'])->name('support.reply');
+    Route::put('support/{ticket}/status', [SupportTicketController::class, 'updateStatus'])->name('support.status');
 });
