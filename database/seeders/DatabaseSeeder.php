@@ -249,28 +249,33 @@ class DatabaseSeeder extends Seeder
         ShippingMethod::create([
             'tenant_id' => $tenant->id,
             'name' => 'Standard Delivery',
-            'rate' => 150.00,
+            'cost' => 150.00,
+            'estimated_days' => '3-5 days',
         ]);
         ShippingMethod::create([
             'tenant_id' => $tenant->id,
             'name' => 'Express Delivery',
-            'rate' => 300.00,
+            'cost' => 300.00,
+            'estimated_days' => '1-2 days',
         ]);
 
         // 12. Tax Settings
         TaxSetting::create([
             'tenant_id' => $tenant->id,
             'name' => 'Sales Tax (GST)',
-            'rate' => 17.00, // 17%
+            'country_code' => 'US',
+            'rate_percentage' => 17.00, // 17%
+            'is_active' => true,
         ]);
 
         // 13. Coupons
         Coupon::create([
             'tenant_id' => $tenant->id,
             'code' => 'WELCOME10',
-            'type' => 'percentage',
+            'discount_type' => 'percentage',
             'value' => 10.00,
-            'expires_at' => now()->addYear(),
+            'starts_at' => now(),
+            'ends_at' => now()->addYear(),
             'usage_limit' => 100,
             'used_count' => 0,
         ]);
@@ -278,9 +283,10 @@ class DatabaseSeeder extends Seeder
         Coupon::create([
             'tenant_id' => $tenant->id,
             'code' => 'FLAT500',
-            'type' => 'fixed',
+            'discount_type' => 'fixed',
             'value' => 500.00,
-            'expires_at' => now()->addYear(),
+            'starts_at' => now(),
+            'ends_at' => now()->addYear(),
             'usage_limit' => 50,
             'used_count' => 0,
         ]);

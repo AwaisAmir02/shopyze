@@ -169,13 +169,16 @@ class MarketingController extends Controller
             ShippingMethod::create([
                 'tenant_id' => $tenant->id,
                 'name' => 'Standard Shipping',
-                'rate' => 4.99,
+                'cost' => 4.99,
+                'estimated_days' => '3-5 days',
             ]);
 
             TaxSetting::create([
                 'tenant_id' => $tenant->id,
                 'name' => 'Sales Tax',
-                'rate' => 8.25, // default 8.25%
+                'country_code' => 'US',
+                'rate_percentage' => 8.25, // default 8.25%
+                'is_active' => true,
             ]);
 
             return $tenant;
