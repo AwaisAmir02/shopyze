@@ -41,7 +41,7 @@
                                 @endif
                                 <div>
                                     <span class="font-semibold text-slate-900 block">{{ $p->name }}</span>
-                                    <span class="text-xs text-slate-400 block mt-0.5">{{ $p->category->name }}</span>
+                                    <span class="text-xs text-slate-400 block mt-0.5">{{ $p->category->name ?? 'Uncategorized' }}</span>
                                 </div>
                             </td>
                             <td class="px-6 py-4 font-mono text-xs text-slate-600">{{ $p->sku }}</td>
@@ -64,13 +64,15 @@
                                 <a href="{{ route('client.products.edit', $p) }}" class="inline-flex px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors">
                                     Edit
                                 </a>
-                                <form action="{{ route('client.products.destroy', $p) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to remove this product?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="inline-flex px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold rounded-lg transition-colors">
-                                        Delete
-                                    </button>
-                                </form>
+                                @if(auth('client')->user()->hasRole('Owner'))
+                                    <form action="{{ route('client.products.destroy', $p) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to remove this product?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="inline-flex px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold rounded-lg transition-colors">
+                                            Delete
+                                        </button>
+                                    </form>
+                                @endif
                             </td>
                         </tr>
                     @empty

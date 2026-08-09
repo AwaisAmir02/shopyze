@@ -81,9 +81,11 @@ class CategoryController extends Controller
      */
     public function destroy(Category $category)
     {
+        $this->authorizeClient('delete', $category);
+
         // Nullify parent of children
         Category::where('parent_id', $category->id)->update(['parent_id' => null]);
-        
+
         $category->delete();
 
         return redirect()->route('client.categories.index')->with('success', 'Category deleted successfully.');

@@ -36,11 +36,14 @@ Route::middleware(['auth:client'])->group(function () {
     Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
 
-    // Appearance Theme Customization
-    Route::get('appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
-    Route::put('appearance', [AppearanceController::class, 'update'])->name('appearance.update');
+    // Owner-only: storefront branding and subscription billing
+    Route::middleware(['client.owner'])->group(function () {
+        // Appearance Theme Customization
+        Route::get('appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
+        Route::put('appearance', [AppearanceController::class, 'update'])->name('appearance.update');
 
-    // Subscription & Billing Renewal
-    Route::get('billing', [BillingController::class, 'index'])->name('billing');
-    Route::post('billing/pay', [BillingController::class, 'pay'])->name('billing.pay');
+        // Subscription & Billing Renewal
+        Route::get('billing', [BillingController::class, 'index'])->name('billing');
+        Route::post('billing/pay', [BillingController::class, 'pay'])->name('billing.pay');
+    });
 });

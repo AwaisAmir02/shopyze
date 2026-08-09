@@ -204,6 +204,8 @@ class ProductController extends Controller
      */
     public function destroy(Product $product)
     {
+        $this->authorizeClient('delete', $product);
+
         $product->delete(); // Automatically cascades to variants and images in migration
         return redirect()->route('client.products.index')->with('success', 'Product removed from catalog.');
     }

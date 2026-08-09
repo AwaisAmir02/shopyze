@@ -42,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'identify.tenant' => \App\Http\Middleware\IdentifyTenantMiddleware::class,
             'check.subscription' => \App\Http\Middleware\CheckSubscriptionStatus::class,
+            'client.owner' => \App\Http\Middleware\EnsureClientOwner::class,
         ]);
 
         // Without this, Laravel's default middleware priority runs the 'auth' guard

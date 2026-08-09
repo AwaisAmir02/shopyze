@@ -8,12 +8,14 @@
     <nav class="flex text-xs font-semibold text-slate-400 gap-2 items-center">
         <a href="{{ route('storefront.catalog.index') }}" class="hover:text-slate-600 transition-colors">Home</a>
         <span>/</span>
-        @if($product->category->parent)
-            <a href="{{ route('storefront.catalog.index', ['category' => $product->category->parent_id]) }}" class="hover:text-slate-600 transition-colors">{{ $product->category->parent->name }}</a>
+        @if($product->category)
+            @if($product->category->parent)
+                <a href="{{ route('storefront.catalog.index', ['category' => $product->category->parent_id]) }}" class="hover:text-slate-600 transition-colors">{{ $product->category->parent->name }}</a>
+                <span>/</span>
+            @endif
+            <a href="{{ route('storefront.catalog.index', ['category' => $product->category_id]) }}" class="hover:text-slate-600 transition-colors">{{ $product->category->name }}</a>
             <span>/</span>
         @endif
-        <a href="{{ route('storefront.catalog.index', ['category' => $product->category_id]) }}" class="hover:text-slate-600 transition-colors">{{ $product->category->name }}</a>
-        <span>/</span>
         <span class="text-slate-600 truncate">{{ $product->name }}</span>
     </nav>
 
@@ -44,7 +46,7 @@
         <div class="flex flex-col justify-between space-y-6">
             <div class="space-y-4">
                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-full border border-indigo-100 uppercase tracking-wider">
-                    {{ $product->category->name }}
+                    {{ $product->category->name ?? 'General' }}
                 </span>
                 
                 <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">{{ $product->name }}</h1>
@@ -146,7 +148,7 @@
                             @endif
                         </a>
                         <div class="p-4 space-y-2">
-                            <span class="text-[9px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full uppercase tracking-wider">{{ $rel->category->name }}</span>
+                            <span class="text-[9px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full uppercase tracking-wider">{{ $rel->category->name ?? 'General' }}</span>
                             <a href="{{ route('storefront.catalog.show', $rel->slug) }}" class="block font-bold text-slate-900 text-sm hover:text-indigo-600 transition-colors line-clamp-1">
                                 {{ $rel->name }}
                             </a>

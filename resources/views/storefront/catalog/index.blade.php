@@ -173,7 +173,7 @@
                         <!-- Body -->
                         <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
                             <div class="space-y-1">
-                                <span class="text-[9px] font-extrabold text-accent bg-accent-light border border-indigo-50 px-2 py-0.5 rounded-full uppercase tracking-wider">{{ $p->category->name }}</span>
+                                <span class="text-[9px] font-extrabold text-accent bg-accent-light border border-indigo-50 px-2 py-0.5 rounded-full uppercase tracking-wider">{{ $p->category->name ?? 'General' }}</span>
                                 <a href="{{ route('storefront.catalog.show', $p->slug) }}" class="block font-bold text-slate-900 text-sm hover:text-accent transition-colors line-clamp-1">
                                     {{ $p->name }}
                                 </a>
@@ -273,7 +273,7 @@
 
                         <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
                             <div class="space-y-1">
-                                <span class="text-[9px] font-extrabold text-accent bg-accent-light border border-indigo-50 px-2 py-0.5 rounded-full uppercase tracking-wider">{{ $p->category->name }}</span>
+                                <span class="text-[9px] font-extrabold text-accent bg-accent-light border border-indigo-50 px-2 py-0.5 rounded-full uppercase tracking-wider">{{ $p->category->name ?? 'General' }}</span>
                                 <a href="{{ route('storefront.catalog.show', $p->slug) }}" class="block font-bold text-slate-900 text-sm hover:text-accent transition-colors line-clamp-1">
                                     {{ $p->name }}
                                 </a>
@@ -503,7 +503,7 @@
 
                         <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
                             <div class="space-y-1">
-                                <span class="text-[9px] font-extrabold text-accent bg-accent-light border border-indigo-50 px-2 py-0.5 rounded-full uppercase tracking-wider">{{ $p->category->name }}</span>
+                                <span class="text-[9px] font-extrabold text-accent bg-accent-light border border-indigo-50 px-2 py-0.5 rounded-full uppercase tracking-wider">{{ $p->category->name ?? 'General' }}</span>
                                 <a href="{{ route('storefront.catalog.show', $p->slug) }}" class="block font-bold text-slate-900 text-sm hover:text-accent transition-colors line-clamp-1">
                                     {{ $p->name }}
                                 </a>
