@@ -11,8 +11,10 @@ use App\Models\TaxSetting;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Mail\Orders\OrderPlaced;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class CheckoutController extends Controller
@@ -213,6 +215,11 @@ class CheckoutController extends Controller
         // Clear session cart/coupon
         session()->forget('cart');
         session()->forget('coupon');
+
+        $order->loadMissing('customer');
+        if ($order->customer?->email) {
+            Mail::to($order->customer->email)->send(new OrderPlaced($order, app('tenant')));
+        }
 
         return redirect()->route('storefront.checkout.confirmation', $order->order_number)
             ->with('success', 'Order completed successfully!');

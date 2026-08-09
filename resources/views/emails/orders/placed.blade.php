@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+</head>
+<body style="margin:0; padding:0; background:#f4f5f1; font-family: -apple-system, Segoe UI, Arial, sans-serif; color:#1c211d;">
+    <div style="max-width:560px; margin:0 auto; padding:32px 24px;">
+        <h1 style="font-size:20px; margin:0 0 4px;">{{ $tenant->name }}</h1>
+        <p style="font-size:13px; color:#5c655e; margin:0 0 24px;">Order confirmation</p>
+
+        <div style="background:#ffffff; border:1px solid #e3e5df; border-radius:12px; padding:24px;">
+            <h2 style="font-size:16px; margin:0 0 4px;">Thanks for your order, {{ $order->customer?->name ?? 'valued customer' }}!</h2>
+            <p style="font-size:13px; color:#5c655e; margin:0 0 20px;">
+                Order <strong>#{{ $order->order_number }}</strong> was placed on {{ $order->created_at->format('M d, Y \a\t H:i') }}.
+            </p>
+
+            <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                @foreach($order->items as $item)
+                    <tr>
+                        <td style="padding:8px 0; border-bottom:1px solid #eceee7;">
+                            {{ $item->product->name ?? 'Product' }}
+                            @if($item->variant) <span style="color:#5c655e;">({{ $item->variant->name }}: {{ $item->variant->value }})</span> @endif
+                            <span style="color:#5c655e;"> &times; {{ $item->qty }}</span>
+                        </td>
+                        <td style="padding:8px 0; border-bottom:1px solid #eceee7; text-align:right;">${{ number_format($item->price * $item->qty, 2) }}</td>
+                    </tr>
+                @endforeach
+            </table>
+
+            <table style="width:100%; border-collapse:collapse; font-size:13px; margin-top:12px;">
+                <tr><td style="padding:2px 0; color:#5c655e;">Subtotal</td><td style="padding:2px 0; text-align:right;">${{ number_format($order->subtotal, 2) }}</td></tr>
+                @if($order->coupon_discount > 0)
+                    <tr><td style="padding:2px 0; color:#5c655e;">Discount</td><td style="padding:2px 0; text-align:right;">-${{ number_format($order->coupon_discount, 2) }}</td></tr>
+                @endif
+                <tr><td style="padding:2px 0; color:#5c655e;">Shipping ({{ $order->shipping_method ?? 'Standard' }})</td><td style="padding:2px 0; text-align:right;">${{ number_format($order->shipping_cost, 2) }}</td></tr>
+                <tr><td style="padding:2px 0; color:#5c655e;">Tax</td><td style="padding:2px 0; text-align:right;">${{ number_format($order->tax_cost, 2) }}</td></tr>
+                <tr><td style="padding:8px 0 0; font-weight:bold; border-top:1px solid #eceee7;">Total</td><td style="padding:8px 0 0; text-align:right; font-weight:bold; border-top:1px solid #eceee7;">${{ number_format($order->total, 2) }}</td></tr>
+            </table>
+        </div>
+
+        <p style="font-size:11px; color:#9aa398; margin-top:24px;">This is an automated confirmation from {{ $tenant->name }}.</p>
+    </div>
+</body>
+</html>

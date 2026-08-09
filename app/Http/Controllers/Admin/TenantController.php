@@ -8,9 +8,11 @@ use App\Models\Plan;
 use App\Models\Domain;
 use App\Models\Subscription;
 use App\Models\ClientUser;
+use App\Mail\Tenants\StoreProvisioned;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Role;
 
 class TenantController extends Controller
@@ -63,7 +65,11 @@ class TenantController extends Controller
             'owner_password' => 'required|string|min:8|max:255',
         ]);
 
-        DB::transaction(function() use ($request) {
+        $tenant = null;
+        $owner = null;
+        $centralDomain = config('app.central_domain', 'shopyze.test');
+
+        DB::transaction(function() use ($request, &$tenant, &$owner) {
             $plan = Plan::findOrFail($request->plan_id);
 
             // 1. Create Tenant
@@ -112,7 +118,13 @@ class TenantController extends Controller
             ]);
 
             $user->assignRole($ownerRole);
+            $owner = $user;
         });
+
+        $subdomainHost = $tenant->slug . '.' . ($centralDomain === 'localhost' ? 'localhost' : $centralDomain);
+        $dashboardUrl = 'http://' . $subdomainHost . '/admin';
+
+        Mail::to($owner->email)->send(new StoreProvisioned($tenant, $owner, $dashboardUrl));
 
         return redirect()->route('admin.tenants.index')->with('success', 'Tenant store provisioned successfully.');
     }

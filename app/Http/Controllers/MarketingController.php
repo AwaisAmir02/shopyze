@@ -13,9 +13,11 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ShippingMethod;
 use App\Models\TaxSetting;
+use App\Mail\Tenants\StoreProvisioned;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
@@ -70,7 +72,9 @@ class MarketingController extends Controller
             'card_number' => 'required|string|min:16|max:19',
         ]);
 
-        $tenant = DB::transaction(function() use ($request, $plan) {
+        $owner = null;
+
+        $tenant = DB::transaction(function() use ($request, $plan, &$owner) {
             // 1. Create Tenant Store
             $tenant = Tenant::create([
                 'name' => $request->store_name,
@@ -130,6 +134,7 @@ class MarketingController extends Controller
                 'password' => Hash::make($request->owner_password),
             ]);
             $user->assignRole($ownerRole);
+            $owner = $user;
 
             // 5. Seed some basic initial settings/data for a working storefront out-of-the-box
             $apparel = Category::create([
@@ -183,6 +188,8 @@ class MarketingController extends Controller
         
         $subdomainHost = $tenant->slug . '.' . ($centralDomain === 'localhost' ? 'localhost' : $centralDomain) . $portSuffix;
         $dashboardUrl = 'http://' . $subdomainHost . '/admin';
+
+        Mail::to($owner->email)->send(new StoreProvisioned($tenant, $owner, $dashboardUrl));
 
         return redirect()->away($dashboardUrl)->with('success', 'Store successfully created! Please log in with your credentials.');
     }

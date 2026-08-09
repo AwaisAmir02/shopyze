@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Mail\Orders\OrderStatusChanged;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class OrderController extends Controller
 {
@@ -55,10 +57,19 @@ class OrderController extends Controller
             'payment_status' => 'required|in:pending,paid,failed',
         ]);
 
+        $previousStatus = $order->status;
+
         $order->update([
             'status' => $request->status,
             'payment_status' => $request->payment_status,
         ]);
+
+        if ($previousStatus !== $order->status) {
+            $order->loadMissing('customer');
+            if ($order->customer?->email) {
+                Mail::to($order->customer->email)->send(new OrderStatusChanged($order, app('tenant'), $previousStatus));
+            }
+        }
 
         return redirect()->route('client.orders.show', $order)->with('success', 'Order status updated successfully.');
     }
