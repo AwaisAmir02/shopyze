@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 
 class AppearanceController extends Controller
@@ -49,6 +50,8 @@ class AppearanceController extends Controller
         unset($data['banner_file']);
 
         $tenant->update($data);
+
+        ActivityLog::log('appearance.updated', 'Updated store branding/appearance settings', $tenant);
 
         return redirect()->back()->with('success', 'Store theme appearance settings updated successfully!');
     }

@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Category;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
@@ -63,7 +64,7 @@ class ProductController extends Controller
             'variant_stocks' => 'nullable|array',
         ]);
 
-        DB::transaction(function() use ($request) {
+        $product = DB::transaction(function() use ($request) {
             // 2. Create Product
             $product = Product::create([
                 'category_id' => $request->category_id,
@@ -111,7 +112,11 @@ class ProductController extends Controller
                     }
                 }
             }
+
+            return $product;
         });
+
+        ActivityLog::log('product.created', "Created product \"{$product->name}\"", $product);
 
         return redirect()->route('client.products.index')->with('success', 'Product listed successfully.');
     }
@@ -196,6 +201,8 @@ class ProductController extends Controller
             }
         });
 
+        ActivityLog::log('product.updated', "Updated product \"{$product->name}\"", $product);
+
         return redirect()->route('client.products.index')->with('success', 'Product details updated.');
     }
 
@@ -206,7 +213,11 @@ class ProductController extends Controller
     {
         $this->authorizeClient('delete', $product);
 
+        $productName = $product->name;
         $product->delete(); // Automatically cascades to variants and images in migration
+
+        ActivityLog::log('product.deleted', "Deleted product \"{$productName}\"");
+
         return redirect()->route('client.products.index')->with('success', 'Product removed from catalog.');
     }
 }

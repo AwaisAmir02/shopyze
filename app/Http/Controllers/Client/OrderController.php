@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\ActivityLog;
 use App\Mail\Orders\OrderStatusChanged;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -65,6 +66,8 @@ class OrderController extends Controller
         ]);
 
         if ($previousStatus !== $order->status) {
+            ActivityLog::log('order.status_changed', "Order #{$order->order_number} status: {$previousStatus} → {$order->status}", $order);
+
             $order->loadMissing('customer');
             if ($order->customer?->email) {
                 Mail::to($order->customer->email)->send(new OrderStatusChanged($order, app('tenant'), $previousStatus));

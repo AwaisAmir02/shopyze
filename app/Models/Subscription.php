@@ -29,6 +29,11 @@ class Subscription extends Model
         return $this->belongsTo(Plan::class);
     }
 
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
+
     public function invoices(): HasMany
     {
         return $this->hasMany(SubscriptionInvoice::class);

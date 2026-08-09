@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Subscription;
 use App\Models\Plan;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 
 class SubscriptionController extends Controller
@@ -54,6 +55,10 @@ class SubscriptionController extends Controller
                 'status' => $request->status === 'active' ? 'active' : ($request->status === 'suspended' ? 'suspended' : 'expired'),
                 'plan_id' => $request->plan_id,
             ]);
+
+            app()->instance('tenant', $tenant);
+            ActivityLog::log('subscription.updated', "Updated subscription for \"{$tenant->name}\" (plan/status/renewal date)", $subscription);
+            app()->forgetInstance('tenant');
         }
 
         return redirect()->route('admin.subscriptions.index')->with('success', 'Subscription updated successfully.');

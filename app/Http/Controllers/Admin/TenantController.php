@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\Domain;
 use App\Models\Subscription;
 use App\Models\ClientUser;
+use App\Models\ActivityLog;
 use App\Mail\Tenants\StoreProvisioned;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -151,6 +152,8 @@ class TenantController extends Controller
             'custom_domain' => 'nullable|string|max:255',
         ]);
 
+        $previousStatus = $tenant->status;
+
         DB::transaction(function() use ($request, $tenant) {
             $tenant->update([
                 'name' => $request->name,
@@ -204,6 +207,12 @@ class TenantController extends Controller
                 ]);
             }
         });
+
+        if ($previousStatus !== $tenant->status) {
+            app()->instance('tenant', $tenant);
+            ActivityLog::log('tenant.status_changed', "Tenant \"{$tenant->name}\" status: {$previousStatus} → {$tenant->status}", $tenant);
+            app()->forgetInstance('tenant');
+        }
 
         return redirect()->route('admin.tenants.index')->with('success', 'Tenant store details updated.');
     }

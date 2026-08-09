@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Coupon;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 
 class CouponController extends Controller
@@ -38,13 +39,15 @@ class CouponController extends Controller
             'ends_at' => 'required|date|after_or_equal:starts_at',
         ]);
 
-        Coupon::create([
+        $coupon = Coupon::create([
             'code' => strtoupper($request->code),
             'discount_type' => $request->discount_type,
             'value' => $request->value,
             'starts_at' => $request->starts_at,
             'ends_at' => $request->ends_at,
         ]);
+
+        ActivityLog::log('coupon.created', "Created coupon \"{$coupon->code}\"", $coupon);
 
         return redirect()->route('client.coupons.index')->with('success', 'Promo coupon created successfully.');
     }
@@ -86,7 +89,11 @@ class CouponController extends Controller
      */
     public function destroy(Coupon $coupon)
     {
+        $code = $coupon->code;
         $coupon->delete();
+
+        ActivityLog::log('coupon.deleted', "Deleted coupon \"{$code}\"");
+
         return redirect()->route('client.coupons.index')->with('success', 'Coupon deleted.');
     }
 }
