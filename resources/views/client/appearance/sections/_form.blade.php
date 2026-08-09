@@ -15,6 +15,7 @@
             </select>
         </div>
         <label class="flex items-center gap-2.5 mt-7 cursor-pointer">
+            <input type="hidden" name="is_enabled" value="0">
             <input type="checkbox" name="is_enabled" value="1" {{ old('is_enabled', $section->is_enabled ?? true) ? 'checked' : '' }}
                 class="h-4 w-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500">
             <span class="text-sm font-medium text-slate-700">Enabled on storefront</span>
