@@ -5,10 +5,24 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\Wishlist;
 use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
+    /**
+     * Product IDs the logged-in customer has already saved to their
+     * wishlist, for toggling heart icons without an N+1 query per card.
+     */
+    private function wishlistProductIds(): array
+    {
+        if (!auth('customer')->check()) {
+            return [];
+        }
+
+        return Wishlist::where('customer_id', auth('customer')->id())->pluck('product_id')->all();
+    }
+
     /**
      * Display listing of active products, or the homepage when unfiltered.
      */
@@ -33,8 +47,9 @@ class CatalogController extends Controller
 
         $products = $query->orderBy('created_at', 'desc')->paginate(12);
         $categories = Category::all();
+        $wishlistProductIds = $this->wishlistProductIds();
 
-        return view('storefront.catalog.index', compact('products', 'categories'));
+        return view('storefront.catalog.index', compact('products', 'categories', 'wishlistProductIds'));
     }
 
     /**
@@ -70,7 +85,9 @@ class CatalogController extends Controller
             $heroBanners = ['https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&auto=format&fit=crop&q=80'];
         }
 
-        return view('storefront.home', compact('tenant', 'categoryTiles', 'flashDeals', 'newArrivals', 'heroBanners'));
+        $wishlistProductIds = $this->wishlistProductIds();
+
+        return view('storefront.home', compact('tenant', 'categoryTiles', 'flashDeals', 'newArrivals', 'heroBanners', 'wishlistProductIds'));
     }
 
     /**
@@ -83,6 +100,8 @@ class CatalogController extends Controller
             ->with(['images', 'variants', 'category'])
             ->firstOrFail();
 
-        return view('storefront.catalog.show', compact('product'));
+        $inWishlist = in_array($product->id, $this->wishlistProductIds(), true);
+
+        return view('storefront.catalog.show', compact('product', 'inWishlist'));
     }
 }

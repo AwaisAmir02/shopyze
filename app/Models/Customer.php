@@ -28,11 +28,6 @@ class Customer extends Authenticatable
         'password' => 'hashed',
     ];
 
-    public function carts(): HasMany
-    {
-        return $this->hasMany(Cart::class);
-    }
-
     public function wishlists(): HasMany
     {
         return $this->hasMany(Wishlist::class);

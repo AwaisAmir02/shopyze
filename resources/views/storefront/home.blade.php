@@ -87,7 +87,7 @@
 
             <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
                 @foreach($flashDeals as $product)
-                    <x-product-card :product="$product" />
+                    <x-product-card :product="$product" :in-wishlist="in_array($product->id, $wishlistProductIds)" />
                 @endforeach
             </div>
         </div>
@@ -140,7 +140,7 @@
 
             <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
                 @foreach($newArrivals as $product)
-                    <x-product-card :product="$product" />
+                    <x-product-card :product="$product" :in-wishlist="in_array($product->id, $wishlistProductIds)" />
                 @endforeach
             </div>
         </div>

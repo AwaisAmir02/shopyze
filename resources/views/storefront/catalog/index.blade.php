@@ -493,6 +493,14 @@
                 @forelse($products as $idx => $p)
                     <!-- Upgraded Card -->
                     <div class="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between group relative">
+                        @php $pInWishlist = in_array($p->id, $wishlistProductIds ?? []); @endphp
+                        <form action="{{ route($pInWishlist ? 'storefront.wishlist.remove' : 'storefront.wishlist.add') }}" method="POST" class="absolute top-3 right-3 z-10">
+                            @csrf
+                            <input type="hidden" name="product_id" value="{{ $p->id }}">
+                            <button type="submit" class="p-1.5 rounded-full bg-white/90 shadow-sm hover:bg-white transition-colors {{ $pInWishlist ? 'text-rose-500' : 'text-slate-400 hover:text-rose-500' }}" title="{{ $pInWishlist ? 'Remove from wishlist' : 'Add to wishlist' }}">
+                                <svg class="w-4 h-4" fill="{{ $pInWishlist ? 'currentColor' : 'none' }}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                            </button>
+                        </form>
                         <a href="{{ route('storefront.catalog.show', $p->slug) }}" class="block relative overflow-hidden aspect-w-4 aspect-h-3 bg-slate-50 shrink-0">
                             @if($p->images->first())
                                 <img src="{{ $p->images->first()->path }}" alt="{{ $p->name }}" class="w-full h-48 object-cover object-center group-hover:scale-105 transition-transform duration-500">

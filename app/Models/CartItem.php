@@ -5,6 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @deprecated See Cart::class - the storefront cart is session-based,
+ * this model is never wired into any request flow.
+ */
 class CartItem extends Model
 {
     protected $fillable = [

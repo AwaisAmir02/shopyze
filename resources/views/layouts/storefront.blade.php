@@ -93,7 +93,7 @@
             <!-- Actions -->
             <div class="flex items-center gap-1 sm:gap-2 shrink-0">
                 <!-- Wishlist -->
-                <a href="{{ auth('customer')->check() ? route('storefront.account.index') : route('storefront.login') }}" class="p-2 text-slate-600 hover:text-accent transition-colors relative" title="Wishlist">
+                <a href="{{ auth('customer')->check() ? route('storefront.wishlist.index') : route('storefront.login') }}" class="p-2 text-slate-600 hover:text-accent transition-colors relative" title="Wishlist">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
                     @if($wishlistCount > 0)
                         <span class="absolute -top-1 -right-0.5 bg-accent text-white text-[9px] font-black px-1.5 py-0.5 rounded-full min-w-[17px] text-center border-2 border-white shadow-sm">{{ $wishlistCount }}</span>

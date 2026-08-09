@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @deprecated The storefront cart is session-based (see
+ * Storefront\CartController), never this DB-backed model. Kept only
+ * because the table already exists; not wired into any request flow.
+ */
 class Cart extends Model
 {
     use BelongsToTenant;
