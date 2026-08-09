@@ -32,10 +32,32 @@ class Tenant extends Model
         'trust_badge_2',
         'trust_badge_3',
         'trust_badge_4',
+        'primary_color',
+        'background_color',
+        'button_color',
+        'button_text_color',
+        'text_color',
+        'favicon_path',
+        'announcement_bar_enabled',
+        'announcement_bar_text',
+        'offer_marquee_enabled',
+        'offer_marquee_text',
+        'seo_heading',
+        'seo_subheading',
+        'seo_body',
+        'seo_cta_enabled',
+        'footer_address',
+        'youtube_url',
+        'tiktok_url',
+        'newsletter_enabled',
     ];
 
     protected $casts = [
         'banner_images' => 'array',
+        'announcement_bar_enabled' => 'boolean',
+        'offer_marquee_enabled' => 'boolean',
+        'seo_cta_enabled' => 'boolean',
+        'newsletter_enabled' => 'boolean',
     ];
 
     public function plan(): BelongsTo
@@ -96,5 +118,15 @@ class Tenant extends Model
     public function supportTickets(): HasMany
     {
         return $this->hasMany(SupportTicket::class);
+    }
+
+    public function storefrontSections(): HasMany
+    {
+        return $this->hasMany(StorefrontSection::class)->orderBy('sort_order');
+    }
+
+    public function testimonials(): HasMany
+    {
+        return $this->hasMany(Testimonial::class);
     }
 }

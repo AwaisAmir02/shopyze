@@ -16,6 +16,12 @@ class Category extends Model
         'name',
         'image_path',
         'parent_id',
+        'is_featured_in_nav',
+        'nav_badge',
+    ];
+
+    protected $casts = [
+        'is_featured_in_nav' => 'boolean',
     ];
 
     public function parent(): BelongsTo

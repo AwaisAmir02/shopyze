@@ -47,6 +47,23 @@ class Product extends Model
         return $this->hasMany(ProductVariant::class);
     }
 
+    public function testimonials(): HasMany
+    {
+        return $this->hasMany(Testimonial::class);
+    }
+
+    public function averageRating(): ?float
+    {
+        $avg = $this->testimonials()->whereNotNull('rating')->avg('rating');
+
+        return $avg !== null ? round((float) $avg, 1) : null;
+    }
+
+    public function reviewCount(): int
+    {
+        return $this->testimonials()->whereNotNull('rating')->count();
+    }
+
     public function isNew(): bool
     {
         return $this->created_at && $this->created_at->gt(now()->subDays(7));
