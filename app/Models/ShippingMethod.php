@@ -12,10 +12,11 @@ class ShippingMethod extends Model
     protected $fillable = [
         'tenant_id',
         'name',
-        'rate',
+        'cost',
+        'estimated_days',
     ];
 
     protected $casts = [
-        'rate' => 'decimal:2',
+        'cost' => 'decimal:2',
     ];
 }

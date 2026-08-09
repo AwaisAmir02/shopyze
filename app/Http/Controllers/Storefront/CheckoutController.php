@@ -77,8 +77,13 @@ class CheckoutController extends Controller
             return redirect()->route('storefront.checkout.index')->with('error', 'Invalid or expired coupon code.');
         }
 
+        if ($coupon->usage_limit !== null && $coupon->used_count >= $coupon->usage_limit) {
+            return redirect()->route('storefront.checkout.index')->with('error', 'This coupon has reached its usage limit.');
+        }
+
         // Put coupon in session
         session()->put('coupon', [
+            'coupon_id' => $coupon->id,
             'code' => $coupon->code,
             'discount_type' => $coupon->discount_type,
             'value' => $coupon->value,
@@ -148,7 +153,7 @@ class CheckoutController extends Controller
         // 4. Final Grand Total
         $total = $taxableAmount + $shippingCost + $taxCost;
 
-        $order = DB::transaction(function() use ($request, $cart, $subtotal, $couponDiscount, $shippingMethod, $shippingCost, $taxCost, $total) {
+        $order = DB::transaction(function() use ($request, $cart, $subtotal, $couponDiscount, $couponSession, $shippingMethod, $shippingCost, $taxCost, $total) {
             // Find or create customer matching by email (scoped globally to current tenant already)
             $customer = Customer::firstOrCreate(
                 ['email' => strtolower($request->email)],
@@ -178,7 +183,7 @@ class CheckoutController extends Controller
                 OrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $item['product_id'],
-                    'product_variant_id' => $item['variant_id'],
+                    'variant_id' => $item['variant_id'],
                     'qty' => $item['qty'],
                     'price' => $item['price'],
                 ]);
@@ -195,6 +200,11 @@ class CheckoutController extends Controller
                         $product->decrement('stock_qty', $item['qty']);
                     }
                 }
+            }
+
+            // Track coupon usage
+            if ($couponSession) {
+                Coupon::where('id', $couponSession['coupon_id'])->increment('used_count');
             }
 
             return $order;

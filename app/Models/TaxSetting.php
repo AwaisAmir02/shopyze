@@ -12,10 +12,13 @@ class TaxSetting extends Model
     protected $fillable = [
         'tenant_id',
         'name',
-        'rate',
+        'country_code',
+        'rate_percentage',
+        'is_active',
     ];
 
     protected $casts = [
-        'rate' => 'decimal:2',
+        'rate_percentage' => 'decimal:2',
+        'is_active' => 'boolean',
     ];
 }

@@ -17,9 +17,10 @@ class Order extends Model
         'order_number',
         'status',
         'subtotal',
-        'discount',
-        'shipping_fee',
-        'tax',
+        'coupon_discount',
+        'shipping_method',
+        'shipping_cost',
+        'tax_cost',
         'total',
         'payment_status',
         'shipping_address',
@@ -27,9 +28,9 @@ class Order extends Model
 
     protected $casts = [
         'subtotal' => 'decimal:2',
-        'discount' => 'decimal:2',
-        'shipping_fee' => 'decimal:2',
-        'tax' => 'decimal:2',
+        'coupon_discount' => 'decimal:2',
+        'shipping_cost' => 'decimal:2',
+        'tax_cost' => 'decimal:2',
         'total' => 'decimal:2',
         'shipping_address' => 'array',
     ];

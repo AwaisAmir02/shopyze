@@ -12,16 +12,18 @@ class Coupon extends Model
     protected $fillable = [
         'tenant_id',
         'code',
-        'type',
+        'discount_type',
         'value',
-        'expires_at',
+        'starts_at',
+        'ends_at',
         'usage_limit',
         'used_count',
     ];
 
     protected $casts = [
         'value' => 'decimal:2',
-        'expires_at' => 'datetime',
+        'starts_at' => 'datetime',
+        'ends_at' => 'datetime',
         'usage_limit' => 'integer',
         'used_count' => 'integer',
     ];
