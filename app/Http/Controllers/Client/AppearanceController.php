@@ -4,17 +4,22 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\StorefrontSection;
+use App\Models\Testimonial;
 use Illuminate\Http\Request;
 
 class AppearanceController extends Controller
 {
     /**
-     * Show the appearance customization form.
+     * Show the tabbed appearance customization page.
      */
     public function edit()
     {
         $tenant = app('tenant');
-        return view('client.settings.appearance', compact('tenant'));
+        $sections = StorefrontSection::orderBy('sort_order')->get();
+        $testimonials = Testimonial::with('product')->latest()->take(5)->get();
+
+        return view('client.settings.appearance', compact('tenant', 'sections', 'testimonials'));
     }
 
     /**
@@ -47,7 +52,7 @@ class AppearanceController extends Controller
             'button_text_color' => $hexColor,
             'text_color' => $hexColor,
             'tagline' => 'nullable|string|max:255',
-            'subheadline' => 'nullable|string|max:255',
+            'about_text' => 'nullable|string|max:2000',
             'logo_file' => 'nullable|image|max:2048',
             'banner_file' => 'nullable|image|max:4096',
             'favicon_file' => 'nullable|image|max:512',
