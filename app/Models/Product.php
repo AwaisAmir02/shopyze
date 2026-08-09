@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Models;
+
+use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Product extends Model
+{
+    use BelongsToTenant;
+
+    protected $fillable = [
+        'tenant_id',
+        'category_id',
+        'name',
+        'slug',
+        'description',
+        'price',
+        'compare_at_price',
+        'sku',
+        'stock_qty',
+        'status',
+        'is_featured',
+    ];
+
+    protected $casts = [
+        'price' => 'decimal:2',
+        'compare_at_price' => 'decimal:2',
+        'stock_qty' => 'integer',
+        'is_featured' => 'boolean',
+    ];
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order', 'asc');
+    }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(ProductVariant::class);
+    }
+
+    public function isNew(): bool
+    {
+        return $this->created_at && $this->created_at->gt(now()->subDays(7));
+    }
+
+    public function hasDiscount(): bool
+    {
+        return $this->compare_at_price !== null && $this->compare_at_price > $this->price;
+    }
+
+    public function discountPercent(): int
+    {
+        if (!$this->hasDiscount()) {
+            return 0;
+        }
+
+        return (int) round((($this->compare_at_price - $this->price) / $this->compare_at_price) * 100);
+    }
+}

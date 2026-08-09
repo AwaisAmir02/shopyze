@@ -1,0 +1,46 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Client\AuthController;
+use App\Http\Controllers\Client\DashboardController;
+use App\Http\Controllers\Client\ProductController;
+use App\Http\Controllers\Client\CategoryController;
+use App\Http\Controllers\Client\OrderController;
+use App\Http\Controllers\Client\CouponController;
+use App\Http\Controllers\Client\SettingsController;
+use App\Http\Controllers\Client\AppearanceController;
+use App\Http\Controllers\Client\BillingController;
+
+// Auth Routes (Public for resolved tenants)
+Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
+Route::post('login', [AuthController::class, 'login'])->name('login.submit');
+Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+
+// Protected Client/Staff Routes
+Route::middleware(['auth:client'])->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Product Listing & Inventory
+    Route::resource('products', ProductController::class)->except(['show']);
+
+    // Category Hierarchy
+    Route::resource('categories', CategoryController::class)->except(['show']);
+
+    // Order Fulfillment
+    Route::resource('orders', OrderController::class)->only(['index', 'show', 'update']);
+
+    // Promotional discount coupons
+    Route::resource('coupons', CouponController::class)->except(['show']);
+
+    // Shipping & Tax Settings
+    Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
+
+    // Appearance Theme Customization
+    Route::get('appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
+    Route::put('appearance', [AppearanceController::class, 'update'])->name('appearance.update');
+
+    // Subscription & Billing Renewal
+    Route::get('billing', [BillingController::class, 'index'])->name('billing');
+    Route::post('billing/pay', [BillingController::class, 'pay'])->name('billing.pay');
+});

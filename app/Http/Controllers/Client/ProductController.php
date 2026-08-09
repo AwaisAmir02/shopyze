@@ -1,0 +1,210 @@
+<?php
+
+namespace App\Http\Controllers\Client;
+
+use App\Http\Controllers\Controller;
+use App\Models\Product;
+use App\Models\Category;
+use App\Models\ProductImage;
+use App\Models\ProductVariant;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+
+class ProductController extends Controller
+{
+    /**
+     * Display a listing of store products.
+     */
+    public function index()
+    {
+        $products = Product::with(['category', 'images'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(15);
+
+        return view('client.products.index', compact('products'));
+    }
+
+    /**
+     * Show the form for creating a new product.
+     */
+    public function create()
+    {
+        $categories = Category::all();
+        return view('client.products.create', compact('categories'));
+    }
+
+    /**
+     * Store a newly created product.
+     */
+    public function store(Request $request)
+    {
+        // 1. Check Product Limits based on Subscription Plan
+        $plan = app('tenant')->plan;
+        $currentCount = Product::count();
+        if ($currentCount >= $plan->max_products) {
+            return redirect()->route('client.products.index')
+                ->with('error', "Your current subscription plan ({$plan->name}) limits you to a maximum of {$plan->max_products} products. Please contact Super Admin to upgrade.");
+        }
+
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'price' => 'required|numeric|min:0',
+            'sku' => 'required|string|unique:products,sku|max:255',
+            'stock_qty' => 'required|integer|min:0',
+            'category_id' => 'required|exists:categories,id',
+            'status' => 'required|in:active,inactive',
+            'image_url' => 'nullable|url',
+            // Variants
+            'variant_names' => 'nullable|array',
+            'variant_values' => 'nullable|array',
+            'variant_prices' => 'nullable|array',
+            'variant_stocks' => 'nullable|array',
+        ]);
+
+        DB::transaction(function() use ($request) {
+            // 2. Create Product
+            $product = Product::create([
+                'category_id' => $request->category_id,
+                'name' => $request->name,
+                'slug' => Str::slug($request->name),
+                'description' => $request->description,
+                'price' => $request->price,
+                'sku' => $request->sku,
+                'stock_qty' => $request->stock_qty,
+                'status' => $request->status,
+            ]);
+
+            // 3. Create Product Image if URL provided
+            if ($request->filled('image_url')) {
+                ProductImage::create([
+                    'product_id' => $product->id,
+                    'path' => $request->image_url,
+                    'sort_order' => 1,
+                ]);
+            } else {
+                // Fallback dummy image
+                ProductImage::create([
+                    'product_id' => $product->id,
+                    'path' => 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop&q=60',
+                    'sort_order' => 1,
+                ]);
+            }
+
+            // 4. Create Product Variants
+            if ($request->filled('variant_names')) {
+                $names = $request->input('variant_names');
+                $values = $request->input('variant_values');
+                $prices = $request->input('variant_prices');
+                $stocks = $request->input('variant_stocks');
+
+                foreach ($names as $index => $name) {
+                    if (!empty($name) && isset($values[$index])) {
+                        ProductVariant::create([
+                            'product_id' => $product->id,
+                            'name' => $name,
+                            'value' => $values[$index],
+                            'price_adjustment' => $prices[$index] ?? 0.00,
+                            'stock_qty' => $stocks[$index] ?? 0,
+                        ]);
+                    }
+                }
+            }
+        });
+
+        return redirect()->route('client.products.index')->with('success', 'Product listed successfully.');
+    }
+
+    /**
+     * Show the form for editing a product.
+     */
+    public function edit(Product $product)
+    {
+        $categories = Category::all();
+        $product->load(['images', 'variants']);
+        return view('client.products.edit', compact('product', 'categories'));
+    }
+
+    /**
+     * Update the product.
+     */
+    public function update(Request $request, Product $product)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'price' => 'required|numeric|min:0',
+            'sku' => 'required|string|unique:products,sku,' . $product->id . '|max:255',
+            'stock_qty' => 'required|integer|min:0',
+            'category_id' => 'required|exists:categories,id',
+            'status' => 'required|in:active,inactive',
+            'image_url' => 'nullable|url',
+            // Variants
+            'variant_names' => 'nullable|array',
+            'variant_values' => 'nullable|array',
+            'variant_prices' => 'nullable|array',
+            'variant_stocks' => 'nullable|array',
+        ]);
+
+        DB::transaction(function() use ($request, $product) {
+            $product->update([
+                'category_id' => $request->category_id,
+                'name' => $request->name,
+                'slug' => Str::slug($request->name),
+                'description' => $request->description,
+                'price' => $request->price,
+                'sku' => $request->sku,
+                'stock_qty' => $request->stock_qty,
+                'status' => $request->status,
+            ]);
+
+            // Update Image if changed
+            if ($request->filled('image_url')) {
+                $image = $product->images()->first();
+                if ($image) {
+                    $image->update(['path' => $request->image_url]);
+                } else {
+                    ProductImage::create([
+                        'product_id' => $product->id,
+                        'path' => $request->image_url,
+                        'sort_order' => 1,
+                    ]);
+                }
+            }
+
+            // Sync/Recreate Variants (Simple delete and insert for MVP)
+            $product->variants()->delete();
+
+            if ($request->filled('variant_names')) {
+                $names = $request->input('variant_names');
+                $values = $request->input('variant_values');
+                $prices = $request->input('variant_prices');
+                $stocks = $request->input('variant_stocks');
+
+                foreach ($names as $index => $name) {
+                    if (!empty($name) && isset($values[$index])) {
+                        ProductVariant::create([
+                            'product_id' => $product->id,
+                            'name' => $name,
+                            'value' => $values[$index],
+                            'price_adjustment' => $prices[$index] ?? 0.00,
+                            'stock_qty' => $stocks[$index] ?? 0,
+                        ]);
+                    }
+                }
+            }
+        });
+
+        return redirect()->route('client.products.index')->with('success', 'Product details updated.');
+    }
+
+    /**
+     * Delete the product.
+     */
+    public function destroy(Product $product)
+    {
+        $product->delete(); // Automatically cascades to variants and images in migration
+        return redirect()->route('client.products.index')->with('success', 'Product removed from catalog.');
+    }
+}

@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Http\Controllers\Client;
+
+use App\Http\Controllers\Controller;
+use App\Models\Coupon;
+use Illuminate\Http\Request;
+
+class CouponController extends Controller
+{
+    /**
+     * Display a listing of coupons.
+     */
+    public function index()
+    {
+        $coupons = Coupon::orderBy('created_at', 'desc')->paginate(15);
+        return view('client.coupons.index', compact('coupons'));
+    }
+
+    /**
+     * Show form for creating a new coupon.
+     */
+    public function create()
+    {
+        return view('client.coupons.create');
+    }
+
+    /**
+     * Store coupon.
+     */
+    public function store(Request $request)
+    {
+        $request->validate([
+            'code' => 'required|string|unique:coupons,code|max:50',
+            'discount_type' => 'required|in:fixed,percentage',
+            'value' => 'required|numeric|min:0',
+            'starts_at' => 'required|date',
+            'ends_at' => 'required|date|after_or_equal:starts_at',
+        ]);
+
+        Coupon::create([
+            'code' => strtoupper($request->code),
+            'discount_type' => $request->discount_type,
+            'value' => $request->value,
+            'starts_at' => $request->starts_at,
+            'ends_at' => $request->ends_at,
+        ]);
+
+        return redirect()->route('client.coupons.index')->with('success', 'Promo coupon created successfully.');
+    }
+
+    /**
+     * Show form for editing coupon.
+     */
+    public function edit(Coupon $coupon)
+    {
+        return view('client.coupons.edit', compact('coupon'));
+    }
+
+    /**
+     * Update coupon.
+     */
+    public function update(Request $request, Coupon $coupon)
+    {
+        $request->validate([
+            'code' => 'required|string|unique:coupons,code,' . $coupon->id . '|max:50',
+            'discount_type' => 'required|in:fixed,percentage',
+            'value' => 'required|numeric|min:0',
+            'starts_at' => 'required|date',
+            'ends_at' => 'required|date|after_or_equal:starts_at',
+        ]);
+
+        $coupon->update([
+            'code' => strtoupper($request->code),
+            'discount_type' => $request->discount_type,
+            'value' => $request->value,
+            'starts_at' => $request->starts_at,
+            'ends_at' => $request->ends_at,
+        ]);
+
+        return redirect()->route('client.coupons.index')->with('success', 'Coupon details updated.');
+    }
+
+    /**
+     * Delete coupon.
+     */
+    public function destroy(Coupon $coupon)
+    {
+        $coupon->delete();
+        return redirect()->route('client.coupons.index')->with('success', 'Coupon deleted.');
+    }
+}
