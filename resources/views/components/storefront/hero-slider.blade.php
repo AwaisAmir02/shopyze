@@ -1,7 +1,22 @@
 @props(['title' => null, 'subtitle' => null, 'slides' => []])
 
 @if(count($slides) > 0)
-<div class="relative rounded-3xl overflow-hidden shadow-lg bg-slate-900 min-h-[380px] sm:min-h-[440px] flex items-center">
+{{--
+    Full-bleed: the layout renders this component via @yield('hero'),
+    placed as a sibling BEFORE the max-w-7xl mx-auto px-* wrapper that
+    contains every other homepage section - so this is never nested
+    inside a centered/padded container in the first place and needs no
+    viewport-unit math to "break out" of one. (An earlier version used
+    mx-[calc(50%-50vw)], which looks right but is off by half the
+    scrollbar's width on each side, since 50vw includes the scrollbar
+    while the marquee strip above it - a normal block element - does
+    not; that's why it wasn't quite pixel-flush.)
+    Corners are square here (no rounded-*), matching the marquee's own
+    sharp edges - a rounded corner sitting at the literal screen edge
+    would look broken. mb-16 replaces the space-y-16 gap it would have
+    gotten from the sections wrapper it's no longer inside.
+--}}
+<div class="relative overflow-hidden shadow-lg bg-slate-900 min-h-[380px] sm:min-h-[440px] flex items-center mb-16">
     <div class="absolute inset-0 w-full h-full">
         @foreach($slides as $idx => $slide)
             <div class="hero-slide absolute inset-0 transition-opacity duration-700 ease-in-out {{ $idx === 0 ? 'opacity-100' : 'opacity-0' }}" data-index="{{ $idx }}">

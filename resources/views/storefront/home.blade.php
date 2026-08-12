@@ -2,13 +2,21 @@
 
 @section('title', 'Welcome to ' . $tenant->name)
 
+@php($heroSection = collect($resolvedSections)->firstWhere('type', 'hero_slider'))
+
+@section('hero')
+    @if($heroSection)
+        <x-storefront.hero-slider :title="$heroSection['title']" :subtitle="$heroSection['subtitle']" :slides="$heroSection['data']['slides']" />
+    @endif
+@endsection
+
 @section('content')
 <div class="space-y-16">
 
     @foreach($resolvedSections as $section)
         @switch($section['type'])
             @case('hero_slider')
-                <x-storefront.hero-slider :title="$section['title']" :subtitle="$section['subtitle']" :slides="$section['data']['slides']" />
+                {{-- rendered separately via @yield('hero'), full-bleed --}}
                 @break
 
             @case('product_carousel')
