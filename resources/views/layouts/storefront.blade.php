@@ -94,8 +94,8 @@
                 @endif
             </a>
 
-            <!-- Prominent Search Bar -->
-            <form action="{{ route('storefront.catalog.index') }}" method="GET" class="flex-1 max-w-2xl mx-auto relative">
+            <!-- Prominent Search Bar (desktop/tablet; a dedicated mobile search bar renders separately below the header) -->
+            <form action="{{ route('storefront.catalog.index') }}" method="GET" class="hidden md:flex flex-1 min-w-0 max-w-2xl mx-auto relative">
                 <div class="relative w-full">
                     <input type="text" name="search" placeholder="Search for products, brands and categories..." value="{{ request('search') }}"
                         class="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all">
@@ -160,7 +160,7 @@
                     All Categories
                 </button>
 
-                <nav class="flex items-center gap-1 overflow-x-auto py-1 no-scrollbar text-xs font-bold text-slate-600">
+                <nav class="flex items-center gap-1 overflow-x-auto py-1 no-scrollbar text-xs font-bold text-slate-600 min-w-0">
                     <a href="{{ route('storefront.catalog.index') }}" class="px-3 py-2.5 hover:text-accent transition-colors whitespace-nowrap {{ !request('category') ? 'text-accent' : '' }}">All Products</a>
                     @foreach($navCategories as $navCat)
                         <div class="relative group shrink-0">
