@@ -75,7 +75,7 @@
                     Select Options
                 </a>
             @else
-                <form action="{{ route('storefront.cart.add') }}" method="POST" class="w-full">
+                <form action="{{ route('storefront.cart.add') }}" method="POST" class="add-to-cart-form w-full">
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product->id }}">
                     <input type="hidden" name="qty" value="1">

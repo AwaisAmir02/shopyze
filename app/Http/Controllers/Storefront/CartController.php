@@ -12,10 +12,14 @@ class CartController extends Controller
     /**
      * Display shopping cart items.
      */
-    public function index()
+    public function index(Request $request)
     {
+        if ($this->wantsJson($request)) {
+            return response()->json($this->cartSummary());
+        }
+
         $cart = session()->get('cart', []);
-        
+
         $subtotal = 0;
         foreach($cart as $item) {
             $subtotal += $item['price'] * $item['qty'];
@@ -69,7 +73,41 @@ class CartController extends Controller
 
         session()->put('cart', $cart);
 
+        if ($this->wantsJson($request)) {
+            return response()->json($this->cartSummary());
+        }
+
         return redirect()->route('storefront.cart.index')->with('success', 'Product added to shopping bag.');
+    }
+
+    /**
+     * Update the quantity of an item already in the session cart.
+     * A quantity of 0 or less removes the item entirely.
+     */
+    public function update(Request $request)
+    {
+        $request->validate([
+            'cart_key' => 'required|string',
+            'qty' => 'required|integer|min:0',
+        ]);
+
+        $cart = session()->get('cart', []);
+        $cartKey = $request->input('cart_key');
+
+        if (isset($cart[$cartKey])) {
+            if ($request->input('qty') > 0) {
+                $cart[$cartKey]['qty'] = $request->input('qty');
+            } else {
+                unset($cart[$cartKey]);
+            }
+            session()->put('cart', $cart);
+        }
+
+        if ($this->wantsJson($request)) {
+            return response()->json($this->cartSummary());
+        }
+
+        return redirect()->route('storefront.cart.index')->with('success', 'Cart updated.');
     }
 
     /**
@@ -89,6 +127,58 @@ class CartController extends Controller
             session()->put('cart', $cart);
         }
 
+        if ($this->wantsJson($request)) {
+            return response()->json($this->cartSummary());
+        }
+
         return redirect()->route('storefront.cart.index')->with('success', 'Item removed from bag.');
+    }
+
+    /**
+     * True when the request is the drawer's fetch() call rather than a
+     * normal (no-JS-fallback) form submission - checked explicitly via
+     * X-Requested-With rather than relying solely on Accept negotiation,
+     * since a plain form POST's Accept header can vary by browser.
+     */
+    private function wantsJson(Request $request): bool
+    {
+        return $request->expectsJson() || $request->header('X-Requested-With') === 'XMLHttpRequest';
+    }
+
+    /**
+     * The cart's current state, shaped for the drawer: line items with
+     * everything needed to render a row, plus totals.
+     */
+    private function cartSummary(): array
+    {
+        $cart = session()->get('cart', []);
+
+        $items = [];
+        $itemCount = 0;
+        $subtotal = 0;
+
+        foreach ($cart as $key => $item) {
+            $lineTotal = $item['price'] * $item['qty'];
+            $subtotal += $lineTotal;
+            $itemCount += $item['qty'];
+
+            $items[] = [
+                'cart_key' => $key,
+                'name' => $item['name'],
+                'variant_name' => $item['variant_name'],
+                'image' => $item['image'],
+                'price' => (float) $item['price'],
+                'qty' => (int) $item['qty'],
+                'line_total' => (float) $lineTotal,
+            ];
+        }
+
+        return [
+            'items' => $items,
+            'item_count' => $itemCount,
+            'subtotal' => (float) $subtotal,
+            'cart_url' => route('storefront.cart.index'),
+            'checkout_url' => route('storefront.checkout.index'),
+        ];
     }
 }

@@ -118,12 +118,10 @@
                     @endif
                 </a>
 
-                <!-- Cart -->
-                <a href="{{ route('storefront.cart.index') }}" class="relative p-2 text-slate-600 hover:text-accent transition-colors" title="Cart">
+                <!-- Cart (opens the mini-cart drawer via JS; href is the graceful no-JS fallback) -->
+                <a href="{{ route('storefront.cart.index') }}" id="cart-icon-trigger" class="relative p-2 text-slate-600 hover:text-accent transition-colors" title="Cart">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                    @if($cartCount > 0)
-                        <span class="absolute -top-1 -right-0.5 bg-rose-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full min-w-[17px] text-center border-2 border-white shadow-sm">{{ $cartCount }}</span>
-                    @endif
+                    <span id="cart-badge-count" class="absolute -top-1 -right-0.5 bg-rose-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full min-w-[17px] text-center border-2 border-white shadow-sm {{ $cartCount > 0 ? '' : 'hidden' }}">{{ $cartCount }}</span>
                 </a>
 
                 <div class="h-6 w-px bg-slate-200 mx-1 hidden sm:block"></div>
@@ -394,5 +392,150 @@
         </div>
     </footer>
 
+    <x-storefront.cart-drawer />
+
+    <script>
+        (function() {
+            var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+            var drawer = document.getElementById('cart-drawer');
+            var backdrop = document.getElementById('cart-drawer-backdrop');
+            var body = document.getElementById('cart-drawer-body');
+            var footer = document.getElementById('cart-drawer-footer');
+            var subtotalEl = document.getElementById('cart-drawer-subtotal');
+            var badge = document.getElementById('cart-badge-count');
+            var rowTemplate = document.getElementById('cart-drawer-row-template');
+            var cartLoaded = false;
+
+            window.openCartDrawer = function() {
+                drawer.classList.remove('hidden', 'translate-x-full');
+                backdrop.classList.remove('hidden');
+                drawer.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+                if (!cartLoaded) {
+                    refreshCartDrawer();
+                }
+            };
+
+            window.closeCartDrawer = function() {
+                drawer.classList.add('translate-x-full');
+                backdrop.classList.add('hidden');
+                drawer.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+                setTimeout(function() { drawer.classList.add('hidden'); }, 300);
+            };
+
+            function jsonHeaders() {
+                return {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                };
+            }
+
+            function renderCart(data) {
+                cartLoaded = true;
+
+                // Badge
+                if (data.item_count > 0) {
+                    badge.textContent = data.item_count;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+
+                // Items
+                body.innerHTML = '';
+                if (data.items.length === 0) {
+                    body.innerHTML = '<div class="py-16 text-center text-slate-400 text-sm">Your cart is empty.</div>';
+                    footer.classList.add('hidden');
+                    return;
+                }
+
+                data.items.forEach(function(item) {
+                    var row = rowTemplate.content.cloneNode(true);
+                    var el = row.querySelector('.cart-drawer-row');
+                    el.dataset.cartKey = item.cart_key;
+                    row.querySelector('.cart-row-image').src = item.image;
+                    row.querySelector('.cart-row-image').alt = item.name;
+                    row.querySelector('.cart-row-name').textContent = item.name;
+                    if (item.variant_name) {
+                        var v = row.querySelector('.cart-row-variant');
+                        v.textContent = item.variant_name;
+                        v.classList.remove('hidden');
+                    }
+                    row.querySelector('.cart-row-qty').textContent = item.qty;
+                    row.querySelector('.cart-row-total').textContent = '$' + item.line_total.toFixed(2);
+                    body.appendChild(row);
+                });
+
+                subtotalEl.textContent = '$' + data.subtotal.toFixed(2);
+                footer.classList.remove('hidden');
+            }
+
+            window.refreshCartDrawer = function() {
+                fetch('{{ route('storefront.cart.index') }}', { headers: jsonHeaders() })
+                    .then(function(r) { return r.json(); })
+                    .then(renderCart);
+            };
+
+            function postCart(url, params) {
+                return fetch(url, {
+                    method: 'POST',
+                    headers: Object.assign(jsonHeaders(), { 'Content-Type': 'application/x-www-form-urlencoded' }),
+                    body: new URLSearchParams(params),
+                }).then(function(r) { return r.json(); });
+            }
+
+            // Intercept every "Add to Cart" form (product cards + product detail page).
+            document.addEventListener('submit', function(e) {
+                var form = e.target.closest('.add-to-cart-form');
+                if (!form) return;
+                e.preventDefault();
+
+                var formData = new URLSearchParams(new FormData(form));
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: jsonHeaders(),
+                    body: formData,
+                })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        renderCart(data);
+                        openCartDrawer();
+                    });
+            });
+
+            // Header cart icon opens the drawer instead of navigating.
+            document.getElementById('cart-icon-trigger').addEventListener('click', function(e) {
+                e.preventDefault();
+                openCartDrawer();
+            });
+
+            backdrop.addEventListener('click', closeCartDrawer);
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && !drawer.classList.contains('hidden')) {
+                    closeCartDrawer();
+                }
+            });
+
+            // Quantity +/- and remove inside the drawer (event delegation - rows are rebuilt on every render).
+            body.addEventListener('click', function(e) {
+                var row = e.target.closest('.cart-drawer-row');
+                if (!row) return;
+                var cartKey = row.dataset.cartKey;
+                var qtyEl = row.querySelector('.cart-row-qty');
+                var currentQty = parseInt(qtyEl.textContent, 10);
+
+                if (e.target.closest('.cart-row-remove')) {
+                    postCart('{{ route('storefront.cart.remove') }}', { cart_key: cartKey }).then(renderCart);
+                } else if (e.target.closest('.cart-row-increment')) {
+                    postCart('{{ route('storefront.cart.update') }}', { cart_key: cartKey, qty: currentQty + 1 }).then(renderCart);
+                } else if (e.target.closest('.cart-row-decrement')) {
+                    postCart('{{ route('storefront.cart.update') }}', { cart_key: cartKey, qty: currentQty - 1 }).then(renderCart);
+                }
+            });
+        })();
+    </script>
 </body>
 </html>

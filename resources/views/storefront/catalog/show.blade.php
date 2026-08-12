@@ -79,7 +79,7 @@
             </div>
 
             <!-- Form -->
-            <form action="{{ route('storefront.cart.add') }}" method="POST" class="pt-6 border-t border-slate-100 space-y-6">
+            <form action="{{ route('storefront.cart.add') }}" method="POST" class="add-to-cart-form pt-6 border-t border-slate-100 space-y-6">
                 @csrf
                 <input type="hidden" name="product_id" value="{{ $product->id }}">
 
