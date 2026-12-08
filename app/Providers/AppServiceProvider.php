@@ -6,6 +6,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -20,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
             \App\Services\Domains\TxtRecordResolver::class,
             \App\Services\Domains\DnsTxtRecordResolver::class,
         );
+
+        // Resolved once per request (Octane-safe), shared by every storefront view.
+        $this->app->scoped(\App\Services\Storefront\NavigationMenu::class);
     }
 
     /**
@@ -27,6 +31,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Storefront header + menu drawer links, from the store's header menu.
+        View::composer('layouts.storefront', function ($view) {
+            $view->with('headerMenu', app()->bound('tenant')
+                ? app(\App\Services\Storefront\NavigationMenu::class)->items(\App\Models\Menu::LOCATION_HEADER)
+                : []);
+        });
+
         // Behind a TLS-terminating proxy the app may see plain-http requests;
         // without this, route() would emit http:// form actions on an https
         // page and the login POST loses its session (419 Page Expired).

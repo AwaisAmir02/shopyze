@@ -222,6 +222,7 @@ class DemoVerticalTenantsSeeder extends Seeder
         ]);
 
         \App\Support\DefaultPages::seed($tenant);
+        \App\Support\DefaultNavigation::seed($tenant);
 
         app()->forgetInstance('tenant');
 

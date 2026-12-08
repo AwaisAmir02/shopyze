@@ -6,6 +6,9 @@
  *     <div data-id="12" draggable="true"> ... <button data-move="up"> <button data-move="down"> ... </div>
  *   </div>
  *
+ * Lists may nest (a row can contain its own [data-sortable] list, e.g. a menu
+ * dropdown); each list only moves its direct rows.
+ *
  * Rows can be dragged (native HTML5 DnD) or moved with the up/down buttons.
  * Each change is saved in the background (fetch, JSON) and the list updates
  * in place; if the save fails the previous order is restored and an error
@@ -20,8 +23,10 @@ function rows(list) {
 function refreshButtons(list) {
     const all = rows(list);
     all.forEach((row, i) => {
-        row.querySelectorAll('[data-move="up"]').forEach((b) => (b.disabled = i === 0));
-        row.querySelectorAll('[data-move="down"]').forEach((b) => (b.disabled = i === all.length - 1));
+        // Only this row's own buttons, not those of rows nested inside it.
+        const own = (sel) => [...row.querySelectorAll(sel)].filter((b) => b.closest('[data-id]') === row);
+        own('[data-move="up"]').forEach((b) => (b.disabled = i === 0));
+        own('[data-move="down"]').forEach((b) => (b.disabled = i === all.length - 1));
     });
 }
 

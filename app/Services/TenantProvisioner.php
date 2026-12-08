@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\DefaultNavigation;
 use App\Support\DefaultPages;
 use App\Mail\Tenants\StoreProvisioned;
 use App\Models\ActivityLog;
@@ -186,5 +187,8 @@ class TenantProvisioner
         StorefrontSection::seedDefaultsForCurrentTenant();
 
         DefaultPages::seed($tenant);
+
+        // After the starter categories exist, so the menu includes them.
+        DefaultNavigation::seed($tenant);
     }
 }

@@ -45,7 +45,6 @@ class CategoryController extends Controller
         Category::create([
             'name' => $request->name,
             'parent_id' => $request->parent_id,
-            'is_featured_in_nav' => $request->boolean('is_featured_in_nav'),
             'nav_badge' => $request->nav_badge,
         ]);
 
@@ -79,7 +78,6 @@ class CategoryController extends Controller
         $category->update([
             'name' => $request->name,
             'parent_id' => $request->parent_id,
-            'is_featured_in_nav' => $request->boolean('is_featured_in_nav'),
             'nav_badge' => $request->nav_badge,
         ]);
 

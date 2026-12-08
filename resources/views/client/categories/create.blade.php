@@ -59,12 +59,12 @@
                     <p class="mt-1 text-xs text-slate-400">Shows a small badge next to this category in the storefront header menu.</p>
                 </div>
 
-                <!-- Featured in Nav -->
-                <label class="flex items-center gap-2.5 cursor-pointer">
-                    <input type="checkbox" name="is_featured_in_nav" value="1" {{ old('is_featured_in_nav') ? 'checked' : '' }}
-                        class="h-4 w-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500">
-                    <span class="text-sm font-medium text-slate-700">Feature in header navigation</span>
-                </label>
+                <!-- Header navigation is curated in Navigation, not per category -->
+                <p class="text-xs text-slate-500 self-center">
+                    To show this category in your storefront header, add it under
+                    <a href="{{ route('client.navigation.index') }}" class="font-semibold text-indigo-600 hover:underline">Navigation</a>.
+                    The badge above appears wherever the category is in the menu.
+                </p>
             </div>
 
             <!-- Submit Buttons -->

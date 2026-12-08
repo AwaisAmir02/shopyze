@@ -300,5 +300,8 @@ class DatabaseSeeder extends Seeder
             'message' => 'Hi, my order #ORD-12345 has not arrived yet. Please check.',
             'status' => 'open',
         ]);
+
+        // Header menu last, once the categories above exist.
+        \App\Support\DefaultNavigation::seed($tenant);
     }
 }

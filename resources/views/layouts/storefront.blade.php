@@ -51,7 +51,8 @@
 <body class="h-full flex flex-col justify-between text-slate-800 antialiased">
 
     @php
-        $navCategories = \App\Models\Category::whereNull('parent_id')->with('children')->orderBy('name')->get();
+        // Footer "Shop" column only; the header/drawer use the owner's menu ($headerMenu, view composer).
+        $footerCategories = \App\Models\Category::whereNull('parent_id')->orderBy('name')->get();
         $allCategoriesFlat = \App\Models\Category::orderBy('name')->get();
         $cart = session()->get('cart', []);
         $cartCount = array_sum(array_column($cart, 'qty'));
@@ -159,29 +160,28 @@
                 <button type="button" onclick="document.getElementById('categories-drawer').classList.remove('hidden', '-translate-x-full'); document.getElementById('categories-drawer-overlay').classList.remove('hidden');"
                     class="flex items-center gap-1.5 py-3 pr-4 border-r border-slate-100 text-xs font-bold text-slate-700 hover:text-accent transition-colors shrink-0 whitespace-nowrap">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-                    All Categories
+                    Menu
                 </button>
 
                 <nav class="flex items-center gap-1 overflow-x-auto py-1 no-scrollbar text-xs font-bold text-slate-600 min-w-0">
-                    <a href="{{ route('storefront.catalog.index') }}" class="px-3 py-2.5 hover:text-accent transition-colors whitespace-nowrap {{ !request('category') ? 'text-accent' : '' }}">All Products</a>
-                    @foreach($navCategories as $navCat)
+                    @foreach($headerMenu as $navItem)
                         <div class="relative group shrink-0">
-                            <a href="{{ route('storefront.catalog.index', ['category' => $navCat->id]) }}" class="flex items-center gap-1.5 px-3 py-2.5 hover:text-accent transition-colors whitespace-nowrap {{ request('category') == $navCat->id ? 'text-accent' : '' }}">
-                                {{ $navCat->name }}
-                                @if($navCat->nav_badge)
-                                    <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $navCat->nav_badge }}</span>
+                            <a href="{{ $navItem['url'] }}" class="flex items-center gap-1.5 px-3 py-2.5 hover:text-accent transition-colors whitespace-nowrap {{ $navItem['active'] ? 'text-accent' : '' }}">
+                                {{ $navItem['label'] }}
+                                @if($navItem['badge'])
+                                    <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $navItem['badge'] }}</span>
                                 @endif
-                                @if($navCat->children->isNotEmpty())
+                                @if($navItem['children'])
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
                                 @endif
                             </a>
-                            @if($navCat->children->isNotEmpty())
+                            @if($navItem['children'])
                                 <div class="absolute left-0 top-full hidden group-hover:block bg-white border border-slate-100 rounded-xl shadow-lg py-2 min-w-[180px] z-50">
-                                    @foreach($navCat->children as $child)
-                                        <a href="{{ route('storefront.catalog.index', ['category' => $child->id]) }}" class="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-accent whitespace-nowrap">
-                                            {{ $child->name }}
-                                            @if($child->nav_badge)
-                                                <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $child->nav_badge }}</span>
+                                    @foreach($navItem['children'] as $child)
+                                        <a href="{{ $child['url'] }}" class="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-accent whitespace-nowrap {{ $child['active'] ? 'text-accent' : '' }}">
+                                            {{ $child['label'] }}
+                                            @if($child['badge'])
+                                                <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $child['badge'] }}</span>
                                             @endif
                                         </a>
                                     @endforeach
@@ -220,36 +220,36 @@
     <div id="categories-drawer-overlay" onclick="document.getElementById('categories-drawer').classList.add('hidden', '-translate-x-full'); this.classList.add('hidden');" class="hidden fixed inset-0 bg-slate-950/50 z-50"></div>
     <aside id="categories-drawer" class="hidden fixed top-0 left-0 h-full w-80 max-w-[85vw] bg-white z-50 shadow-2xl transform -translate-x-full transition-transform duration-300 ease-in-out overflow-y-auto">
         <div class="flex items-center justify-between p-5 border-b border-slate-100 sticky top-0 bg-white z-10">
-            <h3 class="font-extrabold text-slate-900 text-sm">All Categories</h3>
+            <h3 class="font-extrabold text-slate-900 text-sm">Menu</h3>
             <button type="button" onclick="document.getElementById('categories-drawer').classList.add('hidden', '-translate-x-full'); document.getElementById('categories-drawer-overlay').classList.add('hidden');" class="p-1.5 text-slate-400 hover:text-slate-700">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
         <div class="p-3">
-            @forelse($navCategories as $navCat)
-                <details class="border-b border-slate-50" @if($navCat->children->isEmpty()) open @endif>
+            @forelse($headerMenu as $navItem)
+                <details class="border-b border-slate-50" @if(! $navItem['children']) open @endif>
                     <summary class="flex items-center justify-between px-3 py-3 cursor-pointer text-sm font-bold text-slate-800 hover:text-accent">
-                        <a href="{{ route('storefront.catalog.index', ['category' => $navCat->id]) }}" class="hover:text-accent flex items-center gap-1.5">
-                            {{ $navCat->name }}
-                            @if($navCat->nav_badge)
-                                <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $navCat->nav_badge }}</span>
+                        <a href="{{ $navItem['url'] }}" class="hover:text-accent flex items-center gap-1.5">
+                            {{ $navItem['label'] }}
+                            @if($navItem['badge'])
+                                <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $navItem['badge'] }}</span>
                             @endif
                         </a>
-                        @if($navCat->children->isNotEmpty())
+                        @if($navItem['children'])
                             <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
                         @endif
                     </summary>
-                    @foreach($navCat->children as $child)
-                        <a href="{{ route('storefront.catalog.index', ['category' => $child->id]) }}" class="flex items-center gap-1.5 px-6 py-2 text-xs font-semibold text-slate-500 hover:text-accent">
-                            {{ $child->name }}
-                            @if($child->nav_badge)
-                                <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $child->nav_badge }}</span>
+                    @foreach($navItem['children'] as $child)
+                        <a href="{{ $child['url'] }}" class="flex items-center gap-1.5 px-6 py-2 text-xs font-semibold text-slate-500 hover:text-accent">
+                            {{ $child['label'] }}
+                            @if($child['badge'])
+                                <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $child['badge'] }}</span>
                             @endif
                         </a>
                     @endforeach
                 </details>
             @empty
-                <p class="px-3 py-4 text-xs text-slate-400">No categories yet.</p>
+                <p class="px-3 py-4 text-xs text-slate-400">No menu items yet.</p>
             @endforelse
         </div>
     </aside>
@@ -339,7 +339,7 @@
             <div class="space-y-4">
                 <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">Shop</h4>
                 <ul class="space-y-2 text-xs font-semibold text-slate-500">
-                    @forelse($navCategories as $navCat)
+                    @forelse($footerCategories as $navCat)
                         <li><a href="{{ route('storefront.catalog.index', ['category' => $navCat->id]) }}" class="hover:text-accent transition-colors">{{ $navCat->name }}</a></li>
                     @empty
                         <li><a href="{{ route('storefront.catalog.index') }}" class="hover:text-accent transition-colors">All Products</a></li>

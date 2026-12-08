@@ -1,0 +1,91 @@
+{{--
+    Add / edit a menu item. Expects $item (MenuItem, possibly new), $pages,
+    $categories, $products, $parents. One target field is shown per type.
+--}}
+@php($type = old('type', $item->type ?? 'page'))
+<div class="space-y-5" data-menu-item-form>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+            <label for="type" class="block text-sm font-semibold text-slate-700">Link to</label>
+            <select name="type" id="type" class="mt-1 block w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white" data-type-select>
+                @foreach(\App\Models\MenuItem::TYPES as $value => $label)
+                    <option value="{{ $value }}" @selected($type === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label for="parent_id" class="block text-sm font-semibold text-slate-700">Position</label>
+            <select name="parent_id" id="parent_id" class="mt-1 block w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+                <option value="">Top level</option>
+                @foreach($parents as $p)
+                    <option value="{{ $p->id }}" @selected((string) old('parent_id', $item->parent_id) === (string) $p->id)>In the “{{ $p->displayLabel() }}” dropdown</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+
+    <div data-target="page" class="{{ $type === 'page' ? '' : 'hidden' }}">
+        <label for="page_id" class="block text-sm font-semibold text-slate-700">Page</label>
+        <select name="page_id" id="page_id" class="mt-1 block w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+            <option value="">Choose a page…</option>
+            @foreach($pages as $p)
+                <option value="{{ $p->id }}" @selected((string) old('page_id', $item->page_id) === (string) $p->id)>{{ $p->title }} (/pages/{{ $p->slug }}){{ $p->isPublished() ? '' : ' — draft, hidden until published' }}</option>
+            @endforeach
+        </select>
+    </div>
+
+    <div data-target="category" class="{{ $type === 'category' ? '' : 'hidden' }}">
+        <label for="category_id" class="block text-sm font-semibold text-slate-700">Category</label>
+        <select name="category_id" id="category_id" class="mt-1 block w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+            <option value="">Choose a category…</option>
+            @foreach($categories as $c)
+                <option value="{{ $c->id }}" @selected((string) old('category_id', $item->category_id) === (string) $c->id)>{{ $c->parent ? $c->parent->name . ' › ' : '' }}{{ $c->name }}</option>
+            @endforeach
+        </select>
+    </div>
+
+    <div data-target="product" class="{{ $type === 'product' ? '' : 'hidden' }}">
+        <label for="product_search" class="block text-sm font-semibold text-slate-700">Product</label>
+        <input type="search" id="product_search" placeholder="Type to filter products…" autocomplete="off"
+            class="mt-1 block w-full px-3 py-2 border border-slate-200 rounded-lg text-sm" data-product-filter>
+        <select name="product_id" id="product_id" size="6" class="mt-2 block w-full px-2 py-1 border border-slate-200 rounded-lg text-sm bg-white">
+            @foreach($products as $p)
+                <option value="{{ $p->id }}" @selected((string) old('product_id', $item->product_id) === (string) $p->id)>{{ $p->name }}{{ $p->sku ? ' · ' . $p->sku : '' }}{{ $p->status === 'active' ? '' : ' — inactive, hidden' }}</option>
+            @endforeach
+        </select>
+    </div>
+
+    <div data-target="url" class="{{ $type === 'url' ? '' : 'hidden' }}">
+        <label for="url" class="block text-sm font-semibold text-slate-700">Link</label>
+        <input type="text" name="url" id="url" maxlength="2048" value="{{ old('url', $item->url) }}" placeholder="https://… or /cart"
+            class="mt-1 block w-full px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono">
+        <p class="text-xs text-slate-400 mt-1">A full web address, or a path on your store starting with “/”.</p>
+    </div>
+
+    <div>
+        <label for="label" class="block text-sm font-semibold text-slate-700">Label <span class="font-normal text-slate-400" data-label-hint>{{ $type === 'url' ? '(required)' : '(optional: defaults to the page/category/product name)' }}</span></label>
+        <input type="text" name="label" id="label" maxlength="100" value="{{ old('label', $item->label) }}"
+            class="mt-1 block w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+    </div>
+</div>
+
+@once
+<script>
+    document.querySelectorAll('[data-menu-item-form]').forEach((form) => {
+        const typeSelect = form.querySelector('[data-type-select]');
+        const hint = form.querySelector('[data-label-hint]');
+        const show = () => {
+            form.querySelectorAll('[data-target]').forEach((el) => el.classList.toggle('hidden', el.dataset.target !== typeSelect.value));
+            hint.textContent = typeSelect.value === 'url' ? '(required)' : '(optional: defaults to the page/category/product name)';
+        };
+        typeSelect.addEventListener('change', show);
+        show();
+
+        const filter = form.querySelector('[data-product-filter]');
+        filter?.addEventListener('input', () => {
+            const term = filter.value.trim().toLowerCase();
+            form.querySelectorAll('#product_id option').forEach((opt) => { opt.hidden = term !== '' && !opt.textContent.toLowerCase().includes(term); });
+        });
+    });
+</script>
+@endonce

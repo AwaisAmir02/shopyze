@@ -36,6 +36,7 @@ php artisan migrate --force    # adds password-reset token tables, remember_toke
                                # verification columns (run the custom-domain check in section 5 FIRST)
 php artisan storage:link       # once per server: public/storage -> storage/app/public (see below)
 php artisan pages:seed-defaults   # once, after the migration that adds CMS pages (see below)
+php artisan nav:seed-defaults     # once, after the migration that adds menus (see below)
 php artisan optimize           # config/route/view cache — safe now that routing is host-independent
 ```
 
@@ -53,6 +54,13 @@ Without the link, every uploaded image returns 404, while images given as URLs k
 - It prints one line per store.
 - It is safe to re-run: it only creates pages a store is missing and never changes pages an owner has edited.
 - To limit it to some stores: `--tenant=<id or slug>` (repeatable).
+
+**`nav:seed-defaults` (one-time backfill).** The storefront header and its menu drawer now show the store's own **Navigation** menu, which the owner curates under Store admin → Navigation. **Until this command runs, existing stores' headers show no links.**
+
+- For each store without a header menu, it creates one matching the old automatic header: "All Products", then every top-level category by name, with its sub-categories as a dropdown.
+- Categories created afterwards are **not** added automatically.
+- It is safe to re-run: stores that already have a header menu are skipped, including one the owner emptied on purpose.
+- `--tenant=<id or slug>` limits it to some stores.
 
 ## 4. Cron (hPanel / StackCP → Cron Jobs)
 
@@ -122,5 +130,5 @@ The app verifies **ownership**. The hosting side is **manual**, because shared h
 - **Custom-domain hosting setup is manual** (section 7): the app verifies DNS ownership, but adding the domain to the hosting panel and getting SSL issued can't be automated on shared hosting.
 - Custom-domain ownership is checked **once**. Deleting the TXT record later does not deactivate a verified domain: remove the domain in the app instead.
 - Store pages start with sensible **default text** that owners can now edit (Store admin → Pages). The platform's own Privacy/Terms pages are still fixed text; have both reviewed.
-- Storefront **header/footer links are still hardcoded** until the menu builder ships. If an owner deletes, unpublishes or renames the slug of About/FAQ/Returns/Privacy/Terms, the footer link to it returns 404.
+- The storefront **footer** links are still fixed: the Shop column lists top-level categories automatically, and the policy links point at `/pages/about`, `/pages/returns` and so on. If an owner deletes, unpublishes or changes the slug of one of those five pages, its footer link returns 404. A footer menu (same builder, location "footer") is the natural next step. The header is fully menu-driven.
 - The empty legacy `carts` / `cart_items` tables remain (their models were removed); drop them in a migration when convenient.

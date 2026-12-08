@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Services\Storefront;
+
+use App\Models\Menu;
+use App\Models\MenuItem;
+use App\Models\Page;
+
+/**
+ * Resolves the current store's menu into links for the storefront layout:
+ *
+ *     [['label', 'url', 'badge', 'active', 'children' => [...]], ...]
+ *
+ * An item is skipped when its target can't be shown: a deleted page,
+ * category or product, a draft page, or an inactive product. A skipped
+ * top-level item takes its dropdown with it. Labels come from the item, else
+ * the target's current name. Category items show the category's nav badge.
+ */
+class NavigationMenu
+{
+    /** @var array<string, array> per-request cache */
+    private array $resolved = [];
+
+    public function items(string $location = Menu::LOCATION_HEADER): array
+    {
+        if (isset($this->resolved[$location])) {
+            return $this->resolved[$location];
+        }
+
+        $menu = Menu::where('location', $location)->first();
+
+        return $this->resolved[$location] = $menu
+            ? array_values(array_filter($menu->tree()->map(fn ($item) => $this->resolve($item, true))->all()))
+            : [];
+    }
+
+    private function resolve(MenuItem $item, bool $withChildren): ?array
+    {
+        $url = $this->url($item);
+
+        if ($url === null) {
+            return null;
+        }
+
+        $children = $withChildren
+            ? array_values(array_filter($item->children->map(fn ($child) => $this->resolve($child, false))->all()))
+            : [];
+
+        return [
+            'label' => $item->displayLabel(),
+            'url' => $url,
+            'badge' => $item->type === MenuItem::TYPE_CATEGORY ? $item->category?->nav_badge : null,
+            'active' => $this->isActive($item, $url),
+            'children' => $children,
+        ];
+    }
+
+    private function url(MenuItem $item): ?string
+    {
+        return match ($item->type) {
+            MenuItem::TYPE_PAGE => $item->page && $item->page->status === Page::STATUS_PUBLISHED
+                ? route('storefront.page', $item->page->slug) : null,
+            MenuItem::TYPE_CATEGORY => $item->category
+                ? route('storefront.catalog.index', ['category' => $item->category->id]) : null,
+            MenuItem::TYPE_PRODUCT => $item->product && $item->product->status === 'active'
+                ? route('storefront.catalog.show', $item->product->slug) : null,
+            // Site-relative links resolve against the host being browsed, so
+            // they work on the subdomain and on custom domains alike.
+            MenuItem::TYPE_URL => $item->url === null ? null
+                : (str_starts_with($item->url, '/') ? url($item->url) : $item->url),
+            default => null,
+        };
+    }
+
+    private function isActive(MenuItem $item, string $url): bool
+    {
+        $request = request();
+
+        if ($item->type === MenuItem::TYPE_CATEGORY) {
+            return (string) $request->query('category') === (string) $item->category_id;
+        }
+
+        return rtrim($url, '/') === rtrim($request->fullUrl(), '/');
+    }
+}

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Client\NavigationController;
 use App\Http\Controllers\Client\PageController;
 use App\Http\Controllers\Client\DomainVerificationController;
 use Illuminate\Support\Facades\Route;
@@ -60,6 +61,15 @@ Route::middleware(['auth:client'])->group(function () {
 
     // Owner-only: storefront branding and subscription billing
     Route::middleware(['client.owner'])->group(function () {
+        // Header navigation menu builder
+        Route::get('navigation', [NavigationController::class, 'index'])->name('navigation.index');
+        Route::post('navigation/items', [NavigationController::class, 'store'])->name('navigation.store');
+        Route::post('navigation/reorder', [NavigationController::class, 'reorder'])->name('navigation.reorder');
+        Route::get('navigation/items/{item}/edit', [NavigationController::class, 'edit'])->name('navigation.edit');
+        Route::put('navigation/items/{item}', [NavigationController::class, 'update'])->name('navigation.update');
+        Route::patch('navigation/items/{item}/parent', [NavigationController::class, 'move'])->name('navigation.move');
+        Route::delete('navigation/items/{item}', [NavigationController::class, 'destroy'])->name('navigation.destroy');
+
         // CMS pages (content = the page's sections)
         Route::resource('pages', PageController::class)->except(['show']);
         Route::patch('pages/{page}/status', [PageController::class, 'status'])->name('pages.status');
