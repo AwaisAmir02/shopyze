@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\Media\MediaLibrary;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
@@ -12,10 +13,11 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
  * to output unescaped on customer-facing pages.
  *
  * Kept: paragraphs/line breaks, bold/italic/underline/strike, headings,
- * lists, quotes, code, and links (http, https, mailto, tel or relative
- * only). Everything else, including <script>, <style>, <iframe>, <img>,
- * forms, inline event handlers (onerror=, onclick=...), style= and
- * javascript: URLs, is removed.
+ * lists, quotes, code, links (http, https, mailto, tel or relative only),
+ * and images from this store's own media library (see filterImages()).
+ * Everything else, including <script>, <style>, <iframe>, forms, inline
+ * event handlers (onerror=, onclick=...), style= and javascript: URLs, is
+ * removed.
  */
 class RichText
 {
@@ -32,7 +34,53 @@ class RichText
         // output: h1 carries no attributes here.
         $clean = str_replace(['<h1>', '</h1>'], ['<h2>', '</h2>'], $clean);
 
-        return trim($clean);
+        return trim(self::filterImages($clean));
+    }
+
+    /**
+     * Keep an <img> only if its src is a same-origin path inside the current
+     * store's uploads (/storage/uploads/{store id}/...), which is where the
+     * media library puts files. External URLs, data: URIs, other stores'
+     * files and anything else are dropped, as is every image when no store
+     * is bound. Each kept tag is rebuilt from src, alt, width and height.
+     * The sanitizer has already normalised the markup, so its attributes are
+     * double-quoted and escaped.
+     */
+    private static function filterImages(string $html): string
+    {
+        // Trix writes an empty caption for every attachment.
+        $html = preg_replace('#<figcaption>\s*</figcaption>#', '', $html);
+
+        if (! str_contains($html, '<img')) {
+            return $html;
+        }
+
+        $tenantId = app()->bound('tenant') ? app('tenant')->id : null;
+
+        $html = preg_replace_callback('/<img\b[^>]*>/i', function ($m) use ($tenantId) {
+            preg_match_all('/\s([a-z]+)="([^"]*)"/i', $m[0], $pairs, PREG_SET_ORDER);
+            $attrs = [];
+            foreach ($pairs as [, $name, $value]) {
+                $attrs[strtolower($name)] ??= html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+
+            $src = $attrs['src'] ?? '';
+            if ($tenantId === null || ! MediaLibrary::isOwnUploadPath($src, $tenantId)) {
+                return '';
+            }
+
+            $out = '<img src="' . e($src) . '" alt="' . e($attrs['alt'] ?? '') . '"';
+            foreach (['width', 'height'] as $dim) {
+                if (isset($attrs[$dim]) && preg_match('/^[1-9][0-9]{0,4}$/', $attrs[$dim])) {
+                    $out .= " {$dim}=\"{$attrs[$dim]}\"";
+                }
+            }
+
+            return $out . ' />';
+        }, $html);
+
+        // A figure whose image was dropped is left empty: remove it.
+        return preg_replace('#<figure>\s*</figure>#', '', $html);
     }
 
     /** True when the HTML has no visible text (e.g. Trix's empty "<div><br></div>"). */
@@ -52,6 +100,12 @@ class RichText
             ->allowRelativeLinks()
             ->allowElement('a', ['href', 'title'])
             ->forceAttribute('a', 'rel', 'noopener noreferrer')
+            // Images: only relative src survives here (no media schemes are
+            // allowed); filterImages() then limits it to this store's uploads.
+            ->allowRelativeMedias()
+            ->allowElement('img', ['src', 'alt', 'width', 'height'])
+            ->allowElement('figure')
+            ->allowElement('figcaption')
             ->withMaxInputLength(self::MAX_LENGTH);
 
         foreach (['div', 'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'del', 'h1', 'h2', 'h3', 'h4',
@@ -60,7 +114,7 @@ class RichText
         }
 
         // Unknown wrappers keep their text; dangerous containers go entirely.
-        foreach (['span', 'font', 'section', 'article', 'header', 'footer', 'figure', 'figcaption'] as $tag) {
+        foreach (['span', 'font', 'section', 'article', 'header', 'footer'] as $tag) {
             $config = $config->blockElement($tag);
         }
 
