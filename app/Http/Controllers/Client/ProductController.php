@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\OrderItem;
 use App\Models\Category;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
@@ -212,6 +213,17 @@ class ProductController extends Controller
     public function destroy(Product $product)
     {
         $this->authorizeClient('delete', $product);
+
+        // order_items.product_id is ON DELETE RESTRICT (order history must keep
+        // its products), so deleting an ordered product used to 500. Refuse
+        // with a clear message and point the merchant at deactivation instead.
+        $orderCount = OrderItem::where('product_id', $product->id)->distinct('order_id')->count('order_id');
+        if ($orderCount > 0) {
+            return redirect()->route('client.products.index')->with('error',
+                "\"{$product->name}\" can't be deleted because it appears in {$orderCount} "
+                . \Illuminate\Support\Str::plural('order', $orderCount)
+                . '. Set its status to Inactive to hide it from your storefront instead.');
+        }
 
         $productName = $product->name;
         $product->delete(); // Automatically cascades to variants and images in migration
