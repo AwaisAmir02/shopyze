@@ -12,6 +12,9 @@
         </button>
     </div>
 
+    {{-- Stock/quantity messages from the cart routes (JSON "notice") --}}
+    <div id="cart-drawer-notice" role="alert" class="hidden mx-5 mt-4 p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold rounded-lg"></div>
+
     <div id="cart-drawer-body" class="flex-1 overflow-y-auto p-5 space-y-4">
         <!-- Populated by cart-drawer.js -->
         <div class="py-16 text-center text-slate-400 text-sm">Loading your cart...</div>

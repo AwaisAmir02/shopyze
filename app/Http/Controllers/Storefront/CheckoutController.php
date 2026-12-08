@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Support\TenantRule;
+use App\Exceptions\InsufficientStock;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Coupon;
@@ -162,78 +163,87 @@ class CheckoutController extends Controller
         $accountNote = null;
         $newAccountWithPassword = false;
 
-        $order = DB::transaction(function() use ($request, $cart, $subtotal, $couponDiscount, $couponSession, $shippingMethod, $shippingCost, $taxCost, $total, &$accountNote, &$newAccountWithPassword) {
-            $customer = auth('customer')->user();
+        try {
+            $order = DB::transaction(function() use ($request, $cart, $subtotal, $couponDiscount, $couponSession, $shippingMethod, $shippingCost, $taxCost, $total, &$accountNote, &$newAccountWithPassword) {
+                // Lock every stock row in the cart and verify quantities BEFORE
+                // writing anything, so concurrent checkouts can't oversell (stock
+                // used to go negative). Throws InsufficientStock -> rolled back.
+                $this->assertStockAvailable($cart);
 
-            if (! $customer) {
-                // Guest: attach to the store's existing account for this email,
-                // or create one (Customer is tenant-scoped by BelongsToTenant).
-                $customer = Customer::where('email', strtolower($request->email))->first();
+                $customer = auth('customer')->user();
 
-                if ($customer) {
-                    // Never let a guest set/replace the password of an existing
-                    // account - that would be an account takeover.
-                    if ($request->filled('password')) {
-                        $accountNote = 'An account with this email already exists, so no new password was set. Sign in (or use "Forgot your password?") to see this order in your account.';
+                if (! $customer) {
+                    // Guest: attach to the store's existing account for this email,
+                    // or create one (Customer is tenant-scoped by BelongsToTenant).
+                    $customer = Customer::where('email', strtolower($request->email))->first();
+
+                    if ($customer) {
+                        // Never let a guest set/replace the password of an existing
+                        // account - that would be an account takeover.
+                        if ($request->filled('password')) {
+                            $accountNote = 'An account with this email already exists, so no new password was set. Sign in (or use "Forgot your password?") to see this order in your account.';
+                        }
+                    } else {
+                        $newAccountWithPassword = $request->filled('password');
+                        $customer = Customer::create([
+                            'email' => strtolower($request->email),
+                            'name' => $request->name,
+                            // Without a chosen password the guest gets an unusable random
+                            // one; they can claim the account later via password reset.
+                            'password' => $newAccountWithPassword ? $request->password : Str::random(40),
+                        ]);
                     }
-                } else {
-                    $newAccountWithPassword = $request->filled('password');
-                    $customer = Customer::create([
-                        'email' => strtolower($request->email),
-                        'name' => $request->name,
-                        // Without a chosen password the guest gets an unusable random
-                        // one; they can claim the account later via password reset.
-                        'password' => $newAccountWithPassword ? $request->password : Str::random(40),
-                    ]);
                 }
-            }
 
-            // Create Order
-            $order = Order::create([
-                'customer_id' => $customer->id,
-                'order_number' => 'ORD-' . strtoupper(Str::random(8)),
-                'subtotal' => $subtotal,
-                'coupon_discount' => $couponDiscount,
-                'shipping_method' => $shippingMethod->name,
-                'shipping_cost' => $shippingCost,
-                'tax_cost' => $taxCost,
-                'total' => $total,
-                'status' => 'pending',
-                'payment_status' => 'paid', // Mark as paid for simulated e-commerce checkout
-                'shipping_address' => "{$request->name}\n{$request->address}\n" . strtoupper($request->country_code),
-            ]);
-
-            // Create Order Items and update product stock
-            foreach($cart as $item) {
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'product_id' => $item['product_id'],
-                    'variant_id' => $item['variant_id'],
-                    'qty' => $item['qty'],
-                    'price' => $item['price'],
+                // Create Order
+                $order = Order::create([
+                    'customer_id' => $customer->id,
+                    'order_number' => 'ORD-' . strtoupper(Str::random(8)),
+                    'subtotal' => $subtotal,
+                    'coupon_discount' => $couponDiscount,
+                    'shipping_method' => $shippingMethod->name,
+                    'shipping_cost' => $shippingCost,
+                    'tax_cost' => $taxCost,
+                    'total' => $total,
+                    'status' => 'pending',
+                    'payment_status' => 'paid', // Mark as paid for simulated e-commerce checkout
+                    'shipping_address' => "{$request->name}\n{$request->address}\n" . strtoupper($request->country_code),
                 ]);
 
-                // Decrement stock levels
-                if ($item['variant_id']) {
-                    $variant = ProductVariant::find($item['variant_id']);
-                    if ($variant) {
-                        $variant->decrement('stock_qty', $item['qty']);
-                    }
-                } else {
-                    $product = Product::find($item['product_id']);
-                    if ($product) {
-                        $product->decrement('stock_qty', $item['qty']);
+                // Create Order Items and update product stock
+                foreach($cart as $item) {
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'product_id' => $item['product_id'],
+                        'variant_id' => $item['variant_id'],
+                        'qty' => $item['qty'],
+                        'price' => $item['price'],
+                    ]);
+
+                    // Decrement stock levels
+                    if ($item['variant_id']) {
+                        $variant = ProductVariant::find($item['variant_id']);
+                        if ($variant) {
+                            $variant->decrement('stock_qty', $item['qty']);
+                        }
+                    } else {
+                        $product = Product::find($item['product_id']);
+                        if ($product) {
+                            $product->decrement('stock_qty', $item['qty']);
+                        }
                     }
                 }
-            }
 
-            // Track coupon usage
-            if ($couponSession) {
-                Coupon::where('id', $couponSession['coupon_id'])->increment('used_count');
-            }
+                // Track coupon usage
+                if ($couponSession) {
+                    Coupon::where('id', $couponSession['coupon_id'])->increment('used_count');
+                }
 
-            return $order;
-        });
+                return $order;
+            });
+        } catch (InsufficientStock $e) {
+            return redirect()->route('storefront.cart.index')->with('error', $e->getMessage());
+        }
 
         // Clear session cart/coupon
         session()->forget('cart');
@@ -264,5 +274,35 @@ class CheckoutController extends Controller
     {
         $order = Order::where('order_number', $orderNumber)->firstOrFail();
         return view('storefront.checkout.confirmation', compact('order'));
+    }
+
+    /**
+     * Lock each cart line's stock row (FOR UPDATE, inside the caller's
+     * transaction) and fail if any line asks for more than is in stock.
+     *
+     * @throws InsufficientStock
+     */
+    private function assertStockAvailable(array $cart): void
+    {
+        $problems = [];
+
+        foreach ($cart as $item) {
+            $row = $item['variant_id']
+                ? ProductVariant::where('product_id', $item['product_id'])->lockForUpdate()->find($item['variant_id'])
+                : Product::lockForUpdate()->find($item['product_id']);
+
+            $available = $row ? (int) $row->stock_qty : 0;
+
+            if ($available < (int) $item['qty']) {
+                $label = $item['name'] . (! empty($item['variant_name']) ? " ({$item['variant_name']})" : '');
+                $problems[] = $available > 0
+                    ? "Only {$available} left of {$label} (you have {$item['qty']} in your bag)."
+                    : "{$label} is now out of stock.";
+            }
+        }
+
+        if ($problems) {
+            throw new InsufficientStock(implode(' ', $problems) . ' Please update your bag and try again.');
+        }
     }
 }

@@ -436,6 +436,13 @@
             function renderCart(data) {
                 cartLoaded = true;
 
+                // Stock notice (e.g. "Only 2 left"): shown until the next cart change
+                var notice = document.getElementById('cart-drawer-notice');
+                if (notice) {
+                    notice.textContent = data.notice || '';
+                    notice.classList.toggle('hidden', !data.notice);
+                }
+
                 // Badge
                 if (data.item_count > 0) {
                     badge.textContent = data.item_count;

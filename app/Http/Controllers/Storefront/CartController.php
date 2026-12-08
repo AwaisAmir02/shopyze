@@ -62,6 +62,21 @@ class CartController extends Controller
         // Create unique key for item based on product and variant
         $cartKey = $product->id . '_' . ($variant ? $variant->id : 'none');
 
+        // Never let the bag hold more than is in stock (variant stock when a
+        // variant is chosen, otherwise product stock - same rule checkout uses).
+        $available = (int) ($variant ? $variant->stock_qty : $product->stock_qty);
+        $alreadyInBag = (int) ($cart[$cartKey]['qty'] ?? 0);
+        if ($alreadyInBag + $qty > $available) {
+            $label = $product->name . ($variantName ? " ({$variantName})" : '');
+            $message = match (true) {
+                $available <= 0 => "Sorry, {$label} is out of stock.",
+                $alreadyInBag >= $available => "You already have all {$available} available of {$label} in your bag.",
+                default => "Only {$available} of {$label} available" . ($alreadyInBag ? " ({$alreadyInBag} already in your bag)." : '.'),
+            };
+
+            return $this->stockNotice($request, $message);
+        }
+
         if (isset($cart[$cartKey])) {
             $cart[$cartKey]['qty'] += $qty;
         } else {
@@ -100,8 +115,16 @@ class CartController extends Controller
         $cartKey = $request->input('cart_key');
 
         if (isset($cart[$cartKey])) {
-            if ($request->input('qty') > 0) {
-                $cart[$cartKey]['qty'] = $request->input('qty');
+            $newQty = (int) $request->input('qty');
+            $available = $this->availableStock($cart[$cartKey]['product_id'], $cart[$cartKey]['variant_id']);
+
+            // Increasing beyond stock is refused; decreasing is always allowed.
+            if ($newQty > $cart[$cartKey]['qty'] && $newQty > $available) {
+                return $this->stockNotice($request, "Only {$available} of {$cart[$cartKey]['name']} available.");
+            }
+
+            if ($newQty > 0) {
+                $cart[$cartKey]['qty'] = $newQty;
             } else {
                 unset($cart[$cartKey]);
             }
@@ -145,6 +168,31 @@ class CartController extends Controller
      * X-Requested-With rather than relying solely on Accept negotiation,
      * since a plain form POST's Accept header can vary by browser.
      */
+    /**
+     * Current stock for a cart line (variant stock when it has a variant).
+     */
+    private function availableStock(int $productId, ?int $variantId): int
+    {
+        if ($variantId) {
+            return (int) (ProductVariant::where('product_id', $productId)->whereKey($variantId)->value('stock_qty') ?? 0);
+        }
+
+        return (int) (Product::whereKey($productId)->value('stock_qty') ?? 0);
+    }
+
+    /**
+     * Refuse a cart change with a customer-facing stock message: the drawer
+     * gets the unchanged cart plus a "notice", full-page forms a flash error.
+     */
+    private function stockNotice(Request $request, string $message)
+    {
+        if ($this->wantsJson($request)) {
+            return response()->json($this->cartSummary() + ['notice' => $message]);
+        }
+
+        return back()->with('error', $message);
+    }
+
     private function wantsJson(Request $request): bool
     {
         return $request->expectsJson() || $request->header('X-Requested-With') === 'XMLHttpRequest';
