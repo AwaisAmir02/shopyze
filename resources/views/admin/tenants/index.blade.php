@@ -68,6 +68,9 @@
                                         <a href="{{ \App\Support\TenantUrl::toHost($d->domain) }}" target="_blank" class="hover:underline flex items-center gap-1 text-indigo-600 font-medium">
                                             <span>{{ $d->domain }}</span>
                                             <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 rounded">{{ strtoupper($d->type) }}</span>
+                                            @unless($d->isVerified())
+                                                <span class="text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-100 px-1.5 rounded">PENDING VERIFICATION</span>
+                                            @endunless
                                         </a>
                                     @endforeach
                                 </div>

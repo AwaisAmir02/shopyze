@@ -11,7 +11,7 @@
             Back to Tenants
         </a>
         <h1 class="text-2xl font-bold text-slate-900">Manage Tenant: {{ $tenant->name }}</h1>
-        <p class="text-sm text-slate-500">Modify store information, status, or configure a verified custom domain.</p>
+        <p class="text-sm text-slate-500">Modify store information and status, and manage the domains the store answers on.</p>
     </div>
 
     <!-- Form Card -->
@@ -20,10 +20,10 @@
             @csrf
             @method('PUT')
 
-            @if ($errors->any())
+            @if ($errors->default->any())
                 <div class="p-4 bg-rose-50 border-l-4 border-rose-500 text-rose-800 text-sm rounded-r-md">
                     <ul class="list-disc pl-4 space-y-1">
-                        @foreach ($errors->all() as $error)
+                        @foreach ($errors->default->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
@@ -73,19 +73,6 @@
                         <option value="expired" {{ old('status', $tenant->status) === 'expired' ? 'selected' : '' }}>Expired</option>
                     </select>
                 </div>
-
-                @php
-                    $customDomainRecord = $tenant->domains->where('type', 'custom')->first();
-                    $customDomainValue = $customDomainRecord ? $customDomainRecord->domain : '';
-                @endphp
-
-                <!-- Custom Domain -->
-                <div>
-                    <label for="custom_domain" class="block text-sm font-semibold text-slate-700">Custom Domain</label>
-                    <input type="text" name="custom_domain" id="custom_domain" value="{{ old('custom_domain', $customDomainValue) }}" placeholder="e.g. store.mydomain.com"
-                        class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
-                    <p class="text-xs text-slate-400 mt-1">Requires plan custom domain permissions enabled.</p>
-                </div>
             </div>
 
             <!-- Submit Buttons -->
@@ -97,6 +84,89 @@
                     Save Changes
                 </button>
             </div>
+        </form>
+    </div>
+    <!-- Domains -->
+    @php
+        $domains = $tenant->domains->sortBy(fn ($d) => [$d->isCustom() ? 1 : 0, $d->id]);
+        $planAllowsCustom = (bool) optional($tenant->plan)->custom_domain_allowed;
+    @endphp
+    <div id="domains" class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-6 sm:p-8 space-y-6">
+        <div>
+            <h2 class="text-base font-bold text-slate-900">Domains</h2>
+            <p class="text-xs text-slate-500">
+                A custom domain only routes to this store after its owner proves control of the domain's DNS with a TXT record.
+                To replace a domain, add the new one, verify it, then remove the old one.
+            </p>
+        </div>
+
+        <ul class="divide-y divide-slate-100 border border-slate-100 rounded-xl">
+            @foreach($domains as $d)
+                <li class="p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-2 min-w-0">
+                            @if($d->isVerified())
+                                <a href="{{ \App\Support\TenantUrl::toHost($d->domain) }}" target="_blank" class="font-semibold text-indigo-600 hover:underline break-all">{{ $d->domain }}</a>
+                            @else
+                                <span class="font-semibold text-slate-800 break-all">{{ $d->domain }}</span>
+                            @endif
+                            <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 rounded">{{ $d->isCustom() ? 'CUSTOM' : 'PLATFORM SUBDOMAIN' }}</span>
+                            @include('partials.domains.status-badge', ['domain' => $d])
+                        </div>
+                        @if($d->isCustom())
+                            <div class="flex items-center gap-2">
+                                @unless($d->isVerified())
+                                    <form action="{{ route('admin.tenants.domains.verify', [$tenant, $d]) }}" method="POST">
+                                        @csrf
+                                        <button type="submit" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors">
+                                            {{ $d->last_checked_at ? 'Re-check verification' : 'Verify Domain' }}
+                                        </button>
+                                    </form>
+                                @endunless
+                                <form action="{{ route('admin.tenants.domains.destroy', [$tenant, $d]) }}" method="POST"
+                                      onsubmit="return confirm('Remove {{ $d->domain }}? It will stop routing to this store.');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="px-3 py-1.5 border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold rounded-lg transition-colors">
+                                        Remove
+                                    </button>
+                                </form>
+                            </div>
+                        @endif
+                    </div>
+                    @if($d->isCustom() && ! $d->isVerified())
+                        @include('partials.domains.txt-instructions', ['domain' => $d])
+                    @elseif($d->isCustom())
+                        <p class="mt-2 text-xs text-slate-500">
+                            Verified {{ $d->verified_at->toDayDateTimeString() }}. Also make sure the domain is added in the hosting panel with SSL (see DEPLOYMENT.md).
+                        </p>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
+
+        <form action="{{ route('admin.tenants.domains.store', $tenant) }}" method="POST" class="space-y-2">
+            @csrf
+            <label for="custom_domain" class="block text-sm font-semibold text-slate-700">Add a custom domain</label>
+            <div class="flex gap-2">
+                <input type="text" name="custom_domain" id="custom_domain" value="{{ old('custom_domain') }}" placeholder="e.g. shop.mystore.com"
+                    @disabled(! $planAllowsCustom)
+                    class="flex-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm disabled:bg-slate-50">
+                <button type="submit" @disabled(! $planAllowsCustom)
+                    class="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors">
+                    Add Domain
+                </button>
+            </div>
+            @if($errors->domain->any())
+                <p class="text-xs text-rose-600">{{ $errors->domain->first('custom_domain') }}</p>
+            @endif
+            <p class="text-xs text-slate-400">
+                @if($planAllowsCustom)
+                    The domain is added as pending. You'll get a TXT record for the store owner to create.
+                @else
+                    The {{ optional($tenant->plan)->name ?? 'current' }} plan does not include custom domains. Change the plan above first.
+                @endif
+            </p>
         </form>
     </div>
 </div>

@@ -12,6 +12,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Exceptions\CentralDomainNotConfigured;
 use App\Services\TenantProvisioner;
+use App\Services\Domains\CustomDomains;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 class TenantController extends Controller
 {
@@ -54,6 +56,8 @@ class TenantController extends Controller
      */
     public function store(Request $request)
     {
+        $request->merge(['custom_domain' => Domain::normalize($request->input('custom_domain')) ?: null]);
+
         $request->validate([
             'name' => 'required|string|max:255',
             'slug' => 'required|alpha_dash|unique:tenants,slug|max:255',
@@ -61,13 +65,21 @@ class TenantController extends Controller
             'owner_name' => 'required|string|max:255',
             'owner_email' => 'required|email|unique:client_users,email|max:255',
             'owner_password' => 'required|string|min:8|max:255',
+            'custom_domain' => CustomDomains::rules(required: false),
+        ], [
+            'custom_domain.unique' => 'That domain is already attached to a store.',
         ]);
 
+        $plan = Plan::findOrFail($request->plan_id);
+        if ($request->filled('custom_domain')) {
+            CustomDomains::assertPlanAllows($plan);
+        }
+
         try {
-            app(TenantProvisioner::class)->provision(
+            [$tenant] = app(TenantProvisioner::class)->provision(
                 storeName: $request->name,
                 slug: $request->slug,
-                plan: Plan::findOrFail($request->plan_id),
+                plan: $plan,
                 ownerName: $request->owner_name,
                 ownerEmail: $request->owner_email,
                 ownerPassword: $request->owner_password,
@@ -79,7 +91,21 @@ class TenantController extends Controller
                 ->withErrors(['slug' => $e->getMessage()]);
         }
 
-        return redirect()->route('admin.tenants.index')->with('success', 'Tenant store provisioned successfully.');
+        if (! $request->filled('custom_domain')) {
+            return redirect()->route('admin.tenants.index')->with('success', 'Tenant store provisioned successfully.');
+        }
+
+        // The store exists either way; the domain is an optional extra.
+        try {
+            $domain = app(CustomDomains::class)->add($tenant, $request->custom_domain);
+        } catch (UniqueConstraintViolationException) {
+            // Claimed by another store between validation and insert.
+            return redirect()->to(route('admin.tenants.edit', $tenant) . '#domains')
+                ->with('error', "Store provisioned, but {$request->custom_domain} was just attached to another store and was not added.");
+        }
+
+        return redirect()->to(route('admin.tenants.edit', $tenant) . '#domains')
+            ->with('success', "Tenant store provisioned. {$domain->domain} is pending: give the owner the TXT record below, then verify it.");
     }
 
     /**
@@ -88,7 +114,7 @@ class TenantController extends Controller
     public function edit(Tenant $tenant)
     {
         $plans = Plan::all();
-        $tenant->load('domains');
+        $tenant->load('domains', 'plan');
         return view('admin.tenants.edit', compact('tenant', 'plans'));
     }
 
@@ -101,7 +127,6 @@ class TenantController extends Controller
             'name' => 'required|string|max:255',
             'plan_id' => 'required|exists:plans,id',
             'status' => 'required|in:active,suspended,expired',
-            'custom_domain' => 'nullable|string|max:255',
         ]);
 
         $previousStatus = $tenant->status;
@@ -112,41 +137,6 @@ class TenantController extends Controller
                 'plan_id' => $request->plan_id,
                 'status' => $request->status,
             ]);
-
-            // Manage Custom Domain if provided
-            if ($request->filled('custom_domain')) {
-                // Check if plan allows custom domain
-                $plan = Plan::findOrFail($request->plan_id);
-                if (!$plan->custom_domain_allowed) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
-                        'custom_domain' => 'The selected plan does not allow custom domains.',
-                    ]);
-                }
-
-                // Look up or create custom domain record
-                $domain = Domain::where('tenant_id', $tenant->id)
-                    ->where('type', 'custom')
-                    ->first();
-
-                if ($domain) {
-                    $domain->update([
-                        'domain' => $request->custom_domain,
-                    ]);
-                } else {
-                    Domain::create([
-                        'tenant_id' => $tenant->id,
-                        'domain' => $request->custom_domain,
-                        'type' => 'custom',
-                        'is_primary' => false,
-                        'verified_at' => now(), // Auto verify for MVP
-                    ]);
-                }
-            } else {
-                // Delete custom domain if cleared
-                Domain::where('tenant_id', $tenant->id)
-                    ->where('type', 'custom')
-                    ->delete();
-            }
 
             // Sync subscription plan if it changed
             $subscription = Subscription::where('tenant_id', $tenant->id)

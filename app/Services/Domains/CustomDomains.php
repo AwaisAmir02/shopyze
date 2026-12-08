@@ -46,13 +46,33 @@ class CustomDomains
      *
      * @throws ValidationException
      */
-    public static function assertPlanAllows(?Plan $plan, string $field = 'custom_domain'): void
+    public static function assertPlanAllows(?Plan $plan, string $field = 'custom_domain', string $errorBag = 'default'): void
     {
         if (! $plan || ! $plan->custom_domain_allowed) {
             throw ValidationException::withMessages([
                 $field => 'The ' . ($plan?->name ?? 'selected') . ' plan does not include custom domains.',
-            ]);
+            ])->errorBag($errorBag);
         }
+    }
+
+    /**
+     * Human explanation of a failed check(), naming the record looked up and
+     * what DNS returned, so the owner can tell "not created / not propagated
+     * yet" from "created with the wrong value".
+     *
+     * @param  list<string>  $found
+     */
+    public static function failureMessage(Domain $domain, array $found): string
+    {
+        $record = $domain->verificationRecordName();
+
+        if ($found === []) {
+            return "Not verified yet: no TXT record found at {$record}. If you just added it, DNS changes can take up to a few hours to propagate - try again later.";
+        }
+
+        $shown = implode(', ', array_map(fn ($v) => '"' . Str::limit($v, 60) . '"', array_slice($found, 0, 3)));
+
+        return "Not verified: the TXT record at {$record} has {$shown}, which does not match this domain's verification value.";
     }
 
     /**
@@ -82,31 +102,48 @@ class CustomDomains
      */
     public function verify(Domain $domain): bool
     {
+        return $this->check($domain)['verified'];
+    }
+
+    /**
+     * Same as verify(), also returning the TXT values found at
+     * _shopyze-verify.<domain> so a failed check can show what DNS answered.
+     *
+     * @return array{verified: bool, found: list<string>}
+     */
+    public function check(Domain $domain): array
+    {
         if ($domain->isVerified()) {
-            return true;
+            return ['verified' => true, 'found' => []];
         }
 
         if (! $domain->isCustom() || ! $domain->verification_token) {
-            return false;
+            return ['verified' => false, 'found' => []];
         }
 
-        $found = false;
-        foreach ($this->resolver->lookup($domain->verificationRecordName()) as $value) {
-            if (hash_equals($domain->verification_token, trim($value, " \t\n\r\0\x0B\""))) {
-                $found = true;
+        $found = array_map(
+            fn (string $value) => trim($value, " \t\n\r\0\x0B\""),
+            $this->resolver->lookup($domain->verificationRecordName())
+        );
+
+        $matched = false;
+        foreach ($found as $value) {
+            if (hash_equals($domain->verification_token, $value)) {
+                $matched = true;
                 break;
             }
         }
 
-        if (! $found) {
-            return false;
+        $domain->forceFill([
+            'last_checked_at' => now(),
+            'verified_at' => $matched ? now() : null,
+        ])->save();
+
+        if ($matched) {
+            $this->log($domain->tenant, 'domain.verified', "Verified custom domain {$domain->domain}", $domain);
         }
 
-        $domain->forceFill(['verified_at' => now()])->save();
-
-        $this->log($domain->tenant, 'domain.verified', "Verified custom domain {$domain->domain}", $domain);
-
-        return true;
+        return ['verified' => $matched, 'found' => $found];
     }
 
     /**

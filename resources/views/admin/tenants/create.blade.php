@@ -62,6 +62,17 @@
                         @endforeach
                     </select>
                 </div>
+
+                <!-- Optional custom domain -->
+                <div class="sm:col-span-2">
+                    <label for="custom_domain" class="block text-sm font-semibold text-slate-700">Custom Domain <span class="font-normal text-slate-400">(optional)</span></label>
+                    <input type="text" name="custom_domain" id="custom_domain" value="{{ old('custom_domain') }}" placeholder="e.g. shop.mystore.com"
+                        class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
+                    <p class="text-xs text-slate-400 mt-1">
+                        Needs a plan that includes custom domains. It's added as <strong>pending</strong> and only goes live after the
+                        owner adds a DNS TXT record and it's verified; the store's subdomain works immediately.
+                    </p>
+                </div>
             </div>
 
             <div class="pt-6 border-t border-slate-100 space-y-6">

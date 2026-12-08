@@ -27,6 +27,7 @@ class Domain extends Model
         'is_primary',
         'verification_token',
         'verified_at',
+        'last_checked_at',
     ];
 
     protected $hidden = [
@@ -36,6 +37,7 @@ class Domain extends Model
     protected $casts = [
         'is_primary' => 'boolean',
         'verified_at' => 'datetime',
+        'last_checked_at' => 'datetime',
     ];
 
     public function tenant(): BelongsTo

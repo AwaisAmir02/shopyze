@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\PasswordResetController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\TenantController;
+use App\Http\Controllers\Admin\TenantDomainController;
 use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\InvoiceController;
@@ -27,6 +28,13 @@ Route::middleware(['auth:admin'])->group(function () {
 
     // Tenant Store Management
     Route::resource('tenants', TenantController::class)->except(['show']);
+
+    // Custom domains (pending until the DNS TXT record is verified)
+    Route::scopeBindings()->prefix('tenants/{tenant}/domains')->name('tenants.domains.')->group(function () {
+        Route::post('/', [TenantDomainController::class, 'store'])->name('store');
+        Route::post('{domain}/verify', [TenantDomainController::class, 'verify'])->middleware('throttle:20,1')->name('verify');
+        Route::delete('{domain}', [TenantDomainController::class, 'destroy'])->name('destroy');
+    });
 
     // System Plan Management
     Route::resource('plans', PlanController::class)->except(['show']);
