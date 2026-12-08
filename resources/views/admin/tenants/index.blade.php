@@ -65,7 +65,7 @@
                                 <span class="font-bold text-slate-900 block">{{ $t->name }}</span>
                                 <div class="space-y-0.5 mt-1 text-xs text-slate-500">
                                     @foreach($t->domains as $d)
-                                        <a href="http://{{ $d->domain }}:8000" target="_blank" class="hover:underline flex items-center gap-1 text-indigo-600 font-medium">
+                                        <a href="{{ \App\Support\TenantUrl::toHost($d->domain) }}" target="_blank" class="hover:underline flex items-center gap-1 text-indigo-600 font-medium">
                                             <span>{{ $d->domain }}</span>
                                             <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 rounded">{{ strtoupper($d->type) }}</span>
                                         </a>

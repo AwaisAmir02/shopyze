@@ -37,7 +37,7 @@
             </nav>
 
             <div class="flex items-center gap-4">
-                <a href="http://localhost:8000/admin" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors">Super Admin</a>
+                <a href="{{ route('admin.login') }}" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors">Super Admin</a>
                 <a href="{{ route('marketing.pricing') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all transform hover:-translate-y-0.5">
                     Get Started
                 </a>
@@ -92,7 +92,7 @@
                 <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-4">Company</h4>
                 <ul class="space-y-2 text-sm">
                     <li><a href="{{ route('marketing.about') }}" class="hover:text-white transition-colors">About Us</a></li>
-                    <li><a href="http://localhost:8000/admin" class="hover:text-white transition-colors">Super Admin Portal</a></li>
+                    <li><a href="{{ route('admin.login') }}" class="hover:text-white transition-colors">Super Admin Portal</a></li>
                 </ul>
             </div>
         </div>

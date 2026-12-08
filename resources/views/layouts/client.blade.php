@@ -104,10 +104,7 @@
             <div class="flex-1"></div>
             <div class="flex items-center gap-4">
                 @php
-                    $primaryDomain = app('tenant')->domains()->where('is_primary', true)->first();
-                    $port = request()->getPort();
-                    $portSuffix = ($port && $port != 80 && $port != 443) ? ':' . $port : '';
-                    $storefrontUrl = $primaryDomain ? 'http://' . $primaryDomain->domain . $portSuffix : 'http://' . app('tenant')->slug . '.localhost' . $portSuffix;
+                    $storefrontUrl = \App\Support\TenantUrl::forTenant(app('tenant'));
                 @endphp
                 <a href="{{ $storefrontUrl }}" target="_blank" class="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 font-semibold border border-indigo-100 hover:border-indigo-200 px-3 py-1.5 rounded-lg bg-indigo-50/50 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>

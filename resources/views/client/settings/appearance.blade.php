@@ -11,10 +11,7 @@
             <p class="text-sm text-slate-500 font-medium">Brand your storefront, control its homepage layout, and manage social proof.</p>
         </div>
         @php
-            $primaryDomain = $tenant->domains()->where('is_primary', true)->first();
-            $port = request()->getPort();
-            $portSuffix = ($port && $port != 80 && $port != 443) ? ':' . $port : '';
-            $storefrontUrl = $primaryDomain ? 'http://' . $primaryDomain->domain . $portSuffix : 'http://' . $tenant->slug . '.localhost' . $portSuffix;
+            $storefrontUrl = \App\Support\TenantUrl::forTenant($tenant);
         @endphp
         <a href="{{ $storefrontUrl }}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl border border-indigo-100 transition-colors shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>

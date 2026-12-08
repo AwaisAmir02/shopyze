@@ -45,7 +45,7 @@
                         <input type="text" disabled value="{{ $tenant->slug }}"
                             class="flex-1 block w-full px-3.5 py-2 border border-slate-200 rounded-l-lg bg-slate-50 text-slate-400 text-sm">
                         <span class="inline-flex items-center px-3 rounded-r-lg border border-l-0 border-slate-200 bg-slate-100 text-slate-400 text-sm">
-                            .localhost
+                            .{{ \App\Support\TenantUrl::centralDomain() }}
                         </span>
                     </div>
                 </div>

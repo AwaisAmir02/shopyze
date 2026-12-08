@@ -43,7 +43,7 @@
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Subdomain Slug</label>
                         <div class="flex">
                             <input type="text" id="slug" name="slug" required value="{{ old('slug') }}" placeholder="vintage-apparel" class="flex-1 px-3 py-2 border border-slate-200 rounded-l-lg text-xs font-mono">
-                            <span class="inline-flex items-center px-3 py-2 border border-l-0 border-slate-200 rounded-r-lg bg-slate-50 text-slate-400 text-xs font-mono">.localhost</span>
+                            <span class="inline-flex items-center px-3 py-2 border border-l-0 border-slate-200 rounded-r-lg bg-slate-50 text-slate-400 text-xs font-mono">.{{ \App\Support\TenantUrl::centralDomain() }}</span>
                         </div>
                         <p class="text-[10px] text-slate-400 mt-1">This will be your permanent store URL.</p>
                     </div>

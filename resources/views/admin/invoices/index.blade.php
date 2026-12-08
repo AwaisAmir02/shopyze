@@ -29,7 +29,7 @@
                         <tr class="hover:bg-slate-50/50 transition-colors">
                             <td class="px-6 py-4 font-semibold text-slate-900">
                                 {{ $inv->subscription->tenant->name }}
-                                <span class="block text-xs font-normal text-slate-400 mt-0.5">{{ $inv->subscription->tenant->slug }}.localhost</span>
+                                <span class="block text-xs font-normal text-slate-400 mt-0.5">{{ \App\Support\TenantUrl::subdomainFor($inv->subscription->tenant->slug) }}</span>
                             </td>
                             <td class="px-6 py-4">
                                 <span class="font-medium text-slate-800">{{ $inv->subscription->plan->name }}</span>

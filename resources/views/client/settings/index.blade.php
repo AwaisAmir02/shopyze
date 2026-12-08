@@ -34,7 +34,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-slate-400">Store Domain</label>
-                    <input type="text" disabled value="{{ app('tenant')->slug }}.localhost" class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg bg-slate-50 text-slate-400 text-sm font-mono">
+                    <input type="text" disabled value="{{ \App\Support\TenantUrl::primaryHost(app('tenant')) }}" class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg bg-slate-50 text-slate-400 text-sm font-mono">
                 </div>
             </div>
         </div>

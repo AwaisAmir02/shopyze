@@ -21,7 +21,7 @@
             <h3 class="text-xl font-bold text-slate-900">Platform Features</h3>
             <ul class="list-disc pl-5 space-y-2 text-slate-600">
                 <li>Multi-Tenant isolation powered by Laravel Global Scoping.</li>
-                <li>Dynamic subdomains (e.g. `yourstore.localhost`) and verified custom domain integrations.</li>
+                <li>Dynamic subdomains (e.g. <code>yourstore.{{ \App\Support\TenantUrl::centralDomain() }}</code>) and verified custom domain integrations.</li>
                 <li>Comprehensive merchant inventory systems featuring custom multi-option product variants.</li>
                 <li>Simulated Stripe payment gateway processing for storefront checkouts and billing invoices.</li>
             </ul>

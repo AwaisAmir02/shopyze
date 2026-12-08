@@ -84,7 +84,7 @@
                             <tr>
                                 <td class="py-3.5 font-medium text-slate-900">
                                     {{ $t->name }}
-                                    <span class="block text-xs font-normal text-slate-400">{{ $t->slug }}.localhost</span>
+                                    <span class="block text-xs font-normal text-slate-400">{{ \App\Support\TenantUrl::subdomainFor($t->slug) }}</span>
                                 </td>
                                 <td class="py-3.5">{{ $t->plan->name }}</td>
                                 <td class="py-3.5">
