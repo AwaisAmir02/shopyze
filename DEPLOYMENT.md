@@ -62,6 +62,14 @@ Without the link, every uploaded image returns 404, while images given as URLs k
 - It is safe to re-run: stores that already have a header menu are skipped, including one the owner emptied on purpose.
 - `--tenant=<id or slug>` limits it to some stores.
 
+**Media library uploads.** Store admin → Media Library accepts JPG, PNG, GIF and WebP images of up to 5 MB each, and up to 20 files at a time. Files go to `storage/app/public/uploads/<store id>/library/`, so they also depend on `storage:link`. PHP's limits must allow this, or larger files fail before Laravel sees them:
+
+- `upload_max_filesize` must be at least `5M`.
+- `post_max_size` must be at least `5M`, or about `100M` to allow a full batch of 20.
+- `max_file_uploads` must be at least `20`.
+
+On shared hosting these are in hPanel → Advanced → PHP Configuration. SVG is deliberately not accepted, because an SVG can carry script.
+
 ## 4. Cron (hPanel / StackCP → Cron Jobs)
 
 ```

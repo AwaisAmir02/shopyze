@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Client\MediaController;
 use App\Http\Controllers\Client\NavigationController;
 use App\Http\Controllers\Client\PageController;
 use App\Http\Controllers\Client\DomainVerificationController;
@@ -50,6 +51,11 @@ Route::middleware(['auth:client'])->group(function () {
     Route::get('billing', [BillingController::class, 'index'])->name('billing');
 
     // Shipping & Tax Settings
+    // Media library (owner + staff: product and category forms use the picker too)
+    Route::get('media', [MediaController::class, 'index'])->name('media.index');
+    Route::post('media', [MediaController::class, 'store'])->middleware('throttle:60,1')->name('media.store');
+    Route::delete('media/{asset}', [MediaController::class, 'destroy'])->name('media.destroy');
+
     Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
 

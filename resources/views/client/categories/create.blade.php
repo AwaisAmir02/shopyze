@@ -37,6 +37,13 @@
                         class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
                 </div>
 
+                <!-- Image -->
+                <div>
+                    <label for="image_path" class="block text-sm font-semibold text-slate-700">Category Image (Optional)</label>
+                    @include('client.partials.media-field', ['name' => 'image_path', 'id' => 'image_path', 'value' => old('image_path'), 'placeholder' => 'Choose from the library or paste https://…', 'class' => 'mt-1', 'inputClass' => 'px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm'])
+                    <p class="mt-1 text-xs text-slate-400">Used by the Category Showcase section on your homepage.</p>
+                </div>
+
                 <!-- Parent Category -->
                 <div>
                     <label for="parent_id" class="block text-sm font-semibold text-slate-700">Parent Category (Optional)</label>

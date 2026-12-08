@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Models\ActivityLog;
+use App\Services\Media\MediaLibrary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +60,7 @@ class ProductController extends Controller
             'stock_qty' => 'required|integer|min:0',
             'category_id' => ['required', TenantRule::exists('categories')],
             'status' => 'required|in:active,inactive',
-            'image_url' => 'nullable|url',
+            'image_url' => MediaLibrary::urlRules(),
             // Variants
             'variant_names' => 'nullable|array',
             'variant_values' => 'nullable|array',
@@ -147,7 +148,7 @@ class ProductController extends Controller
             'stock_qty' => 'required|integer|min:0',
             'category_id' => ['required', TenantRule::exists('categories')],
             'status' => 'required|in:active,inactive',
-            'image_url' => 'nullable|url',
+            'image_url' => MediaLibrary::urlRules(),
             // Variants
             'variant_names' => 'nullable|array',
             'variant_values' => 'nullable|array',

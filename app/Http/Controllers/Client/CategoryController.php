@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\TenantRule;
 use Illuminate\Validation\Rule;
 use App\Models\Category;
+use App\Services\Media\MediaLibrary;
 use Illuminate\Http\Request;
 
 class CategoryController extends Controller
@@ -40,12 +41,14 @@ class CategoryController extends Controller
             'name' => 'required|string|max:255',
             'parent_id' => ['nullable', TenantRule::exists('categories')],
             'nav_badge' => 'nullable|string|max:20',
+            'image_path' => MediaLibrary::urlRules(),
         ]);
 
         Category::create([
             'name' => $request->name,
             'parent_id' => $request->parent_id,
             'nav_badge' => $request->nav_badge,
+            'image_path' => trim((string) $request->image_path) ?: null,
         ]);
 
         return redirect()->route('client.categories.index')->with('success', 'Category created successfully.');
@@ -73,12 +76,14 @@ class CategoryController extends Controller
             // so a category could be made its own parent.
             'parent_id' => ['nullable', TenantRule::exists('categories'), Rule::notIn([$category->id])],
             'nav_badge' => 'nullable|string|max:20',
+            'image_path' => MediaLibrary::urlRules(),
         ]);
 
         $category->update([
             'name' => $request->name,
             'parent_id' => $request->parent_id,
             'nav_badge' => $request->nav_badge,
+            'image_path' => trim((string) $request->image_path) ?: null,
         ]);
 
         return redirect()->route('client.categories.index')->with('success', 'Category updated successfully.');

@@ -44,7 +44,7 @@
         <div id="hero-rows" class="space-y-3">
             @foreach($config['slides'] ?? [['image_url' => '', 'heading' => '', 'subheading' => '', 'cta_text' => '', 'cta_link' => '']] as $slide)
                 <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3 bg-white border border-slate-200 rounded-lg relative">
-                    <input type="text" name="slide_image_url[]" value="{{ $slide['image_url'] ?? '' }}" placeholder="Image URL" class="sm:col-span-2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    @include('client.partials.media-field', ['name' => 'slide_image_url[]', 'value' => $slide['image_url'] ?? '', 'class' => 'sm:col-span-2'])
                     <input type="text" name="slide_heading[]" value="{{ $slide['heading'] ?? '' }}" placeholder="Heading" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
                     <input type="text" name="slide_subheading[]" value="{{ $slide['subheading'] ?? '' }}" placeholder="Subheading" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
                     <div class="flex gap-1">
@@ -100,7 +100,7 @@
                         @endforeach
                     </select>
                     <input type="text" name="showcase_override_label[]" value="{{ $item['override_label'] ?? '' }}" placeholder="Override label (optional)" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
-                    <input type="text" name="showcase_override_image_url[]" value="{{ $item['override_image_url'] ?? '' }}" placeholder="Override image URL (optional)" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    @include('client.partials.media-field', ['name' => 'showcase_override_image_url[]', 'value' => $item['override_image_url'] ?? '', 'placeholder' => 'Override image (optional)'])
                     <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700 text-left">&times; Remove</button>
                 </div>
             @empty
@@ -112,7 +112,7 @@
                         @endforeach
                     </select>
                     <input type="text" name="showcase_override_label[]" placeholder="Override label (optional)" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
-                    <input type="text" name="showcase_override_image_url[]" placeholder="Override image URL (optional)" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    @include('client.partials.media-field', ['name' => 'showcase_override_image_url[]', 'value' => '', 'placeholder' => 'Override image (optional)'])
                     <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700 text-left">&times; Remove</button>
                 </div>
             @endforelse
@@ -170,7 +170,7 @@
         <div id="gallery-rows" class="space-y-3">
             @forelse($config['images'] ?? [] as $img)
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
-                    <input type="text" name="gallery_image_url[]" value="{{ $img['image_url'] ?? '' }}" placeholder="Image URL" class="sm:col-span-2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    @include('client.partials.media-field', ['name' => 'gallery_image_url[]', 'value' => $img['image_url'] ?? '', 'class' => 'sm:col-span-2'])
                     <div class="flex gap-1">
                         <input type="text" name="gallery_caption[]" value="{{ $img['caption'] ?? '' }}" placeholder="Caption (optional)" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
                         <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700">&times;</button>
@@ -178,7 +178,7 @@
                 </div>
             @empty
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
-                    <input type="text" name="gallery_image_url[]" placeholder="Image URL" class="sm:col-span-2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+                    @include('client.partials.media-field', ['name' => 'gallery_image_url[]', 'value' => '', 'class' => 'sm:col-span-2'])
                     <div class="flex gap-1">
                         <input type="text" name="gallery_caption[]" placeholder="Caption (optional)" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
                         <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700">&times;</button>
@@ -211,13 +211,22 @@
     }
     showConfigBlock(document.getElementById('section_type').value);
 
+    // Same markup as client.partials.media-field, for rows added in the browser.
+    function mediaFieldHtml(name, placeholder, extraClass = '') {
+        return `<div data-media-field class="flex items-center gap-1.5 ${extraClass}">
+            <img data-media-preview alt="" class="hidden w-8 h-8 shrink-0 rounded object-cover bg-slate-100 border border-slate-200" onerror="this.classList.add('hidden')">
+            <input type="text" data-media-input name="${name}" placeholder="${placeholder}" class="min-w-0 flex-1 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+            <button type="button" data-media-pick class="shrink-0 px-2.5 py-1.5 border border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg text-xs font-semibold">Choose…</button>
+        </div>`;
+    }
+
     function addRow(containerId, html) {
         document.getElementById(containerId).insertAdjacentHTML('beforeend', html);
     }
 
     function heroRowHtml() {
         return `<div class="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3 bg-white border border-slate-200 rounded-lg relative">
-            <input type="text" name="slide_image_url[]" placeholder="Image URL" class="sm:col-span-2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+            ${mediaFieldHtml('slide_image_url[]', 'Image URL', 'sm:col-span-2')}
             <input type="text" name="slide_heading[]" placeholder="Heading" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
             <input type="text" name="slide_subheading[]" placeholder="Subheading" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
             <div class="flex gap-1">
@@ -234,7 +243,7 @@
         return `<div class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
             <select name="showcase_category_id[]" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white"><option value="">Select category</option>${opts}</select>
             <input type="text" name="showcase_override_label[]" placeholder="Override label (optional)" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
-            <input type="text" name="showcase_override_image_url[]" placeholder="Override image URL (optional)" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+            ${mediaFieldHtml('showcase_override_image_url[]', 'Override image (optional)')}
             <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700 text-left">&times; Remove</button>
         </div>`;
     }
@@ -252,7 +261,7 @@
 
     function galleryRowHtml() {
         return `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 bg-white border border-slate-200 rounded-lg">
-            <input type="text" name="gallery_image_url[]" placeholder="Image URL" class="sm:col-span-2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
+            ${mediaFieldHtml('gallery_image_url[]', 'Image URL', 'sm:col-span-2')}
             <div class="flex gap-1">
                 <input type="text" name="gallery_caption[]" placeholder="Caption (optional)" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs">
                 <button type="button" onclick="this.closest('.grid').remove()" class="px-2 text-rose-500 hover:text-rose-700">&times;</button>
