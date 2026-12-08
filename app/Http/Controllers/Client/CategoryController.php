@@ -11,6 +11,11 @@ use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
+    private const SLUG_MESSAGES = [
+        'slug.regex' => 'The URL may only contain lowercase letters, numbers and single hyphens (e.g. summer-sale).',
+        'slug.unique' => 'Another category already uses this URL.',
+    ];
+
     /**
      * Display a listing of categories.
      */
@@ -39,15 +44,18 @@ class CategoryController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
+            ...$this->slugRules(),
             'parent_id' => ['nullable', TenantRule::exists('categories')],
             'nav_badge' => 'nullable|string|max:20',
             'image_path' => MediaLibrary::urlRules(),
             'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string|max:320',
-        ]);
+        ], self::SLUG_MESSAGES);
 
         Category::create([
             'name' => $request->name,
+            // Blank: generated from the name when the category is created.
+            'slug' => $request->slug,
             'parent_id' => $request->parent_id,
             'nav_badge' => $request->nav_badge,
             'image_path' => trim((string) $request->image_path) ?: null,
@@ -79,14 +87,17 @@ class CategoryController extends Controller
             // 'different:id' compared against a request field that is never sent,
             // so a category could be made its own parent.
             'parent_id' => ['nullable', TenantRule::exists('categories'), Rule::notIn([$category->id])],
+            ...$this->slugRules($category),
             'nav_badge' => 'nullable|string|max:20',
             'image_path' => MediaLibrary::urlRules(),
             'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string|max:320',
-        ]);
+        ], self::SLUG_MESSAGES);
 
+        // Renaming keeps the URL; a blank URL field makes a new one from the name.
         $category->update([
             'name' => $request->name,
+            'slug' => $request->slug ?? Category::uniqueSlug($request->name, $category->id),
             'parent_id' => $request->parent_id,
             'nav_badge' => $request->nav_badge,
             'image_path' => trim((string) $request->image_path) ?: null,
@@ -95,6 +106,21 @@ class CategoryController extends Controller
         ]);
 
         return redirect()->route('client.categories.index')->with('success', 'Category updated successfully.');
+    }
+
+    /**
+     * The URL slug (/category/<slug>): optional, lowercase letters, numbers
+     * and single hyphens, unique in the store. Same rules as a page's URL.
+     */
+    private function slugRules(?Category $category = null): array
+    {
+        $request = request();
+        $request->merge(['slug' => strtolower(trim((string) $request->input('slug'))) ?: null]);
+
+        return [
+            'slug' => ['nullable', 'string', 'max:100', 'regex:/^' . Category::SLUG_PATTERN . '$/',
+                TenantRule::unique('categories', 'slug')->ignore($category?->id)],
+        ];
     }
 
     /**

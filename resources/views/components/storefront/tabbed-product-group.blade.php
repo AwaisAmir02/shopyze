@@ -30,7 +30,7 @@
                     @endforeach
                 </div>
                 <div class="pt-4 text-right">
-                    <a href="{{ route('storefront.catalog.index', ['category' => $tab['category_id'] ?? null]) }}" class="text-xs font-bold text-accent hover:underline">See more</a>
+                    <a href="{{ $tab['url'] ?? route('storefront.catalog.index') }}" class="text-xs font-bold text-accent hover:underline">See more</a>
                 </div>
             @else
                 <p class="text-xs text-slate-400 py-8 text-center">No products in this category yet.</p>

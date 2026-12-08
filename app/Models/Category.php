@@ -3,17 +3,22 @@
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasUniqueSlug;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
-    use BelongsToTenant;
+    use BelongsToTenant, HasUniqueSlug;
+
+    /** Same URL rule as pages: lowercase letters, digits, single hyphens. */
+    public const SLUG_PATTERN = Page::SLUG_PATTERN;
 
     protected $fillable = [
         'tenant_id',
         'name',
+        'slug',
         'image_path',
         'parent_id',
         'is_featured_in_nav',
@@ -25,6 +30,28 @@ class Category extends Model
     protected $casts = [
         'is_featured_in_nav' => 'boolean',
     ];
+
+    /** A category created without a slug gets one from its name, unique in its store. */
+    protected static function booted(): void
+    {
+        static::creating(function (Category $category) {
+            if (blank($category->slug)) {
+                $category->slug = static::uniqueSlug((string) $category->name, null, $category->tenant_id);
+            }
+        });
+    }
+
+    /** Site path of the category's listing, e.g. "/category/shoes". */
+    public function path(): string
+    {
+        return '/category/' . $this->slug;
+    }
+
+    /** Absolute URL of the category's listing on the host being browsed. */
+    public function url(): string
+    {
+        return route('storefront.catalog.category', $this->slug);
+    }
 
     public function parent(): BelongsTo
     {

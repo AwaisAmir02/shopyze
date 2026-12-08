@@ -15,7 +15,7 @@
         @foreach($items as $item)
             @php $category = $item['category'] ?? null; @endphp
             @if($category)
-                <a href="{{ route('storefront.catalog.index', ['category' => $category->id]) }}" class="group relative rounded-2xl overflow-hidden aspect-square bg-slate-100 shadow-sm block">
+                <a href="{{ $category->url() }}" class="group relative rounded-2xl overflow-hidden aspect-square bg-slate-100 shadow-sm block">
                     @php $image = $item['image'] ?: $category->image_path; @endphp
                     @if($image)
                         <img src="{{ $image }}" alt="{{ $item['label'] ?: $category->name }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">

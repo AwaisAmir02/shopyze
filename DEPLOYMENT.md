@@ -72,6 +72,8 @@ On shared hosting these are in hPanel → Advanced → PHP Configuration. SVG is
 
 **Store currency.** The migration gives every existing store the currency USD ($), which is what all storefronts showed before, and records USD on every existing order. A store owner changes it under Store admin → Settings → Currency (USD or PKR). Changing it does not convert prices: the owner re-enters prices in the new currency. Orders keep the currency they were placed in. To offer another currency, add one line to `App\Support\Currency::CURRENCIES`.
 
+**Category URLs.** Category pages moved from `/?category=<id>` to `/category/<slug>`. The migration gives every existing category a slug made from its name and unique within its store, so "Shoes" becomes `shoes`, and a second "Shoes" in the same store becomes `shoes-2`. Old `/?category=<id>` links, such as bookmarks and search results, return a permanent (301) redirect to the new URL, so nothing breaks on deploy. Owners can edit a category's URL under Store admin → Categories. Renaming a category keeps its URL. Changing the URL itself breaks links to the old one, as with pages.
+
 ## 4. Cron (hPanel / StackCP → Cron Jobs)
 
 ```
@@ -113,6 +115,7 @@ If this returns no rows, nothing to do.
 - [ ] "Forgot your password?" email arrives for the super-admin, a store admin and a customer.
 - [ ] `php artisan schedule:list` shows `subscriptions:expire`.
 - [ ] `https://<a store>/robots.txt` lists `Disallow: /admin` etc. and ends with a `Sitemap:` line, and `https://<a store>/sitemap.xml` is XML. If robots.txt only says `User-agent: * / Disallow:`, the old static `public/robots.txt` is still on the server: delete it. It was removed from the repo, but an upload-based deploy won't remove it, and it shadows every store's own robots.txt.
+- [ ] A store's header category links point to `/category/<name>`, and an old `/?category=<id>` link redirects there.
 - [ ] A store's page source has `<link rel="canonical" href="https://…">` on its custom domain, if it has a verified one, otherwise on its subdomain. All sitemap URLs are on that same host.
 
 ## 7. Activating a store's custom domain (every time one is added)

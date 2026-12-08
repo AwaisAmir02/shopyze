@@ -151,6 +151,8 @@ class SectionRenderer
             $tabs[] = [
                 'label' => $tab['tab_label'] ?: 'Tab',
                 'category_id' => $tab['category_id'],
+                // "See more": the category's page, or all products if it was deleted.
+                'url' => Category::find($tab['category_id'])?->url() ?? route('storefront.catalog.index'),
                 'products' => $products,
             ];
         }

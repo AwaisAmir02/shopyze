@@ -61,7 +61,7 @@ class NavigationMenu
             MenuItem::TYPE_PAGE => $item->page && $item->page->status === Page::STATUS_PUBLISHED
                 ? route('storefront.page', $item->page->slug) : null,
             MenuItem::TYPE_CATEGORY => $item->category
-                ? route('storefront.catalog.index', ['category' => $item->category->id]) : null,
+                ? $item->category->url() : null,
             MenuItem::TYPE_PRODUCT => $item->product && $item->product->status === 'active'
                 ? route('storefront.catalog.show', $item->product->slug) : null,
             MenuItem::TYPE_POST => $item->post && $item->post->isPublished()
@@ -79,7 +79,9 @@ class NavigationMenu
         $request = request();
 
         if ($item->type === MenuItem::TYPE_CATEGORY) {
-            return (string) $request->query('category') === (string) $item->category_id;
+            // The category's page, also when filtered or paged (?sort=, ?page=).
+            return $request->routeIs('storefront.catalog.category')
+                && $request->route('slug') === $item->category?->slug;
         }
 
         return rtrim($url, '/') === rtrim($request->fullUrl(), '/');

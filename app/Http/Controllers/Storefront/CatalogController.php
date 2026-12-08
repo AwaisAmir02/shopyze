@@ -9,6 +9,7 @@ use App\Services\Storefront\Seo;
 use App\Services\Storefront\SectionRenderer;
 use App\Models\Wishlist;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class CatalogController extends Controller
 {
@@ -34,7 +35,57 @@ class CatalogController extends Controller
      */
     public function index(Request $request)
     {
-        $isFiltering = $request->filled('search') || $request->filled('category')
+        // Category listings moved from /?category=<id> to /category/<slug>.
+        // Old links (bookmarks, search results, the filter form) get a 301
+        // there, keeping their other parameters (?page, ?sort, ...).
+        if ($request->filled('category')) {
+            return $this->redirectLegacyCategory($request);
+        }
+
+        return $this->listing($request, null);
+    }
+
+    /**
+     * A category's product listing: /category/{slug}. Search, price and sort
+     * parameters narrow it like they do the main listing.
+     */
+    public function category(Request $request, string $slug)
+    {
+        $category = Category::with('parent')->where('slug', $slug)->firstOrFail();
+
+        // One URL per category: /category/Shoes -> /category/shoes.
+        if ($slug !== $category->slug) {
+            return redirect()->to($category->url() . $this->queryString($request->query()), 301);
+        }
+
+        return $this->listing($request, $category);
+    }
+
+    /** /?category=<id> (or a slug) -> 301 /category/<slug>?<the other parameters>. */
+    private function redirectLegacyCategory(Request $request)
+    {
+        $value = $request->query('category', $request->input('category'));
+        $category = null;
+        if (is_string($value)) {
+            $category = ctype_digit($value)
+                ? Category::find((int) $value)
+                : Category::where('slug', $value)->first();
+        }
+        abort_unless($category, 404);
+
+        return redirect()->to($category->url() . $this->queryString(Arr::except($request->query(), ['category'])), 301);
+    }
+
+    private function queryString(array $query): string
+    {
+        $query = http_build_query($query);
+
+        return $query !== '' ? '?' . $query : '';
+    }
+
+    private function listing(Request $request, ?Category $category)
+    {
+        $isFiltering = $category || $request->filled('search')
             || $request->filled('price_min') || $request->filled('price_max') || $request->filled('sort');
 
         if (!$isFiltering) {
@@ -47,17 +98,18 @@ class CatalogController extends Controller
             $query->where('name', 'like', '%' . $request->input('search') . '%');
         }
 
-        if ($request->filled('category')) {
-            $query->where('category_id', $request->input('category'));
+        if ($category) {
+            $query->where('category_id', $category->id);
         }
 
         $products = $query->orderBy('created_at', 'desc')->paginate(12);
         $categories = Category::all();
+        $currentCategory = $category;
         $wishlistProductIds = $this->wishlistProductIds();
 
-        $this->listingSeo($request, $products->currentPage());
+        $this->listingSeo($request, $products->currentPage(), $category);
 
-        return view('storefront.catalog.index', compact('products', 'categories', 'wishlistProductIds'));
+        return view('storefront.catalog.index', compact('products', 'categories', 'currentCategory', 'wishlistProductIds'));
     }
 
     /**
@@ -124,13 +176,13 @@ class CatalogController extends Controller
     }
 
     /**
-     * Product listings. A category listing (only ?category, optionally ?page)
-     * is a real landing page: its own title/description/image, canonical URL
-     * and breadcrumb trail. Search, price and sort variations are noindex.
+     * Product listings. A category listing (/category/{slug}, optionally
+     * ?page) is a real landing page: its own title/description/image,
+     * canonical URL and breadcrumb trail. Search, price and sort variations
+     * are noindex.
      */
-    private function listingSeo(Request $request, int $page): void
+    private function listingSeo(Request $request, int $page, ?Category $category): void
     {
-        $category = $request->filled('category') ? Category::with('parent')->find($request->input('category')) : null;
         $otherFilters = collect(['search', 'price_min', 'price_max', 'sort'])->contains(fn ($k) => $request->filled($k));
 
         if ($category && ! $otherFilters) {
@@ -138,13 +190,13 @@ class CatalogController extends Controller
                 ->title($category->meta_title ?: $category->name)
                 ->description($category->meta_description ?: "Shop {$category->name} at " . app('tenant')->name . '.')
                 ->image($category->image_path)
-                ->canonical('/?' . http_build_query(array_filter(['category' => $category->id, 'page' => $page > 1 ? $page : null])));
+                ->canonical($category->path() . ($page > 1 ? '?page=' . $page : ''));
 
             $trail = [['Home', '/']];
             if ($category->parent) {
-                $trail[] = [$category->parent->name, '/?category=' . $category->parent->id];
+                $trail[] = [$category->parent->name, $category->parent->path()];
             }
-            $trail[] = [$category->name, '/?category=' . $category->id];
+            $trail[] = [$category->name, $category->path()];
             $this->seo->breadcrumbs($trail);
 
             return;
@@ -153,7 +205,7 @@ class CatalogController extends Controller
         $this->seo
             ->title($request->filled('search') ? 'Search results for "' . $request->input('search') . '"' : ($category ? $category->name : 'All Products'))
             ->noindex()
-            ->canonical('/' . (($q = http_build_query($request->query())) !== '' ? '?' . $q : ''));
+            ->canonical('/' . ltrim($request->path(), '/') . $this->queryString($request->query()));
     }
 
     /** Product page: Product + BreadcrumbList structured data from what the page shows. */
@@ -189,9 +241,9 @@ class CatalogController extends Controller
         $trail = [['Home', '/']];
         if ($product->category) {
             if ($product->category->parent) {
-                $trail[] = [$product->category->parent->name, '/?category=' . $product->category->parent->id];
+                $trail[] = [$product->category->parent->name, $product->category->parent->path()];
             }
-            $trail[] = [$product->category->name, '/?category=' . $product->category->id];
+            $trail[] = [$product->category->name, $product->category->path()];
         }
         $trail[] = [$product->name, '/product/' . $product->slug];
         $this->seo->breadcrumbs($trail);

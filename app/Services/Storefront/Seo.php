@@ -67,7 +67,7 @@ class Seo
         return $this;
     }
 
-    /** Path (and query) of this page's canonical URL, e.g. "/?category=3". */
+    /** Path (and query) of this page's canonical URL, e.g. "/category/shoes?page=2". */
     public function canonical(string $path): static
     {
         $this->canonicalPath = '/' . ltrim($path, '/');

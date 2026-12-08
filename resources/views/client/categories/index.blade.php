@@ -31,7 +31,10 @@
                 <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
                     @forelse($categories as $cat)
                         <tr class="hover:bg-slate-50/50 transition-colors">
-                            <td class="px-6 py-4 font-semibold text-slate-900">{{ $cat->name }}</td>
+                            <td class="px-6 py-4 font-semibold text-slate-900">
+                                {{ $cat->name }}
+                                <a href="{{ $cat->url() }}" target="_blank" rel="noopener" class="block text-xs font-mono font-normal text-slate-400 hover:text-indigo-600" data-category-url>{{ $cat->path() }}</a>
+                            </td>
                             <td class="px-6 py-4">
                                 @if($cat->parent)
                                     <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">

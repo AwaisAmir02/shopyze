@@ -337,7 +337,7 @@
                 <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">Shop</h4>
                 <ul class="space-y-2 text-xs font-semibold text-slate-500">
                     @forelse($footerCategories as $navCat)
-                        <li><a href="{{ route('storefront.catalog.index', ['category' => $navCat->id]) }}" class="hover:text-accent transition-colors">{{ $navCat->name }}</a></li>
+                        <li><a href="{{ $navCat->url() }}" class="hover:text-accent transition-colors">{{ $navCat->name }}</a></li>
                     @empty
                         <li><a href="{{ route('storefront.catalog.index') }}" class="hover:text-accent transition-colors">All Products</a></li>
                     @endforelse

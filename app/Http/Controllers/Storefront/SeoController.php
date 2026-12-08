@@ -23,7 +23,7 @@ class SeoController extends Controller
     /**
      * Paths search engines should not crawl: the store admin, shopper
      * accounts and cart/checkout, auth forms, and filtered/search variations
-     * of the product listing. Category listings (/?category=N) stay crawlable.
+     * of the product listing. Category listings (/category/<slug>) stay crawlable.
      */
     public const DISALLOW = [
         '/admin', '/cart', '/checkout', '/account', '/wishlist',
@@ -75,7 +75,7 @@ class SeoController extends Controller
         }
 
         foreach (Category::orderBy('id')->cursor() as $category) {
-            $add('/?category=' . $category->id, $category->updated_at);
+            $add($category->path(), $category->updated_at);
         }
 
         foreach (Product::where('status', 'active')->orderBy('id')->cursor() as $product) {

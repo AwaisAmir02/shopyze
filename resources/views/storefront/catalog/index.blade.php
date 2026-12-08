@@ -4,7 +4,8 @@
 
 @section('content')
 @php
-    $isFiltering = request()->filled('search') || request()->filled('category') || request()->filled('price_min') || request()->filled('price_max') || request()->filled('sort');
+    $currentCategory ??= null;
+    $isFiltering = $currentCategory || request()->filled('search') || request()->filled('price_min') || request()->filled('price_max') || request()->filled('sort');
 @endphp
 
 @if(!$isFiltering)
@@ -68,7 +69,7 @@
                             Find top performing headphones, wireless accessories, and home electronic setups.
                         </p>
                         <div class="pt-4">
-                            <a href="?category={{ \App\Models\Category::where('name', 'like', '%Electronic%')->first()->id ?? '' }}" class="inline-flex px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-full transition-all shadow-md">
+                            <a href="{{ \App\Models\Category::where('name', 'like', '%Electronic%')->first()?->url() ?? route('storefront.catalog.index') }}" class="inline-flex px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-full transition-all shadow-md">
                                 Browse Gadgets
                             </a>
                         </div>
@@ -115,7 +116,7 @@
                     @php
                         $imgUrl = $placeholderImages[$qc->name] ?? 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=200&auto=format&fit=crop&q=80';
                     @endphp
-                    <a href="?category={{ $qc->id }}" class="flex flex-col items-center gap-2 group shrink-0 min-w-[90px]">
+                    <a href="{{ $qc->url() }}" class="flex flex-col items-center gap-2 group shrink-0 min-w-[90px]">
                         <div class="w-16 h-16 rounded-full overflow-hidden border border-slate-100 shadow-sm transition-transform duration-300 group-hover:scale-110">
                             <img src="{{ $imgUrl }}" alt="{{ $qc->name }}" class="w-full h-full object-cover">
                         </div>
@@ -220,7 +221,7 @@
                     <h4 class="text-xl font-bold">Denim & Outerwear Style</h4>
                     <p class="text-xs text-slate-300">Perfect streetwear collection for active lifestyles.</p>
                     <div class="pt-2">
-                        <a href="?category={{ \App\Models\Category::where('name', 'like', '%Apparel%')->first()->id ?? '' }}" class="inline-flex px-4 py-2 bg-white text-slate-900 text-[10px] font-bold rounded-lg hover:bg-slate-100 transition-colors">
+                        <a href="{{ \App\Models\Category::where('name', 'like', '%Apparel%')->first()?->url() ?? route('storefront.catalog.index') }}" class="inline-flex px-4 py-2 bg-white text-slate-900 text-[10px] font-bold rounded-lg hover:bg-slate-100 transition-colors">
                             Explore Fashion
                         </a>
                     </div>
@@ -236,7 +237,7 @@
                     <h4 class="text-xl font-bold">Premium Sound Acoustics</h4>
                     <p class="text-xs text-slate-300">Save up to @money(30) on wireless devices & accessories.</p>
                     <div class="pt-2">
-                        <a href="?category={{ \App\Models\Category::where('name', 'like', '%Electronic%')->first()->id ?? '' }}" class="inline-flex px-4 py-2 bg-white text-slate-900 text-[10px] font-bold rounded-lg hover:bg-slate-100 transition-colors">
+                        <a href="{{ \App\Models\Category::where('name', 'like', '%Electronic%')->first()?->url() ?? route('storefront.catalog.index') }}" class="inline-flex px-4 py-2 bg-white text-slate-900 text-[10px] font-bold rounded-lg hover:bg-slate-100 transition-colors">
                             Explore Accessories
                         </a>
                     </div>
@@ -429,12 +430,12 @@
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Category</label>
                         <div class="space-y-2">
                             <label class="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-600 hover:text-slate-900">
-                                <input type="radio" name="category" value="" {{ !request('category') ? 'checked' : '' }} class="h-3.5 w-3.5 text-accent focus:ring-accent border-slate-300">
+                                <input type="radio" name="category" value="" {{ ! $currentCategory ? 'checked' : '' }} class="h-3.5 w-3.5 text-accent focus:ring-accent border-slate-300">
                                 <span>All Categories</span>
                             </label>
                             @foreach($categories as $cat)
                                 <label class="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-600 hover:text-slate-900">
-                                    <input type="radio" name="category" value="{{ $cat->id }}" {{ request('category') == $cat->id ? 'checked' : '' }} class="h-3.5 w-3.5 text-accent focus:ring-accent border-slate-300">
+                                    <input type="radio" name="category" value="{{ $cat->id }}" {{ $currentCategory?->id === $cat->id ? 'checked' : '' }} class="h-3.5 w-3.5 text-accent focus:ring-accent border-slate-300">
                                     <span>{{ $cat->name }}</span>
                                 </label>
                             @endforeach
@@ -478,8 +479,8 @@
                 <div>
                     @if(request('search'))
                         <span>Search results for: "<strong class="text-slate-850">{{ request('search') }}</strong>"</span>
-                    @elseif(request('category'))
-                        @php $currentCatName = \App\Models\Category::find(request('category'))->name ?? 'Category'; @endphp
+                    @elseif($currentCategory)
+                        @php $currentCatName = $currentCategory->name; @endphp
                         <span>Browsing: <strong class="text-slate-850">{{ $currentCatName }}</strong></span>
                     @else
                         <span>All Products</span>

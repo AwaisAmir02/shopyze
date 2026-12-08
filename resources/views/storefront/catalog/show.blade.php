@@ -10,10 +10,10 @@
         <span>/</span>
         @if($product->category)
             @if($product->category->parent)
-                <a href="{{ route('storefront.catalog.index', ['category' => $product->category->parent_id]) }}" class="hover:text-slate-600 transition-colors">{{ $product->category->parent->name }}</a>
+                <a href="{{ $product->category->parent->url() }}" class="hover:text-slate-600 transition-colors">{{ $product->category->parent->name }}</a>
                 <span>/</span>
             @endif
-            <a href="{{ route('storefront.catalog.index', ['category' => $product->category_id]) }}" class="hover:text-slate-600 transition-colors">{{ $product->category->name }}</a>
+            <a href="{{ $product->category->url() }}" class="hover:text-slate-600 transition-colors">{{ $product->category->name }}</a>
             <span>/</span>
         @endif
         <span class="text-slate-600 truncate">{{ $product->name }}</span>

@@ -37,6 +37,17 @@
                         class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
                 </div>
 
+                <!-- URL slug -->
+                <div>
+                    <label for="slug" class="block text-sm font-semibold text-slate-700">URL</label>
+                    <div class="mt-1 flex rounded-lg shadow-sm">
+                        <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-slate-200 bg-slate-50 text-slate-500 text-sm font-mono">/category/</span>
+                        <input type="text" name="slug" id="slug" maxlength="100" value="{{ old('slug') }}" placeholder="generated from the name"
+                            class="flex-1 block w-full px-3.5 py-2 border border-slate-200 rounded-r-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-mono">
+                    </div>
+                    <p class="mt-1 text-xs text-slate-400">Lowercase letters, numbers and hyphens. Leave blank to make one from the name.</p>
+                </div>
+
                 <!-- Image -->
                 <div>
                     <label for="image_path" class="block text-sm font-semibold text-slate-700">Category Image (Optional)</label>

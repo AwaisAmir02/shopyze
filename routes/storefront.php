@@ -16,6 +16,7 @@ use App\Http\Controllers\Storefront\WishlistController;
 // Catalog Routes
 Route::get('/', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('/product/{slug}', [CatalogController::class, 'show'])->name('catalog.show');
+Route::get('/category/{slug}', [CatalogController::class, 'category'])->name('catalog.category');
 
 // Cart Routes
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
