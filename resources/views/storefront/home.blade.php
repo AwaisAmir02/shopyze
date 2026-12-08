@@ -13,37 +13,7 @@
 @section('content')
 <div class="space-y-16">
 
-    @foreach($resolvedSections as $section)
-        @switch($section['type'])
-            @case('hero_slider')
-                {{-- rendered separately via @yield('hero'), full-bleed --}}
-                @break
-
-            @case('product_carousel')
-                <x-storefront.product-carousel :title="$section['title']" :subtitle="$section['subtitle']" :products="$section['data']['products']" :wishlist-product-ids="$wishlistProductIds" />
-                @break
-
-            @case('category_showcase')
-                <x-storefront.category-showcase :title="$section['title']" :subtitle="$section['subtitle']" :items="$section['data']['items']" />
-                @break
-
-            @case('tabbed_product_group')
-                <x-storefront.tabbed-product-group :title="$section['title']" :subtitle="$section['subtitle']" :tabs="$section['data']['tabs']" :wishlist-product-ids="$wishlistProductIds" />
-                @break
-
-            @case('testimonials')
-                <x-storefront.testimonials-carousel :title="$section['title']" :subtitle="$section['subtitle']" :testimonials="$section['data']['testimonials']" />
-                @break
-
-            @case('image_gallery')
-                <x-storefront.image-gallery :title="$section['title']" :subtitle="$section['subtitle']" :images="$section['data']['images']" />
-                @break
-
-            @case('seo_block')
-                <x-storefront.seo-block :tenant="$tenant" />
-                @break
-        @endswitch
-    @endforeach
+    @include('storefront.sections.list', ['sections' => $resolvedSections])
 
     <!-- Trust & Value Strip -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-6 py-8 bg-white border border-slate-100 rounded-3xl p-6 shadow-sm">

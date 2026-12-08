@@ -16,7 +16,20 @@ class StorefrontSection extends Model
         'tabbed_product_group',
         'testimonials',
         'image_gallery',
+        'text_block',
         'seo_block',
+    ];
+
+    /** Human labels for the type picker. */
+    public const TYPE_LABELS = [
+        'hero_slider' => 'Hero slider',
+        'product_carousel' => 'Product carousel',
+        'category_showcase' => 'Category showcase',
+        'tabbed_product_group' => 'Tabbed product group',
+        'testimonials' => 'Testimonials',
+        'image_gallery' => 'Image gallery',
+        'text_block' => 'Text (rich text)',
+        'seo_block' => 'SEO content block',
     ];
 
     protected $fillable = [

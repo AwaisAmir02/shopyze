@@ -236,13 +236,20 @@
         </div>
 
         <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
-            <div id="sortable-sections" class="divide-y divide-slate-100">
+            <div id="sortable-sections" class="divide-y divide-slate-100" data-sortable data-reorder-url="{{ route('client.appearance.sections.reorder') }}">
                 @forelse($sections as $section)
-                    <div class="p-4 flex items-center gap-3" draggable="true" data-id="{{ $section->id }}"
-                        ondragstart="sectionDragStart(event)" ondragover="sectionDragOver(event)" ondrop="sectionDrop(event)" ondragend="sectionDragEnd(event)">
+                    <div class="p-4 flex items-center gap-3 bg-white" draggable="true" data-id="{{ $section->id }}">
                         <span class="cursor-grab text-slate-300 hover:text-slate-500 shrink-0" title="Drag to reorder">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
                         </span>
+                        <div class="flex flex-col gap-0.5 shrink-0">
+                            <button type="button" data-move="up" title="Move up" class="p-1 rounded border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"></path></svg>
+                            </button>
+                            <button type="button" data-move="down" title="Move down" class="p-1 rounded border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                        </div>
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2">
                                 <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded uppercase tracking-wider">{{ str_replace('_', ' ', $section->section_type) }}</span>
@@ -397,11 +404,6 @@
     </div>
 </div>
 
-<!-- Hidden form used by section drag-and-drop to persist the new order -->
-<form id="section-reorder-form" action="{{ route('client.appearance.sections.reorder') }}" method="POST" class="hidden">
-    @csrf
-    <div id="section-reorder-inputs"></div>
-</form>
 
 <script>
     function showAppearanceTab(key) {
@@ -434,64 +436,6 @@
         const btn = document.getElementById('swatch-preview-btn');
         btn.style.backgroundColor = get('button_color');
         btn.style.color = get('button_text_color');
-    }
-
-    // Homepage Sections: native HTML5 drag-and-drop reordering.
-    let draggedSectionRow = null;
-
-    function sectionDragStart(e) {
-        draggedSectionRow = e.currentTarget;
-        e.dataTransfer.effectAllowed = 'move';
-        e.currentTarget.style.opacity = '0.4';
-    }
-
-    function sectionDragOver(e) {
-        e.preventDefault();
-    }
-
-    function sectionDrop(e) {
-        e.preventDefault();
-        const target = e.currentTarget;
-        if (target === draggedSectionRow) return;
-
-        const container = document.getElementById('sortable-sections');
-        const rows = [...container.children];
-        const draggedIdx = rows.indexOf(draggedSectionRow);
-        const targetIdx = rows.indexOf(target);
-
-        if (draggedIdx < targetIdx) {
-            target.after(draggedSectionRow);
-        } else {
-            target.before(draggedSectionRow);
-        }
-
-        persistSectionOrder();
-    }
-
-    function sectionDragEnd(e) {
-        e.currentTarget.style.opacity = '1';
-    }
-
-    function persistSectionOrder() {
-        const ids = [...document.getElementById('sortable-sections').children].map(el => el.dataset.id);
-        const container = document.getElementById('section-reorder-inputs');
-        container.innerHTML = '';
-        ids.forEach(id => {
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = 'order[]';
-            input.value = id;
-            container.appendChild(input);
-        });
-
-        fetch(document.getElementById('section-reorder-form').action, {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                'Accept': 'application/json',
-            },
-            body: new FormData(document.getElementById('section-reorder-form')),
-        });
     }
 </script>
 @endsection

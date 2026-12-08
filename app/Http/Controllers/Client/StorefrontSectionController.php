@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Support\RichText;
 use App\Support\TenantRule;
 use App\Models\ActivityLog;
 use App\Models\Category;
@@ -38,6 +39,7 @@ class StorefrontSectionController extends Controller
             'section_type' => 'required|in:' . implode(',', StorefrontSection::TYPES),
             'title' => 'nullable|string|max:255',
             'subtitle' => 'nullable|string|max:255',
+            'text_block_html' => 'nullable|string|max:' . RichText::MAX_LENGTH,
         ]);
 
         $nextOrder = (int) (StorefrontSection::max('sort_order') ?? -1) + 1;
@@ -74,6 +76,7 @@ class StorefrontSectionController extends Controller
             'section_type' => 'required|in:' . implode(',', StorefrontSection::TYPES),
             'title' => 'nullable|string|max:255',
             'subtitle' => 'nullable|string|max:255',
+            'text_block_html' => 'nullable|string|max:' . RichText::MAX_LENGTH,
         ]);
 
         $section->update([
@@ -117,7 +120,13 @@ class StorefrontSectionController extends Controller
             StorefrontSection::where('id', $id)->update(['sort_order' => $index]);
         }
 
-        return response()->json(['success' => true]);
+        // The admin UI saves order in the background (resources/js/sortable-list.js).
+        // A plain form post (no JS) goes back to the page instead of a raw JSON body.
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true]);
+        }
+
+        return back()->with('success', 'Section order saved.');
     }
 
     /**
@@ -162,6 +171,9 @@ class StorefrontSectionController extends Controller
                     'gallery_image_url' => 'image_url',
                     'gallery_caption' => 'caption',
                 ]),
+            ],
+            'text_block' => [
+                'html' => RichText::sanitize($request->input('text_block_html')),
             ],
             'seo_block' => [],
             default => [],

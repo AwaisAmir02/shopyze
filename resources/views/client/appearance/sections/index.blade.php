@@ -7,7 +7,7 @@
     <div class="flex items-center justify-between">
         <div>
             <h1 class="text-2xl font-bold text-slate-900">Homepage Sections</h1>
-            <p class="text-sm text-slate-500">Control what appears on your storefront homepage, and in what order.</p>
+            <p class="text-sm text-slate-500">Control what appears on your storefront homepage, and in what order. Drag rows or use the arrows; the order saves automatically.</p>
         </div>
         <a href="{{ route('client.appearance.sections.create') }}" class="inline-flex items-center justify-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors">
             <svg class="w-5 h-5 mr-2 -ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
@@ -16,14 +16,14 @@
     </div>
 
     <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
-        <div class="divide-y divide-slate-100">
+        <div class="divide-y divide-slate-100" data-sortable data-reorder-url="{{ route('client.appearance.sections.reorder') }}">
             @forelse($sections as $section)
-                <div class="p-5 flex items-center gap-4">
+                <div class="p-5 flex items-center gap-4 bg-white" data-id="{{ $section->id }}" draggable="true">
                     <div class="flex flex-col gap-1 shrink-0">
-                        <button type="button" onclick="moveSection({{ $section->id }}, 'up')" class="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed" {{ $loop->first ? 'disabled' : '' }}>
+                        <button type="button" data-move="up" title="Move up" class="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"></path></svg>
                         </button>
-                        <button type="button" onclick="moveSection({{ $section->id }}, 'down')" class="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed" {{ $loop->last ? 'disabled' : '' }}>
+                        <button type="button" data-move="down" title="Move down" class="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
                         </button>
                     </div>
@@ -63,32 +63,4 @@
     </div>
 </div>
 
-<form id="reorder-form" action="{{ route('client.appearance.sections.reorder') }}" method="POST" class="hidden">
-    @csrf
-    <div id="reorder-inputs"></div>
-</form>
-
-<script>
-    const sectionOrder = @json($sections->pluck('id'));
-
-    function moveSection(id, direction) {
-        const idx = sectionOrder.indexOf(id);
-        const swapWith = direction === 'up' ? idx - 1 : idx + 1;
-        if (swapWith < 0 || swapWith >= sectionOrder.length) return;
-
-        [sectionOrder[idx], sectionOrder[swapWith]] = [sectionOrder[swapWith], sectionOrder[idx]];
-
-        const container = document.getElementById('reorder-inputs');
-        container.innerHTML = '';
-        sectionOrder.forEach(sectionId => {
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = 'order[]';
-            input.value = sectionId;
-            container.appendChild(input);
-        });
-
-        document.getElementById('reorder-form').submit();
-    }
-</script>
 @endsection
