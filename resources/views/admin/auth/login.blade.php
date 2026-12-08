@@ -33,6 +33,12 @@
                     </div>
                 @endif
 
+                @if(session('success'))
+                    <div class="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg">
+                        {{ session('success') }}
+                    </div>
+                @endif
+
                 <div>
                     <label for="email" class="block text-sm font-medium text-slate-700">
                         Email Address
@@ -61,6 +67,7 @@
                             Remember me
                         </label>
                     </div>
+                    <a href="{{ route('admin.password.request') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">Forgot your password?</a>
                 </div>
 
                 <div>

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\BelongsToTenant;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use App\Notifications\ResetPasswordLink;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Customer extends Authenticatable
@@ -36,5 +37,26 @@ class Customer extends Authenticatable
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    /**
+     * Customer emails are unique per store, not globally, so reset tokens are
+     * keyed by tenant + email: a link issued by one store can never reset a
+     * same-email account at another store.
+     */
+    public function getEmailForPasswordReset(): string
+    {
+        return $this->tenant_id . '|' . strtolower($this->email);
+    }
+
+    /**
+     * Built during the tenant request, so route() targets the store's own host.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordLink(
+            route('storefront.password.reset', ['token' => $token, 'email' => $this->email]),
+            $this->tenant?->name ?? 'store'
+        ));
     }
 }

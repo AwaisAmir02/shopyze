@@ -6,6 +6,7 @@ use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\CustomerAuthController;
 use App\Http\Controllers\Storefront\CustomerController;
+use App\Http\Controllers\Storefront\PasswordResetController;
 use App\Http\Controllers\Storefront\NewsletterController;
 use App\Http\Controllers\Storefront\WishlistController;
 
@@ -33,6 +34,16 @@ Route::post('/newsletter/subscribe', [NewsletterController::class, 'subscribe'])
 Route::get('/login', [CustomerAuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [CustomerAuthController::class, 'login'])->name('login.submit');
 Route::post('/logout', [CustomerAuthController::class, 'logout'])->name('logout');
+
+// Password reset (guest)
+Route::get('/forgot-password', [PasswordResetController::class, 'showLinkRequestForm'])->name('password.request');
+Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:auth-forms')->name('password.email');
+Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:auth-forms')->name('password.update');
+
+// Customer registration
+Route::get('/register', [CustomerAuthController::class, 'showRegistrationForm'])->name('register');
+Route::post('/register', [CustomerAuthController::class, 'register'])->middleware('throttle:auth-forms')->name('register.submit');
 
 // Customer Protected Account Routes
 Route::middleware(['auth:customer'])->group(function () {

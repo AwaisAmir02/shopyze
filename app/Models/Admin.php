@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use App\Notifications\ResetPasswordLink;
 
 class Admin extends Authenticatable
 {
@@ -23,4 +24,12 @@ class Admin extends Authenticatable
     protected $casts = [
         'password' => 'hashed',
     ];
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordLink(
+            route('admin.password.reset', ['token' => $token, 'email' => $this->email]),
+            'Shopyze Super Admin'
+        ));
+    }
 }

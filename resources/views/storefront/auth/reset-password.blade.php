@@ -1,0 +1,48 @@
+@extends('layouts.storefront')
+
+@section('title', 'Reset Password')
+
+@section('content')
+<div class="max-w-md mx-auto bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-100/50 space-y-6">
+    <div class="text-center space-y-2">
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Choose a New Password</h1>
+    </div>
+
+    @if ($errors->any())
+        <div class="p-4 bg-rose-50 border-l-4 border-rose-500 text-rose-800 text-xs rounded-r-md">
+            <ul class="list-disc pl-4 space-y-1">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <form action="{{ route('storefront.password.update') }}" method="POST" class="space-y-4">
+        @csrf
+        <input type="hidden" name="token" value="{{ $token }}">
+
+        <div>
+            <label for="email" class="block text-sm font-semibold text-slate-700">Email Address</label>
+            <input type="email" name="email" id="email" required autocomplete="email" value="{{ old('email', $email) }}"
+                class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent focus:outline-none">
+        </div>
+
+        <div>
+            <label for="password" class="block text-sm font-semibold text-slate-700">New Password</label>
+            <input type="password" name="password" id="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"
+                class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent focus:outline-none">
+        </div>
+
+        <div>
+            <label for="password_confirmation" class="block text-sm font-semibold text-slate-700">Confirm New Password</label>
+            <input type="password" name="password_confirmation" id="password_confirmation" required minlength="8" autocomplete="new-password"
+                class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent focus:outline-none">
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-sm transition-colors text-sm">
+            Reset Password
+        </button>
+    </form>
+</div>
+@endsection

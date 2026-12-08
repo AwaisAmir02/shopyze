@@ -77,6 +77,7 @@
                             Remember me
                         </label>
                     </div>
+                    <a href="{{ route('client.password.request') }}" class="text-sm font-semibold text-violet-600 hover:text-violet-700">Forgot your password?</a>
                 </div>
 
                 <div>

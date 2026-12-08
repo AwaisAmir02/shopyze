@@ -95,6 +95,27 @@ return [
     */
 
     'passwords' => [
+        // One broker + token table per portal (see the
+        // create_guard_password_reset_tables migration). expire = minutes a
+        // link stays valid; throttle = seconds between link requests.
+        'admins' => [
+            'provider' => 'admins',
+            'table' => 'admin_password_reset_tokens',
+            'expire' => 60,
+            'throttle' => 60,
+        ],
+        'client_users' => [
+            'provider' => 'client_users',
+            'table' => 'client_password_reset_tokens',
+            'expire' => 60,
+            'throttle' => 60,
+        ],
+        'customers' => [
+            'provider' => 'customers',
+            'table' => 'customer_password_reset_tokens',
+            'expire' => 60,
+            'throttle' => 60,
+        ],
         'users' => [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),

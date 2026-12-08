@@ -33,7 +33,7 @@ class CheckSubscriptionStatus
                         'client.billing.pay',
                     ];
 
-                    if ($routeName && in_array($routeName, $allowedRoutes)) {
+                    if ($routeName && (in_array($routeName, $allowedRoutes) || str_starts_with($routeName, 'client.password.'))) {
                         return $next($request);
                     }
 

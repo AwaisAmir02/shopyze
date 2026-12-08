@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Models\Customer;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class CustomerAuthController extends Controller
 {
@@ -39,6 +42,55 @@ class CustomerAuthController extends Controller
         return back()->withErrors([
             'email' => 'The provided credentials do not match our customer records.',
         ])->onlyInput('email');
+    }
+
+    /**
+     * Show the customer registration form.
+     */
+    public function showRegistrationForm()
+    {
+        if (Auth::guard('customer')->check()) {
+            return redirect()->route('storefront.account.index');
+        }
+
+        return view('storefront.auth.register');
+    }
+
+    /**
+     * Create a customer account for the current store and sign it in.
+     */
+    public function register(Request $request)
+    {
+        $tenantId = app('tenant')->id;
+
+        $request->merge(['email' => strtolower((string) $request->input('email'))]);
+
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required', 'email', 'max:255',
+                // Emails are unique per store, not across the platform.
+                Rule::unique('customers', 'email')->where('tenant_id', $tenantId),
+            ],
+            'password' => ['required', 'confirmed', PasswordRule::min(8)],
+        ], [
+            // Guest checkout creates an account without a usable password, so
+            // point returning guests at password reset to claim it.
+            'email.unique' => 'An account with this email already exists. If you have ordered here as a guest before, use "Forgot your password?" on the sign-in page to set a password.',
+        ]);
+
+        $customer = Customer::create([
+            'tenant_id' => $tenantId,
+            'name' => $request->input('name'),
+            'email' => $request->input('email'),
+            'password' => $request->input('password'), // hashed by the model cast
+        ]);
+
+        Auth::guard('customer')->login($customer);
+        $request->session()->regenerate();
+
+        return redirect()->route('storefront.account.index')
+            ->with('success', 'Welcome! Your account has been created.');
     }
 
     /**

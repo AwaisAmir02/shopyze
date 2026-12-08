@@ -19,6 +19,12 @@
         </div>
     @endif
 
+    @if (session('success'))
+        <div class="p-4 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 text-xs rounded-r-md">
+            {{ session('success') }}
+        </div>
+    @endif
+
     <form action="{{ route('storefront.login.submit') }}" method="POST" class="space-y-4">
         @csrf
 
@@ -39,11 +45,17 @@
                 <input type="checkbox" name="remember" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
                 <span>Remember me</span>
             </label>
+            <a href="{{ route('storefront.password.request') }}" class="text-indigo-600 hover:text-indigo-700">Forgot your password?</a>
         </div>
 
         <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-sm transition-colors text-sm">
             Sign In
         </button>
     </form>
+
+    <p class="text-center text-xs font-semibold text-slate-500">
+        New here?
+        <a href="{{ route('storefront.register') }}" class="text-indigo-600 hover:text-indigo-700">Create an account</a>
+    </p>
 </div>
 @endsection

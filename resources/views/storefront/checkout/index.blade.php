@@ -33,8 +33,26 @@
                         <label for="email" class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
                         <input type="email" name="email" id="email" required placeholder="buyer@domain.com" value="{{ old('email', auth('customer')->check() ? auth('customer')->user()->email : '') }}"
                             class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                        <p class="text-[10px] text-slate-400 mt-1">If you are new, a customer account will be created automatically.</p>
+                        @guest('customer')
+                            <p class="text-[10px] text-slate-400 mt-1">Already have an account? <a href="{{ route('storefront.login') }}" class="text-indigo-600 font-semibold hover:underline">Sign in</a> to keep this order in your history.</p>
+                        @endguest
                     </div>
+
+                    @guest('customer')
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                            <p class="sm:col-span-2 text-xs font-semibold text-slate-600">Create an account <span class="font-normal text-slate-400">(optional): set a password to track this order and check out faster next time.</span></p>
+                            <div>
+                                <label for="password" class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                                <input type="password" name="password" id="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"
+                                    class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label for="password_confirmation" class="block text-xs font-semibold text-slate-600 mb-1">Confirm Password</label>
+                                <input type="password" name="password_confirmation" id="password_confirmation" minlength="8" autocomplete="new-password"
+                                    class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                        </div>
+                    @endguest
                 </div>
 
                 <!-- Shipping Destination -->

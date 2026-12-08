@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class CheckoutController extends Controller
 {
@@ -114,6 +115,8 @@ class CheckoutController extends Controller
             'address' => 'required|string',
             'country_code' => 'required|string|size:2',
             'shipping_method_id' => 'required|exists:shipping_methods,id',
+            // Optional: lets a guest create a usable account at checkout.
+            'password' => ['nullable', 'confirmed', PasswordRule::min(8)],
         ]);
 
         $cart = session()->get('cart', []);
@@ -155,15 +158,34 @@ class CheckoutController extends Controller
         // 4. Final Grand Total
         $total = $taxableAmount + $shippingCost + $taxCost;
 
-        $order = DB::transaction(function() use ($request, $cart, $subtotal, $couponDiscount, $couponSession, $shippingMethod, $shippingCost, $taxCost, $total) {
-            // Find or create customer matching by email (scoped globally to current tenant already)
-            $customer = Customer::firstOrCreate(
-                ['email' => strtolower($request->email)],
-                [
-                    'name' => $request->name,
-                    'password' => bcrypt(Str::random(16)), // Stub password for guest shoppers
-                ]
-            );
+        $accountNote = null;
+        $newAccountWithPassword = false;
+
+        $order = DB::transaction(function() use ($request, $cart, $subtotal, $couponDiscount, $couponSession, $shippingMethod, $shippingCost, $taxCost, $total, &$accountNote, &$newAccountWithPassword) {
+            $customer = auth('customer')->user();
+
+            if (! $customer) {
+                // Guest: attach to the store's existing account for this email,
+                // or create one (Customer is tenant-scoped by BelongsToTenant).
+                $customer = Customer::where('email', strtolower($request->email))->first();
+
+                if ($customer) {
+                    // Never let a guest set/replace the password of an existing
+                    // account - that would be an account takeover.
+                    if ($request->filled('password')) {
+                        $accountNote = 'An account with this email already exists, so no new password was set. Sign in (or use "Forgot your password?") to see this order in your account.';
+                    }
+                } else {
+                    $newAccountWithPassword = $request->filled('password');
+                    $customer = Customer::create([
+                        'email' => strtolower($request->email),
+                        'name' => $request->name,
+                        // Without a chosen password the guest gets an unusable random
+                        // one; they can claim the account later via password reset.
+                        'password' => $newAccountWithPassword ? $request->password : Str::random(40),
+                    ]);
+                }
+            }
 
             // Create Order
             $order = Order::create([
@@ -221,8 +243,17 @@ class CheckoutController extends Controller
             Mail::to($order->customer->email)->send(new OrderPlaced($order, app('tenant')));
         }
 
-        return redirect()->route('storefront.checkout.confirmation', $order->order_number)
-            ->with('success', 'Order completed successfully!');
+        if ($newAccountWithPassword) {
+            auth('customer')->login($order->customer);
+            $request->session()->regenerate();
+        }
+
+        $redirect = redirect()->route('storefront.checkout.confirmation', $order->order_number)
+            ->with('success', $newAccountWithPassword
+                ? 'Order completed successfully! Your account has been created and you are signed in.'
+                : 'Order completed successfully!');
+
+        return $accountNote ? $redirect->with('error', $accountNote) : $redirect;
     }
 
     /**
