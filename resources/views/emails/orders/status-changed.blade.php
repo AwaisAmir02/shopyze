@@ -14,7 +14,7 @@
                 Status changed from <strong>{{ ucfirst($previousStatus) }}</strong> to <strong>{{ ucfirst($order->status) }}</strong>.
             </p>
             <p style="font-size:13px; color:#5c655e; margin:16px 0 0;">
-                Order total: <strong>${{ number_format($order->total, 2) }}</strong>
+                Order total: <strong>{{ $order->money($order->total) }}</strong>
             </p>
         </div>
 

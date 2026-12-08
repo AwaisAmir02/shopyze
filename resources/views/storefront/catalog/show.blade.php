@@ -71,7 +71,7 @@
 
                 <!-- Price and dynamic calculator -->
                 <div class="pt-2 border-t border-slate-100 flex items-baseline gap-2">
-                    <span class="text-3xl font-black text-slate-950">$<span id="final-price">{{ number_format($product->price, 2) }}</span></span>
+                    <span class="text-3xl font-black text-slate-950">{{ \App\Support\Currency::prefix() }}<span id="final-price">{{ number_format($product->price, 2) }}</span></span>
                     <span id="adjustment-label" class="text-xs font-medium text-slate-400 hidden">Adjusted Price</span>
                 </div>
 
@@ -92,7 +92,7 @@
                                 <option value="{{ $v->id }}" data-adjustment="{{ $v->price_adjustment }}">
                                     {{ $v->name }}: {{ $v->value }} 
                                     @if($v->price_adjustment != 0)
-                                        ({{ ($v->price_adjustment > 0 ? '+' : '-') . '$' . number_format(abs($v->price_adjustment), 2) }})
+                                        ({{ ($v->price_adjustment > 0 ? '+' : '-') . \App\Support\Currency::format(abs($v->price_adjustment)) }})
                                     @endif
                                 </option>
                             @endforeach
@@ -162,7 +162,7 @@
                                 {{ $rel->name }}
                             </a>
                             <div class="flex items-center justify-between pt-1">
-                                <span class="text-sm font-black text-slate-950">${{ number_format($rel->price, 2) }}</span>
+                                <span class="text-sm font-black text-slate-950">@money($rel->price)</span>
                             </div>
                         </div>
                     </div>
@@ -191,7 +191,7 @@
         const adjustment = parseFloat(selectedOption.getAttribute('data-adjustment')) || 0;
         const total = basePrice + adjustment;
         
-        finalPriceElement.textContent = total.toFixed(2);
+        finalPriceElement.textContent = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         
         if (adjustment !== 0) {
             adjustmentLabel.classList.remove('hidden');

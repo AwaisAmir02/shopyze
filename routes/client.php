@@ -63,6 +63,7 @@ Route::middleware(['auth:client'])->group(function () {
 
     Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::put('settings/currency', [SettingsController::class, 'currency'])->name('settings.currency');
 
     // Support tickets raised with Shopyze
     Route::resource('support', SupportTicketController::class)

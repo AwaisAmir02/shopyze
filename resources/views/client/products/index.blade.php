@@ -45,7 +45,7 @@
                                 </div>
                             </td>
                             <td class="px-6 py-4 font-mono text-xs text-slate-600">{{ $p->sku }}</td>
-                            <td class="px-6 py-4 font-bold text-slate-900">${{ number_format($p->price, 2) }}</td>
+                            <td class="px-6 py-4 font-bold text-slate-900">@money($p->price)</td>
                             <td class="px-6 py-4">
                                 @if($p->stock_qty <= 5)
                                     <span class="text-rose-600 font-bold">{{ $p->stock_qty }} left</span>

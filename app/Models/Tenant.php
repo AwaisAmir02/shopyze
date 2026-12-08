@@ -10,6 +10,7 @@ class Tenant extends Model
 {
     protected $fillable = [
         'name',
+        'currency_code',
         'slug',
         'status',
         'plan_id',

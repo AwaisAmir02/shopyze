@@ -23,7 +23,7 @@
     <div id="cart-drawer-footer" class="border-t border-slate-100 p-5 space-y-3 shrink-0 hidden">
         <div class="flex items-center justify-between text-sm font-semibold text-slate-600">
             <span>Subtotal</span>
-            <span id="cart-drawer-subtotal" class="text-slate-950 font-black text-base">$0.00</span>
+            <span id="cart-drawer-subtotal" class="text-slate-950 font-black text-base">@money(0)</span>
         </div>
         <a href="{{ route('storefront.checkout.index') }}" class="w-full py-3 px-4 bg-brand-button text-brand-button-text text-sm font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 hover:opacity-90" style="background-color: var(--brand-button); color: var(--brand-button-text);">
             Checkout

@@ -22,19 +22,19 @@
                             @if($item->variant) <span style="color:#5c655e;">({{ $item->variant->name }}: {{ $item->variant->value }})</span> @endif
                             <span style="color:#5c655e;"> &times; {{ $item->qty }}</span>
                         </td>
-                        <td style="padding:8px 0; border-bottom:1px solid #eceee7; text-align:right;">${{ number_format($item->price * $item->qty, 2) }}</td>
+                        <td style="padding:8px 0; border-bottom:1px solid #eceee7; text-align:right;">{{ $order->money($item->price * $item->qty) }}</td>
                     </tr>
                 @endforeach
             </table>
 
             <table style="width:100%; border-collapse:collapse; font-size:13px; margin-top:12px;">
-                <tr><td style="padding:2px 0; color:#5c655e;">Subtotal</td><td style="padding:2px 0; text-align:right;">${{ number_format($order->subtotal, 2) }}</td></tr>
+                <tr><td style="padding:2px 0; color:#5c655e;">Subtotal</td><td style="padding:2px 0; text-align:right;">{{ $order->money($order->subtotal) }}</td></tr>
                 @if($order->coupon_discount > 0)
-                    <tr><td style="padding:2px 0; color:#5c655e;">Discount</td><td style="padding:2px 0; text-align:right;">-${{ number_format($order->coupon_discount, 2) }}</td></tr>
+                    <tr><td style="padding:2px 0; color:#5c655e;">Discount</td><td style="padding:2px 0; text-align:right;">-{{ $order->money($order->coupon_discount) }}</td></tr>
                 @endif
-                <tr><td style="padding:2px 0; color:#5c655e;">Shipping ({{ $order->shipping_method ?? 'Standard' }})</td><td style="padding:2px 0; text-align:right;">${{ number_format($order->shipping_cost, 2) }}</td></tr>
-                <tr><td style="padding:2px 0; color:#5c655e;">Tax</td><td style="padding:2px 0; text-align:right;">${{ number_format($order->tax_cost, 2) }}</td></tr>
-                <tr><td style="padding:8px 0 0; font-weight:bold; border-top:1px solid #eceee7;">Total</td><td style="padding:8px 0 0; text-align:right; font-weight:bold; border-top:1px solid #eceee7;">${{ number_format($order->total, 2) }}</td></tr>
+                <tr><td style="padding:2px 0; color:#5c655e;">Shipping ({{ $order->shipping_method ?? 'Standard' }})</td><td style="padding:2px 0; text-align:right;">{{ $order->money($order->shipping_cost) }}</td></tr>
+                <tr><td style="padding:2px 0; color:#5c655e;">Tax</td><td style="padding:2px 0; text-align:right;">{{ $order->money($order->tax_cost) }}</td></tr>
+                <tr><td style="padding:8px 0 0; font-weight:bold; border-top:1px solid #eceee7;">Total</td><td style="padding:8px 0 0; text-align:right; font-weight:bold; border-top:1px solid #eceee7;">{{ $order->money($order->total) }}</td></tr>
             </table>
         </div>
 

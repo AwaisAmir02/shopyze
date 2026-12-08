@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\ShippingMethod;
 use App\Models\TaxSetting;
+use App\Models\ActivityLog;
+use App\Support\Currency;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 
 class SettingsController extends Controller
@@ -21,6 +24,26 @@ class SettingsController extends Controller
         $isOwner = (bool) auth('client')->user()?->hasRole('Owner');
 
         return view('client.settings.index', compact('shippingMethods', 'taxSettings', 'domains', 'isOwner'));
+    }
+
+    /** The store's display currency (owner only). Prices are not converted. */
+    public function currency(Request $request)
+    {
+        abort_unless(auth('client')->user()?->hasRole('Owner'), 403, 'Only the store owner can change the currency.');
+
+        $data = $request->validate([
+            'currency_code' => ['required', 'string', Rule::in(Currency::codes())],
+        ], ['currency_code.in' => 'Choose one of the listed currencies.']);
+
+        $tenant = app('tenant');
+        $old = Currency::current($tenant);
+        $tenant->update(['currency_code' => $data['currency_code']]);
+
+        if ($old !== $data['currency_code']) {
+            ActivityLog::log('settings.currency', "Changed store currency from {$old} to {$data['currency_code']}", $tenant);
+        }
+
+        return redirect()->route('client.settings.index')->with('success', 'Currency set to ' . $data['currency_code'] . '. Prices now show as ' . Currency::format(1500, $data['currency_code']) . '.');
     }
 
     /**

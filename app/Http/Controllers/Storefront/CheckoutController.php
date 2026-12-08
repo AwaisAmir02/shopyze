@@ -205,6 +205,7 @@ class CheckoutController extends Controller
                     'shipping_cost' => $shippingCost,
                     'tax_cost' => $taxCost,
                     'total' => $total,
+                    'currency_code' => \App\Support\Currency::current(),
                     'status' => 'pending',
                     'payment_status' => 'paid', // Mark as paid for simulated e-commerce checkout
                     'shipping_address' => "{$request->name}\n{$request->address}\n" . strtoupper($request->country_code),

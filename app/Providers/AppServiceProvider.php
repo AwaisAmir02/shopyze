@@ -34,6 +34,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // @money($amount): an amount in the current store's currency ("Rs 1,500.00").
+        // Order amounts use $order->money() instead (the order's own currency).
+        \Illuminate\Support\Facades\Blade::directive('money', fn (string $expression) => "<?php echo e(\\App\\Support\\Currency::format({$expression})); ?>");
+
         // Storefront header + menu drawer links, from the store's header menu.
         View::composer('layouts.storefront', function ($view) {
             $view->with('headerMenu', app()->bound('tenant')

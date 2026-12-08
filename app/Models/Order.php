@@ -15,6 +15,7 @@ class Order extends Model
         'tenant_id',
         'customer_id',
         'order_number',
+        'currency_code',
         'status',
         'subtotal',
         'coupon_discount',
@@ -43,5 +44,14 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * An amount in the currency this order was placed in (falls back to the
+     * store's current currency for an order without one).
+     */
+    public function money(float|int|string|null $amount): string
+    {
+        return \App\Support\Currency::format($amount, $this->currency_code ?: \App\Support\Currency::current($this->relationLoaded('tenant') ? $this->tenant : null));
     }
 }

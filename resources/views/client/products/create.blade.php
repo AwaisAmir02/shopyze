@@ -63,7 +63,7 @@
 
                 <!-- Price -->
                 <div>
-                    <label for="price" class="block text-sm font-semibold text-slate-700">Base Price (USD)</label>
+                    <label for="price" class="block text-sm font-semibold text-slate-700">Base Price ({{ \App\Support\Currency::current() }})</label>
                     <input type="number" step="0.01" name="price" id="price" required value="{{ old('price') }}" placeholder="0.00"
                         class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
                 </div>

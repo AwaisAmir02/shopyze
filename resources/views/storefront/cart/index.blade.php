@@ -23,13 +23,13 @@
                                 @if($item['variant_name'])
                                     <span class="inline-flex px-2 py-0.5 bg-indigo-50 text-indigo-700 text-[10px] font-bold rounded border border-indigo-100 uppercase tracking-wider">{{ $item['variant_name'] }}</span>
                                 @endif
-                                <span class="text-xs text-slate-400 block mt-1">${{ number_format($item['price'], 2) }} each</span>
+                                <span class="text-xs text-slate-400 block mt-1">@money($item['price']) each</span>
                             </div>
                         </div>
 
                         <div class="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-4 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                             <div class="text-left sm:text-right">
-                                <span class="font-black text-slate-950 text-lg block">${{ number_format($item['price'] * $item['qty'], 2) }}</span>
+                                <span class="font-black text-slate-950 text-lg block">@money($item['price'] * $item['qty'])</span>
                                 <span class="text-xs text-slate-400 block mt-0.5">Quantity: <strong class="text-slate-700">{{ $item['qty'] }}</strong></span>
                             </div>
 
@@ -54,7 +54,7 @@
 
                 <div class="border-t border-slate-150 pt-4 flex justify-between text-sm font-semibold text-slate-600">
                     <span>Subtotal:</span>
-                    <span class="text-slate-950 font-black text-base">${{ number_format($subtotal, 2) }}</span>
+                    <span class="text-slate-950 font-black text-base">@money($subtotal)</span>
                 </div>
 
                 <a href="{{ route('storefront.checkout.index') }}" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all flex items-center justify-center gap-1.5 transform hover:-translate-y-0.5">

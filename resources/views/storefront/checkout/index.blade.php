@@ -91,7 +91,7 @@
                                         <span class="font-bold text-slate-800 block">{{ $method->name }}</span>
                                         <span class="text-[10px] text-slate-400 block mt-0.5">Est. Delivery: {{ $method->estimated_days }}</span>
                                     </div>
-                                    <span class="font-black text-slate-950 text-sm">${{ number_format($method->cost, 2) }}</span>
+                                    <span class="font-black text-slate-950 text-sm">@money($method->cost)</span>
                                 </div>
                             </label>
                         @empty
@@ -180,7 +180,7 @@
                                 @endif
                                 <span class="text-slate-400 block mt-0.5">Qty: {{ $item['qty'] }}</span>
                             </div>
-                            <span class="font-black text-slate-950">${{ number_format($item['price'] * $item['qty'], 2) }}</span>
+                            <span class="font-black text-slate-950">@money($item['price'] * $item['qty'])</span>
                         </div>
                     @endforeach
                 </div>
@@ -189,12 +189,12 @@
                 <div class="border-t border-slate-150 pt-4 space-y-2.5 text-xs text-slate-650">
                     <div class="flex justify-between">
                         <span>Subtotal:</span>
-                        <span class="font-bold text-slate-950">${{ number_format($subtotal, 2) }}</span>
+                        <span class="font-bold text-slate-950">@money($subtotal)</span>
                     </div>
                     @if($couponDiscount > 0)
                         <div class="flex justify-between text-emerald-600 font-bold">
                             <span>Coupon Discount:</span>
-                            <span>-${{ number_format($couponDiscount, 2) }}</span>
+                            <span>-@money($couponDiscount)</span>
                         </div>
                     @endif
                     <div class="flex justify-between">
@@ -203,7 +203,7 @@
                     </div>
                     <div class="flex justify-between text-sm font-black text-slate-900 border-t border-slate-100 pt-3">
                         <span>Estimated Total:</span>
-                        <span class="text-indigo-650" id="total-display">${{ number_format(max(0, $subtotal - $couponDiscount), 2) }}*</span>
+                        <span class="text-indigo-650" id="total-display">@money(max(0, $subtotal - $couponDiscount))*</span>
                     </div>
                 </div>
             </div>

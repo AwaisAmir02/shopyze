@@ -36,7 +36,7 @@
                             <a href="{{ route('storefront.catalog.show', $product->slug) }}" class="block font-bold text-slate-900 text-sm hover:text-accent transition-colors line-clamp-2 leading-snug">
                                 {{ $product->name }}
                             </a>
-                            <span class="block text-sm font-extrabold text-slate-900">${{ number_format($product->price, 2) }}</span>
+                            <span class="block text-sm font-extrabold text-slate-900">@money($product->price)</span>
                         </div>
 
                         <div class="flex items-center gap-2 pt-2 border-t border-slate-50">

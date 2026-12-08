@@ -77,7 +77,7 @@
                                 <span class="font-medium text-slate-800">{{ $o->customer ? $o->customer->name : 'Guest Customer' }}</span>
                                 <span class="block text-xs text-slate-400 mt-0.5">{{ $o->customer ? $o->customer->email : 'N/A' }}</span>
                             </td>
-                            <td class="px-6 py-4 font-extrabold text-slate-900">${{ number_format($o->total, 2) }}</td>
+                            <td class="px-6 py-4 font-extrabold text-slate-900">{{ $o->money($o->total) }}</td>
                             <td class="px-6 py-4">
                                 @if($o->status === 'completed')
                                     <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100">Completed</span>

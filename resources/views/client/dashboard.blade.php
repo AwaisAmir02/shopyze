@@ -19,7 +19,7 @@
             </span>
             <div>
                 <p class="text-sm font-medium text-slate-400">Total Revenue</p>
-                <h3 class="text-2xl font-bold text-slate-900 mt-1">${{ number_format($stats['total_revenue'], 2) }}</h3>
+                <h3 class="text-2xl font-bold text-slate-900 mt-1">@money($stats['total_revenue'])</h3>
             </div>
         </div>
 
@@ -86,7 +86,7 @@
                                     #{{ $o->order_number }}
                                     <span class="block text-xs font-normal text-slate-400">{{ $o->customer ? $o->customer->name : 'Guest Shopper' }}</span>
                                 </td>
-                                <td class="py-3.5 font-bold text-slate-900">${{ number_format($o->total, 2) }}</td>
+                                <td class="py-3.5 font-bold text-slate-900">{{ $o->money($o->total) }}</td>
                                 <td class="py-3.5">
                                     @if($o->payment_status === 'paid')
                                         <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100">Paid</span>

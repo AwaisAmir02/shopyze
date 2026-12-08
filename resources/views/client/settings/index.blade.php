@@ -10,6 +10,36 @@
         <p class="text-sm text-slate-500">Configure global parameters, regional taxes, and delivery shipping methods.</p>
     </div>
 
+    <!-- Currency (own form: owner only) -->
+    @php($currentCurrency = \App\Support\Currency::current())
+    <div id="currency" class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-6 sm:p-8 space-y-4">
+        <div>
+            <h3 class="text-base font-bold text-slate-900">Currency</h3>
+            <p class="text-xs text-slate-500">
+                Prices on your storefront, in your admin and in order emails are shown in this currency, e.g. {{ \App\Support\Currency::format(1500) }}.
+                Changing it does not convert prices: enter your prices in the new currency. Past orders keep the currency they were placed in.
+            </p>
+        </div>
+        @if($isOwner)
+            <form action="{{ route('client.settings.currency') }}" method="POST" class="flex flex-wrap items-end gap-3">
+                @csrf
+                @method('PUT')
+                <div>
+                    <label for="currency_code" class="block text-xs font-semibold text-slate-600 mb-1">Store currency</label>
+                    <select name="currency_code" id="currency_code" class="px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+                        @foreach(\App\Support\Currency::CURRENCIES as $code => $info)
+                            <option value="{{ $code }}" @selected(old('currency_code', $currentCurrency) === $code)>{{ $code }} ({{ $info['symbol'] }}) · {{ $info['name'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm">Save Currency</button>
+                @error('currency_code')<p class="w-full text-xs text-rose-600">{{ $message }}</p>@enderror
+            </form>
+        @else
+            <p class="text-sm text-slate-700" data-currency-readonly>{{ $currentCurrency }} ({{ \App\Support\Currency::symbol($currentCurrency) }}) · only the store owner can change it.</p>
+        @endif
+    </div>
+
     <!-- Domains card (outside the settings form: it has its own buttons) -->
     <div id="domains" class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-6 sm:p-8 space-y-4">
         <div>
@@ -102,7 +132,7 @@
                             <input type="text" name="shipping_names[]" required value="{{ $sm->name }}" class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Cost ($)</label>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Cost ({{ \App\Support\Currency::symbol(\App\Support\Currency::current()) }})</label>
                             <input type="number" step="0.01" name="shipping_costs[]" required value="{{ $sm->cost }}" class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs">
                         </div>
                         <div>
@@ -176,7 +206,7 @@
                 <input type="text" name="shipping_names[]" required placeholder="Standard Delivery" class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Cost ($)</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Cost ({{ \App\Support\Currency::symbol(\App\Support\Currency::current()) }})</label>
                 <input type="number" step="0.01" name="shipping_costs[]" required placeholder="5.99" class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs">
             </div>
             <div>

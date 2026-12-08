@@ -43,7 +43,7 @@
                     <select name="discount_type" id="discount_type" required
                         class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm bg-white">
                         <option value="percentage" {{ old('discount_type') === 'percentage' ? 'selected' : '' }}>Percentage Discount (%)</option>
-                        <option value="fixed" {{ old('discount_type') === 'fixed' ? 'selected' : '' }}>Fixed Amount Discount ($)</option>
+                        <option value="fixed" {{ old('discount_type') === 'fixed' ? 'selected' : '' }}>Fixed Amount Discount ({{ \App\Support\Currency::symbol(\App\Support\Currency::current()) }})</option>
                     </select>
                 </div>
 

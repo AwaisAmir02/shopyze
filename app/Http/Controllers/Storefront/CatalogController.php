@@ -180,7 +180,7 @@ class CatalogController extends Controller
                 '@type' => 'Offer',
                 'url' => $this->seo->url('/product/' . $product->slug),
                 'price' => number_format((float) $product->price, 2, '.', ''),
-                'priceCurrency' => Seo::CURRENCY,
+                'priceCurrency' => \App\Support\Currency::current(),
                 'availability' => $product->stock_qty > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
                 'itemCondition' => 'https://schema.org/NewCondition',
             ],

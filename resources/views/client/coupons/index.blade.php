@@ -38,7 +38,7 @@
                                 @if($coup->discount_type === 'percentage')
                                     {{ number_format($coup->value, 0) }}% Off
                                 @else
-                                    ${{ number_format($coup->value, 2) }} Off
+                                    @money($coup->value) Off
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-slate-500">{{ $coup->starts_at->format('M d, Y') }}</td>

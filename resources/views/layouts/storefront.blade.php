@@ -426,6 +426,12 @@
                 setTimeout(function() { drawer.classList.add('hidden'); }, 300);
             };
 
+            // Same output as App\Support\Currency::format() in the store's currency.
+            var moneyPrefix = @js(\App\Support\Currency::prefix());
+            function formatMoney(n) {
+                return moneyPrefix + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
             function jsonHeaders() {
                 return {
                     'X-Requested-With': 'XMLHttpRequest',
@@ -473,11 +479,11 @@
                         v.classList.remove('hidden');
                     }
                     row.querySelector('.cart-row-qty').textContent = item.qty;
-                    row.querySelector('.cart-row-total').textContent = '$' + item.line_total.toFixed(2);
+                    row.querySelector('.cart-row-total').textContent = formatMoney(item.line_total);
                     body.appendChild(row);
                 });
 
-                subtotalEl.textContent = '$' + data.subtotal.toFixed(2);
+                subtotalEl.textContent = formatMoney(data.subtotal);
                 footer.classList.remove('hidden');
             }
 

@@ -70,6 +70,8 @@ Without the link, every uploaded image returns 404, while images given as URLs k
 
 On shared hosting these are in hPanel → Advanced → PHP Configuration. SVG is deliberately not accepted, because an SVG can carry script.
 
+**Store currency.** The migration gives every existing store the currency USD ($), which is what all storefronts showed before, and records USD on every existing order. A store owner changes it under Store admin → Settings → Currency (USD or PKR). Changing it does not convert prices: the owner re-enters prices in the new currency. Orders keep the currency they were placed in. To offer another currency, add one line to `App\Support\Currency::CURRENCIES`.
+
 ## 4. Cron (hPanel / StackCP → Cron Jobs)
 
 ```

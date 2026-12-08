@@ -62,7 +62,7 @@
                                     <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-800 border border-amber-100">Pending</span>
                                 @endif
                             </td>
-                            <td class="px-6 py-4 font-extrabold text-slate-900">${{ number_format($o->total, 2) }}</td>
+                            <td class="px-6 py-4 font-extrabold text-slate-900">{{ $o->money($o->total) }}</td>
                         </tr>
                     @empty
                         <tr>

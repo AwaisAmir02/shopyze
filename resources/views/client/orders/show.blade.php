@@ -40,7 +40,7 @@
                                 </div>
                             </div>
                             <div class="text-right">
-                                <span class="block font-bold text-slate-900">${{ number_format($item->price, 2) }}</span>
+                                <span class="block font-bold text-slate-900">{{ $order->money($item->price) }}</span>
                                 <span class="block text-xs text-slate-400 mt-0.5">Qty: {{ $item->qty }}</span>
                             </div>
                         </div>
@@ -51,25 +51,25 @@
                 <div class="p-6 bg-slate-50 border-t border-slate-100 space-y-3 text-sm text-slate-600">
                     <div class="flex justify-between">
                         <span>Subtotal:</span>
-                        <span class="font-medium text-slate-900">${{ number_format($order->subtotal, 2) }}</span>
+                        <span class="font-medium text-slate-900">{{ $order->money($order->subtotal) }}</span>
                     </div>
                     @if($order->coupon_discount > 0)
                         <div class="flex justify-between text-emerald-600 font-medium">
                             <span>Coupon Discount:</span>
-                            <span>-${{ number_format($order->coupon_discount, 2) }}</span>
+                            <span>-{{ $order->money($order->coupon_discount) }}</span>
                         </div>
                     @endif
                     <div class="flex justify-between">
                         <span>Shipping ({{ $order->shipping_method ?? 'Standard' }}):</span>
-                        <span class="font-medium text-slate-900">${{ number_format($order->shipping_cost, 2) }}</span>
+                        <span class="font-medium text-slate-900">{{ $order->money($order->shipping_cost) }}</span>
                     </div>
                     <div class="flex justify-between">
                         <span>Tax:</span>
-                        <span class="font-medium text-slate-900">${{ number_format($order->tax_cost, 2) }}</span>
+                        <span class="font-medium text-slate-900">{{ $order->money($order->tax_cost) }}</span>
                     </div>
                     <div class="flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-slate-900">
                         <span>Grand Total:</span>
-                        <span class="text-indigo-600">${{ number_format($order->total, 2) }}</span>
+                        <span class="text-indigo-600">{{ $order->money($order->total) }}</span>
                     </div>
                 </div>
             </div>

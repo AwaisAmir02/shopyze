@@ -18,9 +18,6 @@ use Illuminate\Support\Str;
  */
 class Seo
 {
-    /** Prices on the storefront are shown in dollars ("$"); schema.org must match. */
-    public const CURRENCY = 'USD';
-
     /** Storefront routes that are private to a shopper or transactional: noindex. */
     public const NOINDEX_ROUTES = [
         'storefront.cart.*', 'storefront.checkout.*', 'storefront.account.*', 'storefront.wishlist.*',

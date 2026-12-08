@@ -31,7 +31,7 @@
         </div>
         <div class="flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-slate-950">
             <span>Amount Charged:</span>
-            <span class="text-indigo-600">${{ number_format($order->total, 2) }}</span>
+            <span class="text-indigo-600">{{ $order->money($order->total) }}</span>
         </div>
 
         <div class="pt-4 border-t border-slate-200 space-y-2">
