@@ -25,14 +25,16 @@
 @endsection
 
 @section('content')
-<div class="space-y-10">
+@php($fullWidth = $page->layout === \App\Models\Page::LAYOUT_FULL)
+<div class="space-y-10" data-page-layout="{{ $fullWidth ? 'full' : 'standard' }}">
     @if($isPreview)
-        <div class="max-w-3xl mx-auto p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">
+        <div class="{{ $fullWidth ? '' : 'max-w-3xl mx-auto' }} p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">
             Draft preview: only you can see this page. Publish it to make it visible to customers.
         </div>
     @endif
 
-    <article class="max-w-3xl mx-auto bg-white border border-slate-100 rounded-3xl p-8 sm:p-10 shadow-sm space-y-8">
+    {{-- Standard: a narrow white reading card. Full: the homepage's container width, sections on the page background. --}}
+    <article class="{{ $fullWidth ? 'w-full space-y-12' : 'max-w-3xl mx-auto bg-white border border-slate-100 rounded-3xl p-8 sm:p-10 shadow-sm space-y-8' }}">
         <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">{{ $page->title }}</h1>
 
         @include('storefront.sections.list', ['sections' => $resolvedSections])

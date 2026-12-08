@@ -12,7 +12,7 @@
             <option value="published" @selected(old('status', $page->status) === 'published')>Published</option>
         </select>
     </div>
-    <div class="sm:col-span-3">
+    <div class="sm:col-span-2">
         <label for="slug" class="block text-sm font-semibold text-slate-700">URL</label>
         <div class="mt-1 flex rounded-lg shadow-sm">
             <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-slate-200 bg-slate-50 text-slate-500 text-sm font-mono">/pages/</span>
@@ -20,6 +20,15 @@
                 class="flex-1 block w-full px-3.5 py-2 border border-slate-200 rounded-r-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-mono">
         </div>
         <p class="text-xs text-slate-400 mt-1">Lowercase letters, numbers and hyphens. Changing it breaks existing links to the old URL.</p>
+    </div>
+    <div>
+        <label for="layout" class="block text-sm font-semibold text-slate-700">Width</label>
+        <select name="layout" id="layout" class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm text-sm bg-white">
+            @foreach(\App\Models\Page::LAYOUTS as $value => $label)
+                <option value="{{ $value }}" @selected(old('layout', $page->layout ?? 'standard') === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+        <p class="text-xs text-slate-400 mt-1">Full width suits image, video and product sections.</p>
     </div>
 </div>
 

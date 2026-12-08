@@ -115,6 +115,7 @@ class PageController extends Controller
             'slug' => ['nullable', 'string', 'max:100', 'regex:/^' . Page::SLUG_PATTERN . '$/',
                 TenantRule::unique('pages', 'slug')->ignore($page?->id)],
             'status' => 'required|in:' . implode(',', Page::STATUSES),
+            'layout' => 'nullable|in:' . implode(',', array_keys(Page::LAYOUTS)),
             'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string|max:320',
         ], [
@@ -123,6 +124,7 @@ class PageController extends Controller
         ]);
 
         $data['slug'] ??= Page::uniqueSlug($data['title'], $page?->id);
+        $data['layout'] ??= $page?->layout ?? Page::LAYOUT_STANDARD;
 
         return $data;
     }

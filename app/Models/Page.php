@@ -25,11 +25,20 @@ class Page extends Model
     /** Lowercase words joined by single hyphens, e.g. "shipping-policy". */
     public const SLUG_PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*';
 
+    /** Page width on the storefront. */
+    public const LAYOUT_STANDARD = 'standard';
+    public const LAYOUT_FULL = 'full';
+    public const LAYOUTS = [
+        self::LAYOUT_STANDARD => 'Standard (narrow reading column)',
+        self::LAYOUT_FULL => 'Full width (same as the homepage)',
+    ];
+
     protected $fillable = [
         'tenant_id',
         'title',
         'slug',
         'status',
+        'layout',
         'meta_title',
         'meta_description',
         'is_system',
