@@ -74,6 +74,23 @@
                 </p>
             </div>
 
+            <details class="rounded-xl border border-slate-100 bg-slate-50/50 p-4" @if($errors->hasAny(['meta_title', 'meta_description'])) open @endif>
+                <summary class="text-sm font-semibold text-slate-700 cursor-pointer">Search engine listing (SEO)</summary>
+                <div class="mt-4 space-y-4">
+                    <div>
+                        <label for="meta_title" class="block text-xs font-semibold text-slate-600">Category title in search results</label>
+                        <input type="text" name="meta_title" id="meta_title" maxlength="255" value="{{ old('meta_title') }}" placeholder="Defaults to the category name"
+                            class="mt-1 block w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+                    </div>
+                    <div>
+                        <label for="meta_description" class="block text-xs font-semibold text-slate-600">Meta description</label>
+                        <textarea name="meta_description" id="meta_description" rows="2" maxlength="320" placeholder="Defaults to “Shop <category> at <store>.”"
+                            class="mt-1 block w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">{{ old('meta_description') }}</textarea>
+                        <p class="text-xs text-slate-400 mt-1">About 150–160 characters is what search engines usually show.</p>
+                    </div>
+                </div>
+            </details>
+
             <!-- Submit Buttons -->
             <div class="pt-6 border-t border-slate-100 flex items-center justify-end gap-3">
                 <a href="{{ route('client.categories.index') }}" class="px-4 py-2 border border-slate-200 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-50 transition-colors">

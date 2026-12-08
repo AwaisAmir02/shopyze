@@ -4,10 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Shop Online') - {{ app('tenant')->name }}</title>
-    @hasSection('meta_description')
-        <meta name="description" content="@yield('meta_description')">
-    @endif
+@include('storefront.partials.seo-head')
     @stack('head')
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -18,6 +18,8 @@ class Category extends Model
         'parent_id',
         'is_featured_in_nav',
         'nav_badge',
+        'meta_title',
+        'meta_description',
     ];
 
     protected $casts = [

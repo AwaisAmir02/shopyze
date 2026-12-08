@@ -110,6 +110,8 @@ If this returns no rows, nothing to do.
 - [ ] If "Page Expired" still appears: browser DevTools → Network → the failing `POST /admin/login`. Check the request URL scheme (`https`), whether the `shopyze-session` cookie was sent, and the response `Set-Cookie`.
 - [ ] "Forgot your password?" email arrives for the super-admin, a store admin and a customer.
 - [ ] `php artisan schedule:list` shows `subscriptions:expire`.
+- [ ] `https://<a store>/robots.txt` lists `Disallow: /admin` etc. and ends with a `Sitemap:` line, and `https://<a store>/sitemap.xml` is XML. If robots.txt only says `User-agent: * / Disallow:`, the old static `public/robots.txt` is still on the server: delete it. It was removed from the repo, but an upload-based deploy won't remove it, and it shadows every store's own robots.txt.
+- [ ] A store's page source has `<link rel="canonical" href="https://…">` on its custom domain, if it has a verified one, otherwise on its subdomain. All sitemap URLs are on that same host.
 
 ## 7. Activating a store's custom domain (every time one is added)
 
@@ -131,6 +133,8 @@ The app verifies **ownership**. The hosting side is **manual**, because shared h
 1. Add the new one and complete steps 2–6.
 2. Remove the old one on the edit page (custom domains only; the platform subdomain can't be removed).
 3. Remove the old domain from the hosting panel too.
+
+Once a custom domain is verified, it becomes the store's canonical host, used for canonical tags, social sharing tags, sitemap.xml and robots.txt (if the store's plan allows custom domains). The subdomain keeps working, and its pages point search engines at the custom domain. In Google Search Console, add the custom domain and submit `https://<custom domain>/sitemap.xml`.
 
 ## Known limitations (not production features yet)
 

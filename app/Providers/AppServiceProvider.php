@@ -24,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Resolved once per request (Octane-safe), shared by every storefront view.
         $this->app->scoped(\App\Services\Storefront\NavigationMenu::class);
+
+        // Per-request <head> SEO data, filled by storefront controllers.
+        $this->app->scoped(\App\Services\Storefront\Seo::class);
     }
 
     /**

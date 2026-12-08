@@ -1,14 +1,6 @@
 @extends('layouts.storefront')
 
-@section('title', $page->seoTitle())
-@if($description = $page->seoDescription())
-    @section('meta_description', $description)
-@endif
-@if($isPreview)
-    @push('head')
-        <meta name="robots" content="noindex">
-    @endpush
-@endif
+{{-- Title, description, canonical and noindex for previews: Storefront\PageController via App\Services\Storefront\Seo. --}}
 
 @php
     $heroSection = collect($resolvedSections)->firstWhere('type', 'hero_slider');

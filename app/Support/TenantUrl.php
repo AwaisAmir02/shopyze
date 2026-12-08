@@ -94,6 +94,39 @@ final class TenantUrl
     }
 
     /**
+     * The one hostname search engines should index a store under, whatever
+     * host the current request came in on: a verified custom domain when the
+     * store's plan allows custom domains (an is_primary one first, else the
+     * earliest verified), otherwise the primary subdomain. Custom domains
+     * that are pending, or blocked by the plan, never become canonical: they
+     * don't serve the store.
+     */
+    public static function canonicalHost(Tenant $tenant): string
+    {
+        if ($tenant->plan?->custom_domain_allowed) {
+            $custom = $tenant->domains()
+                ->where('type', \App\Models\Domain::TYPE_CUSTOM)
+                ->whereNotNull('verified_at')
+                ->orderByDesc('is_primary')
+                ->orderBy('verified_at')
+                ->orderBy('id')
+                ->first();
+
+            if ($custom) {
+                return $custom->domain;
+            }
+        }
+
+        return self::primaryHost($tenant);
+    }
+
+    /** Absolute URL on the store's canonical host (see canonicalHost()). */
+    public static function canonical(Tenant $tenant, string $path = '/'): string
+    {
+        return self::toHost(self::canonicalHost($tenant), $path);
+    }
+
+    /**
      * Absolute URL on an arbitrary host, using the current scheme and port.
      */
     public static function toHost(string $host, string $path = '/'): string

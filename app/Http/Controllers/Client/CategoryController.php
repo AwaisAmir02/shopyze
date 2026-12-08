@@ -42,6 +42,8 @@ class CategoryController extends Controller
             'parent_id' => ['nullable', TenantRule::exists('categories')],
             'nav_badge' => 'nullable|string|max:20',
             'image_path' => MediaLibrary::urlRules(),
+            'meta_title' => 'nullable|string|max:255',
+            'meta_description' => 'nullable|string|max:320',
         ]);
 
         Category::create([
@@ -49,6 +51,8 @@ class CategoryController extends Controller
             'parent_id' => $request->parent_id,
             'nav_badge' => $request->nav_badge,
             'image_path' => trim((string) $request->image_path) ?: null,
+            'meta_title' => trim((string) $request->meta_title) ?: null,
+            'meta_description' => trim((string) $request->meta_description) ?: null,
         ]);
 
         return redirect()->route('client.categories.index')->with('success', 'Category created successfully.');
@@ -77,6 +81,8 @@ class CategoryController extends Controller
             'parent_id' => ['nullable', TenantRule::exists('categories'), Rule::notIn([$category->id])],
             'nav_badge' => 'nullable|string|max:20',
             'image_path' => MediaLibrary::urlRules(),
+            'meta_title' => 'nullable|string|max:255',
+            'meta_description' => 'nullable|string|max:320',
         ]);
 
         $category->update([
@@ -84,6 +90,8 @@ class CategoryController extends Controller
             'parent_id' => $request->parent_id,
             'nav_badge' => $request->nav_badge,
             'image_path' => trim((string) $request->image_path) ?: null,
+            'meta_title' => trim((string) $request->meta_title) ?: null,
+            'meta_description' => trim((string) $request->meta_description) ?: null,
         ]);
 
         return redirect()->route('client.categories.index')->with('success', 'Category updated successfully.');

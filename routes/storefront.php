@@ -9,6 +9,7 @@ use App\Http\Controllers\Storefront\CustomerController;
 use App\Http\Controllers\Storefront\PasswordResetController;
 use App\Http\Controllers\Storefront\NewsletterController;
 use App\Http\Controllers\Storefront\PageController;
+use App\Http\Controllers\Storefront\SeoController;
 use App\Http\Controllers\Storefront\WishlistController;
 
 // Catalog Routes
@@ -32,6 +33,10 @@ Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, '
 Route::get('/pages/{page}', [PageController::class, 'show'])
     ->where('page', \App\Models\Page::SLUG_PATTERN)
     ->name('page');
+
+// Search engines: per-store sitemap and robots rules on the store's own host
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 
 // Newsletter Signup
 Route::post('/newsletter/subscribe', [NewsletterController::class, 'subscribe'])->name('newsletter.subscribe');

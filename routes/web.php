@@ -11,3 +11,9 @@ Route::get('/privacy', [MarketingController::class, 'privacy'])->name('marketing
 Route::get('/terms', [MarketingController::class, 'terms'])->name('marketing.terms');
 Route::get('/signup/{plan}', [MarketingController::class, 'signup'])->name('signup');
 Route::post('/signup/{plan}', [MarketingController::class, 'register'])->name('signup.submit');
+
+// The central site's robots.txt. It used to be a static public/robots.txt,
+// which the web server would also have served on every store's host and
+// shadowed each store's own robots.txt (Storefront\SeoController).
+Route::get('/robots.txt', fn () => response("User-agent: *\nDisallow:\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']))
+    ->name('marketing.robots');

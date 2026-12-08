@@ -83,6 +83,18 @@ class RichText
         return preg_replace('#<figure>\s*</figure>#', '', $html);
     }
 
+    /**
+     * Visible text of rich-text HTML on one line, for meta descriptions and
+     * excerpts. Block ends become spaces so words don't run together.
+     */
+    public static function plainText(?string $html, ?int $limit = null): string
+    {
+        $text = str_replace(['<br>', '<br />', '</div>', '</p>', '</li>', '</h1>', '</h2>', '</h3>', '</h4>', '</blockquote>', '</figcaption>'], ' ', (string) $html);
+        $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+
+        return $limit ? \Illuminate\Support\Str::limit($text, $limit) : $text;
+    }
+
     /** True when the HTML has no visible text (e.g. Trix's empty "<div><br></div>"). */
     public static function isBlank(?string $html): bool
     {

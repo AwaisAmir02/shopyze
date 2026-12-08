@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Services\Storefront;
+
+use App\Models\Tenant;
+use App\Support\TenantUrl;
+use Illuminate\Support\Str;
+
+/**
+ * Per-request SEO data for the storefront <head>: title, description,
+ * canonical URL, Open Graph / Twitter Card tags and JSON-LD. Controllers set
+ * what they know; storefront/partials/seo-head.blade.php renders it, filling
+ * gaps with defaults (the view's @section('title'), the store logo, the
+ * current path). Bound per request (app->scoped) in AppServiceProvider.
+ *
+ * Every URL emitted here is absolute on the store's canonical host
+ * (TenantUrl::canonicalHost), never on whichever host served the request.
+ */
+class Seo
+{
+    /** Prices on the storefront are shown in dollars ("$"); schema.org must match. */
+    public const CURRENCY = 'USD';
+
+    /** Storefront routes that are private to a shopper or transactional: noindex. */
+    public const NOINDEX_ROUTES = [
+        'storefront.cart.*', 'storefront.checkout.*', 'storefront.account.*', 'storefront.wishlist.*',
+        'storefront.login', 'storefront.register', 'storefront.password.*',
+    ];
+
+    private ?string $title = null;
+    private bool $titleIsFull = false;
+    private ?string $description = null;
+    private ?string $image = null;
+    private string $type = 'website';
+    private ?string $canonicalPath = null;
+    private bool $noindex = false;
+    private array $schemas = [];
+    private ?string $canonicalHost = null;
+
+    public function title(?string $title, bool $isFull = false): static
+    {
+        $this->title = $title !== null && trim($title) !== '' ? trim($title) : null;
+        $this->titleIsFull = $isFull;
+
+        return $this;
+    }
+
+    public function description(?string $description): static
+    {
+        // Plain text in, escaped on output: callers strip HTML from rich
+        // fields themselves, so text a merchant typed is kept as written.
+        $text = trim(preg_replace('/\s+/u', ' ', (string) $description));
+        $this->description = $text !== '' ? Str::limit($text, 300) : null;
+
+        return $this;
+    }
+
+    /** A /storage/... path or an http(s) URL; anything else is ignored. */
+    public function image(?string $pathOrUrl): static
+    {
+        $this->image = $this->absolute($pathOrUrl);
+
+        return $this;
+    }
+
+    public function type(string $type): static
+    {
+        $this->type = $type;
+
+        return $this;
+    }
+
+    /** Path (and query) of this page's canonical URL, e.g. "/?category=3". */
+    public function canonical(string $path): static
+    {
+        $this->canonicalPath = '/' . ltrim($path, '/');
+
+        return $this;
+    }
+
+    public function noindex(bool $noindex = true): static
+    {
+        $this->noindex = $noindex;
+
+        return $this;
+    }
+
+    /** Add one JSON-LD object (its "@context" is added for you). */
+    public function schema(array $schema): static
+    {
+        $this->schemas[] = ['@context' => 'https://schema.org'] + $schema;
+
+        return $this;
+    }
+
+    /** BreadcrumbList from [name, path] pairs, outermost first. */
+    public function breadcrumbs(array $trail): static
+    {
+        $items = [];
+        foreach (array_values($trail) as $i => [$name, $path]) {
+            $items[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $name, 'item' => $this->url($path)];
+        }
+
+        return $this->schema(['@type' => 'BreadcrumbList', 'itemListElement' => $items]);
+    }
+
+    /** Absolute URL on the canonical host for a site path. */
+    public function url(string $path = '/'): string
+    {
+        return TenantUrl::toHost($this->canonicalHost(), $path);
+    }
+
+    /** Absolute URL for an image: own /storage paths go on the canonical host; http(s) URLs pass through. */
+    public function absolute(?string $pathOrUrl): ?string
+    {
+        $value = trim((string) $pathOrUrl);
+
+        if ($value === '') {
+            return null;
+        }
+        if (preg_match('#^https?://[^\s"\'<>]+$#i', $value)) {
+            return $value;
+        }
+        if (str_starts_with($value, '/') && ! str_starts_with($value, '//') && ! preg_match('/[\s"\'<>]/', $value)) {
+            return $this->url($value);
+        }
+
+        return null;
+    }
+
+    /**
+     * Everything the <head> needs. $fallbackTitle / $fallbackDescription come
+     * from the view's @section('title') / @section('meta_description').
+     */
+    public function resolve(string $fallbackTitle = '', string $fallbackDescription = ''): array
+    {
+        $tenant = $this->tenant();
+        $storeName = $tenant->name;
+
+        $title = $this->title ?? (trim($fallbackTitle) !== '' ? trim($fallbackTitle) : 'Shop Online');
+        $fullTitle = $this->titleIsFull || $title === $storeName ? $title : "{$title} - {$storeName}";
+
+        $description = $this->description;
+        if ($description === null && trim($fallbackDescription) !== '') {
+            $description = $this->description($fallbackDescription)->description;
+        }
+
+        $request = request();
+        $canonical = $this->url($this->canonicalPath ?? '/' . ltrim($request->path(), '/'));
+
+        $noindex = $this->noindex || $request->routeIs(...self::NOINDEX_ROUTES);
+        $image = $this->image ?? $this->absolute($tenant->logo_path);
+
+        return [
+            'title' => $title,
+            'full_title' => $fullTitle,
+            'description' => $description,
+            'canonical' => $canonical,
+            'noindex' => $noindex,
+            'site_name' => $storeName,
+            'type' => $this->type,
+            'image' => $image,
+            'schemas' => $this->schemas,
+        ];
+    }
+
+    /** JSON for a <script type="application/ld+json">: "<", ">" and "&" are escaped, so it can't close the tag. */
+    public static function json(array $schema): string
+    {
+        return json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_PRETTY_PRINT);
+    }
+
+    private function canonicalHost(): string
+    {
+        return $this->canonicalHost ??= TenantUrl::canonicalHost($this->tenant());
+    }
+
+    private function tenant(): Tenant
+    {
+        return app('tenant');
+    }
+}

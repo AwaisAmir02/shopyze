@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Category;
+use App\Services\Storefront\Seo;
 use App\Services\Storefront\SectionRenderer;
 use App\Models\Wishlist;
 use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
-    public function __construct(private SectionRenderer $sections)
+    public function __construct(private SectionRenderer $sections, private Seo $seo)
     {
     }
 
@@ -54,6 +55,8 @@ class CatalogController extends Controller
         $categories = Category::all();
         $wishlistProductIds = $this->wishlistProductIds();
 
+        $this->listingSeo($request, $products->currentPage());
+
         return view('storefront.catalog.index', compact('products', 'categories', 'wishlistProductIds'));
     }
 
@@ -74,6 +77,8 @@ class CatalogController extends Controller
 
         $wishlistProductIds = $this->wishlistProductIds();
 
+        $this->homeSeo($tenant);
+
         return view('storefront.home', compact('tenant', 'resolvedSections', 'wishlistProductIds'));
     }
 
@@ -89,6 +94,106 @@ class CatalogController extends Controller
 
         $inWishlist = in_array($product->id, $this->wishlistProductIds(), true);
 
+        $this->productSeo($product);
+
         return view('storefront.catalog.show', compact('product', 'inWishlist'));
+    }
+
+    /** Homepage: the store's name and tagline, Organization + WebSite structured data. */
+    private function homeSeo($tenant): void
+    {
+        $this->seo
+            ->title($tenant->name . ($tenant->tagline ? ' - ' . $tenant->tagline : ''), isFull: true)
+            ->description($tenant->tagline ?: ($tenant->about_text ?: $tenant->seo_body))
+            ->canonical('/');
+
+        $logo = $this->seo->absolute($tenant->logo_path);
+        $this->seo->schema(array_filter([
+            '@type' => 'Organization',
+            'name' => $tenant->name,
+            'url' => $this->seo->url('/'),
+            'logo' => $logo,
+            'email' => $tenant->contact_email ?: null,
+            'telephone' => $tenant->contact_phone ?: null,
+        ]));
+        $this->seo->schema([
+            '@type' => 'WebSite',
+            'name' => $tenant->name,
+            'url' => $this->seo->url('/'),
+        ]);
+    }
+
+    /**
+     * Product listings. A category listing (only ?category, optionally ?page)
+     * is a real landing page: its own title/description/image, canonical URL
+     * and breadcrumb trail. Search, price and sort variations are noindex.
+     */
+    private function listingSeo(Request $request, int $page): void
+    {
+        $category = $request->filled('category') ? Category::with('parent')->find($request->input('category')) : null;
+        $otherFilters = collect(['search', 'price_min', 'price_max', 'sort'])->contains(fn ($k) => $request->filled($k));
+
+        if ($category && ! $otherFilters) {
+            $this->seo
+                ->title($category->meta_title ?: $category->name)
+                ->description($category->meta_description ?: "Shop {$category->name} at " . app('tenant')->name . '.')
+                ->image($category->image_path)
+                ->canonical('/?' . http_build_query(array_filter(['category' => $category->id, 'page' => $page > 1 ? $page : null])));
+
+            $trail = [['Home', '/']];
+            if ($category->parent) {
+                $trail[] = [$category->parent->name, '/?category=' . $category->parent->id];
+            }
+            $trail[] = [$category->name, '/?category=' . $category->id];
+            $this->seo->breadcrumbs($trail);
+
+            return;
+        }
+
+        $this->seo
+            ->title($request->filled('search') ? 'Search results for "' . $request->input('search') . '"' : ($category ? $category->name : 'All Products'))
+            ->noindex()
+            ->canonical('/' . (($q = http_build_query($request->query())) !== '' ? '?' . $q : ''));
+    }
+
+    /** Product page: Product + BreadcrumbList structured data from what the page shows. */
+    private function productSeo(Product $product): void
+    {
+        $description = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $product->description)));
+        $images = $product->images->map(fn ($img) => $this->seo->absolute($img->path))->filter()->values()->all();
+
+        $this->seo
+            ->title($product->name)
+            ->description($description !== '' ? $description : "Buy {$product->name} at " . app('tenant')->name . '.')
+            ->image($product->images->first()?->path ?? $product->category?->image_path)
+            ->type('product')
+            ->canonical('/product/' . $product->slug);
+
+        $this->seo->schema(array_filter([
+            '@type' => 'Product',
+            'name' => $product->name,
+            'image' => $images ?: null,
+            'description' => $description !== '' ? $description : null,
+            'sku' => $product->sku ?: null,
+            'category' => $product->category?->name,
+            'offers' => [
+                '@type' => 'Offer',
+                'url' => $this->seo->url('/product/' . $product->slug),
+                'price' => number_format((float) $product->price, 2, '.', ''),
+                'priceCurrency' => Seo::CURRENCY,
+                'availability' => $product->stock_qty > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+                'itemCondition' => 'https://schema.org/NewCondition',
+            ],
+        ], fn ($v) => $v !== null));
+
+        $trail = [['Home', '/']];
+        if ($product->category) {
+            if ($product->category->parent) {
+                $trail[] = [$product->category->parent->name, '/?category=' . $product->category->parent->id];
+            }
+            $trail[] = [$product->category->name, '/?category=' . $product->category->id];
+        }
+        $trail[] = [$product->name, '/product/' . $product->slug];
+        $this->seo->breadcrumbs($trail);
     }
 }

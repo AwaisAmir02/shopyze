@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\RichText;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasUniqueSlug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,6 +18,7 @@ use Illuminate\Support\Str;
 class Page extends Model
 {
     use BelongsToTenant;
+    use HasUniqueSlug;
 
     public const STATUS_DRAFT = 'draft';
     public const STATUS_PUBLISHED = 'published';
@@ -81,31 +83,10 @@ class Page extends Model
 
         foreach ($this->sections as $section) {
             if ($section->is_enabled && $section->section_type === 'text_block' && ! RichText::isBlank($section->config['html'] ?? '')) {
-                $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(
-                    str_replace(['<br>', '<br />', '</div>', '</p>', '</li>', '</h2>'], ' ', $section->config['html'])
-                ))));
-
-                return Str::limit($text, 155);
+                return RichText::plainText($section->config['html'], 155);
             }
         }
 
         return null;
-    }
-
-    /**
-     * A slug derived from $title that no other page of the current store
-     * uses (pages are tenant-scoped), e.g. "about-us", "about-us-2".
-     */
-    public static function uniqueSlug(string $title, ?int $ignoreId = null): string
-    {
-        $base = Str::limit(Str::slug($title), 90, '') ?: 'page';
-        $slug = $base;
-        $n = 2;
-
-        while (static::where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
-            $slug = $base . '-' . $n++;
-        }
-
-        return $slug;
     }
 }
