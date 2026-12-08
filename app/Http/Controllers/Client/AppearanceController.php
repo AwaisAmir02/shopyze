@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\StorefrontSection;
 use App\Models\Testimonial;
+use App\Support\TenantUploads;
 use Illuminate\Http\Request;
 
 class AppearanceController extends Controller
@@ -79,14 +80,14 @@ class AppearanceController extends Controller
         ]);
 
         // File uploads override the corresponding *_path field, if provided.
-        if ($request->hasFile('logo_file')) {
-            $validated['logo_path'] = '/storage/' . $request->file('logo_file')->store('uploads', 'public');
-        }
-        if ($request->hasFile('banner_file')) {
-            $validated['banner_path'] = '/storage/' . $request->file('banner_file')->store('uploads', 'public');
-        }
-        if ($request->hasFile('favicon_file')) {
-            $validated['favicon_path'] = '/storage/' . $request->file('favicon_file')->store('uploads', 'public');
+        // Each lands in this store's own uploads folder; the file it
+        // replaces is deleted (after saving) when it was one of this store's uploads.
+        $replaced = [];
+        foreach (['logo' => 'logo_path', 'banner' => 'banner_path', 'favicon' => 'favicon_path'] as $input => $column) {
+            if ($request->hasFile($input . '_file')) {
+                $replaced[] = $tenant->{$column};
+                $validated[$column] = TenantUploads::store($request->file($input . '_file'), 'branding');
+            }
         }
         unset($validated['logo_file'], $validated['banner_file'], $validated['favicon_file']);
 
@@ -101,6 +102,10 @@ class AppearanceController extends Controller
         }
 
         $tenant->update($validated);
+
+        foreach ($replaced as $oldFile) {
+            TenantUploads::delete($oldFile);
+        }
 
         ActivityLog::log('appearance.updated', 'Updated store branding/appearance settings', $tenant);
 

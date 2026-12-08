@@ -34,8 +34,17 @@ composer install --no-dev --optimize-autoloader
 npm ci && npm run build        # public/build is gitignored: build here, or build locally and upload public/build/
 php artisan migrate --force    # adds password-reset token tables, remember_token columns, custom-domain
                                # verification columns (run the custom-domain check in section 5 FIRST)
+php artisan storage:link       # once per server: public/storage -> storage/app/public (see below)
 php artisan optimize           # config/route/view cache — safe now that routing is host-independent
 ```
+
+**`storage:link` is required.** Uploaded logos, banners and favicons are saved under `storage/app/public/uploads/<store id>/` and served from `/storage/...`. That URL only works through the `public/storage` link. The link is gitignored, so it is never part of a deploy and must be created on the server once:
+
+- Check: `ls -la public/storage` should show `storage -> .../storage/app/public`.
+- If `storage:link` fails because `symlink()` is disabled, create the link over SSH instead: `cd public && ln -s ../storage/app/public storage`.
+- If the hosting document root is a separate `public_html/` folder rather than the app's `public/`, the link must be at `public_html/storage`.
+
+Without the link, every uploaded image returns 404, while images given as URLs keep working.
 
 ## 4. Cron (hPanel / StackCP → Cron Jobs)
 
