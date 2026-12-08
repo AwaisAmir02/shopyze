@@ -32,7 +32,8 @@ After **any** `.env` change: `php artisan optimize:clear && php artisan optimize
 ```bash
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build        # public/build is gitignored: build here, or build locally and upload public/build/
-php artisan migrate --force    # adds password-reset token tables + remember_token columns
+php artisan migrate --force    # adds password-reset token tables, remember_token columns, custom-domain
+                               # verification columns (run the custom-domain check in section 5 FIRST)
 php artisan optimize           # config/route/view cache — safe now that routing is host-independent
 ```
 
@@ -55,6 +56,19 @@ SELECT id, tenant_id, domain FROM domains WHERE domain LIKE '%.localhost';
 
 Such stores still resolve via the `<slug>.<CENTRAL_DOMAIN>` fallback. Update the rows to `<slug>.ecommerce.aeworkspvtltd.com` so links and the admin lists are correct.
 
+**Before running the migrations**, list existing custom domains:
+
+```sql
+SELECT d.id, d.domain, t.slug FROM domains d JOIN tenants t ON t.id = d.tenant_id WHERE d.type = 'custom';
+```
+
+They were auto-verified with no ownership proof. The migration resets every one of them to **Pending verification** with a new token, so **they stop loading the store until verified** (the store's subdomain keeps working). For each row:
+
+- tell the store owner, who will find the TXT record on their Store Settings page;
+- then follow section 7.
+
+If this returns no rows, nothing to do.
+
 ## 6. Verify after deploy
 
 - [ ] `https://ecommerce.aeworkspvtltd.com/does-not-exist` shows a plain 404 page, **no stack trace** (`APP_DEBUG=false`).
@@ -64,9 +78,31 @@ Such stores still resolve via the `<slug>.<CENTRAL_DOMAIN>` fallback. Update the
 - [ ] "Forgot your password?" email arrives for the super-admin, a store admin and a customer.
 - [ ] `php artisan schedule:list` shows `subscriptions:expire`.
 
+## 7. Activating a store's custom domain (every time one is added)
+
+The app verifies **ownership**. The hosting side is **manual**, because shared hosting (Hostinger / StackCP) has no API the app can call to add domains or issue certificates.
+
+1. [ ] **Add the domain.** Super-admin → Tenants → Edit store → **Domains** → *Add a custom domain*. Alternatively, enter it on *Provision Tenant Store*. It is created as **Pending verification**; a pending domain returns 404 and never routes to the store.
+2. [ ] **Owner creates two DNS records** at their DNS provider. The edit page and the owner's Store Settings page both show the exact values.
+   - **TXT** `_shopyze-verify.<domain>` = the token shown, which proves ownership.
+   - **Routing**: point the domain at this server, either a `CNAME` to `ecommerce.aeworkspvtltd.com` (subdomains like `shop.example.com`) or an `A` record to the server's IP (root domains like `example.com`).
+3. [ ] **Verify in the app.** Click **Verify Domain**; use **Re-check verification** if DNS hasn't propagated yet. The owner can also click it on their settings page. The badge turns **Verified** only when the TXT value matches exactly.
+4. [ ] **Add the domain in the hosting control panel.** This is the manual step. Add it as a **Parked / Alias domain** (or an Addon domain) whose document root is the **same `public/` directory** as the main app, not a new empty folder. Without this, the web server never passes the request to the app, so the domain shows a hosting placeholder or error even though it is verified in the app.
+5. [ ] **SSL.** Make sure a certificate is issued for the domain in the panel (SSL / Let's Encrypt). With a root domain, also cover `www.` if the owner uses it. Issuance usually needs step 2's routing record to be live first. Without a valid certificate, `https://<domain>` shows a browser warning and logins fail.
+6. [ ] **Check.** `https://<domain>/` shows the storefront and `https://<domain>/admin/login` shows the store login with a valid padlock. Sign in once to confirm there is no "Page Expired".
+
+`SESSION_DOMAIN` must stay empty/`null` (host-only cookies). A value like `.ecommerce.aeworkspvtltd.com` would break logins on every custom domain.
+
+**Replacing a domain:**
+
+1. Add the new one and complete steps 2–6.
+2. Remove the old one on the edit page (custom domains only; the platform subdomain can't be removed).
+3. Remove the old domain from the hosting panel too.
+
 ## Known limitations (not production features yet)
 
 - **Payments are simulated** (signup, subscription renewal, storefront checkout marks orders paid). Needs a real gateway integration.
-- **Custom domains are auto-verified** with no DNS ownership check.
+- **Custom-domain hosting setup is manual** (section 7): the app verifies DNS ownership, but adding the domain to the hosting panel and getting SSL issued can't be automated on shared hosting.
+- Custom-domain ownership is checked **once**. Deleting the TXT record later does not deactivate a verified domain: remove the domain in the app instead.
 - Storefront About/FAQ/Returns/Privacy/Terms pages and the platform Privacy/Terms pages are sensible **default text**: have them reviewed, and merchant-editable page content is a future feature.
 - The empty legacy `carts` / `cart_items` tables remain (their models were removed); drop them in a migration when convenient.
