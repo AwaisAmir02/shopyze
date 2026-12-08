@@ -10,35 +10,54 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
-            $host = request()->getHost();
-            $centralDomains = ['localhost', '127.0.0.1', config('app.central_domain', 'localhost')];
-            $isCentral = in_array($host, $centralDomains);
+            // Route registration must NOT depend on the current request's host:
+            // `php artisan route:cache` runs in the CLI (host = APP_URL), so any
+            // host-based if/else here bakes only one side into the cache and
+            // breaks the other (tenant hosts served the super-admin login, /admin
+            // 500'd with "Route [client.login] not defined").
+            //
+            // Instead, both sides are always registered. Central routes are bound
+            // to the central domain and registered FIRST, so they win on that host;
+            // tenant routes have no domain constraint and serve every other host.
+            // IdentifyTenantMiddleware 404s tenant routes hit on the central host.
+            $centralDomain = \App\Support\TenantUrl::centralDomain();
 
-            if ($isCentral) {
-                // Central Admin routes
-                Route::middleware(['web'])
-                    ->prefix('admin')
+            Route::domain($centralDomain)->middleware(['web'])->group(function () {
+                // Central super-admin panel
+                Route::prefix('admin')
                     ->name('admin.')
                     ->group(base_path('routes/admin.php'));
 
-                // Central Marketing routes
-                Route::middleware(['web'])
-                    ->group(base_path('routes/web.php'));
-            } else {
-                // Tenant Client Dashboard routes (now prefixed with admin)
-                Route::middleware(['web', 'identify.tenant', 'check.subscription'])
-                    ->prefix('admin')
-                    ->name('client.')
-                    ->group(base_path('routes/client.php'));
+                // Central marketing site + self-signup
+                Route::group([], base_path('routes/web.php'));
+            });
 
-                // Tenant Storefront routes
-                Route::middleware(['web', 'identify.tenant', 'check.subscription'])
-                    ->name('storefront.')
-                    ->group(base_path('routes/storefront.php'));
-            }
+            // Tenant store-admin portal (owner/staff)
+            Route::middleware(['web', 'identify.tenant', 'check.subscription'])
+                ->prefix('admin')
+                ->name('client.')
+                ->group(base_path('routes/client.php'));
+
+            // Tenant storefront + end-customer portal
+            Route::middleware(['web', 'identify.tenant', 'check.subscription'])
+                ->name('storefront.')
+                ->group(base_path('routes/storefront.php'));
         }
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Hostinger/StackCP, Cloudflare and load balancers terminate TLS and
+        // forward plain http. Trust the proxy's X-Forwarded-For/Proto/Port so
+        // Laravel knows the original request was https. X-Forwarded-Host is
+        // deliberately NOT trusted: the Host header drives tenant resolution
+        // and password-reset links, so it must not be spoofable.
+        $middleware->trustProxies(
+            at: '*',
+            headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR
+                | \Illuminate\Http\Request::HEADER_X_FORWARDED_PORT
+                | \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO
+                | \Illuminate\Http\Request::HEADER_X_FORWARDED_AWS_ELB,
+        );
+
         $middleware->alias([
             'identify.tenant' => \App\Http\Middleware\IdentifyTenantMiddleware::class,
             'check.subscription' => \App\Http\Middleware\CheckSubscriptionStatus::class,
@@ -58,9 +77,7 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request) {
-            $host = $request->getHost();
-            $centralDomains = ['localhost', '127.0.0.1', config('app.central_domain', 'shopyze.test')];
-            $isCentral = in_array($host, $centralDomains);
+            $isCentral = \App\Support\TenantUrl::isCentralHost($request->getHost());
 
             if ($request->is('admin') || $request->is('admin/*')) {
                 return $isCentral ? route('admin.login') : route('client.login');

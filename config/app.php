@@ -15,7 +15,20 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
-    'central_domain' => env('CENTRAL_DOMAIN', 'localhost'),
+    /*
+    | Bare hostname of the platform (marketing site + super-admin), e.g.
+    | "shop.example.com". Tenants get "<slug>.<central_domain>". REQUIRED:
+    | there is deliberately no default - tenant provisioning refuses to run
+    | without it (see App\Support\TenantUrl::requireCentralDomain()).
+    */
+    'central_domain' => env('CENTRAL_DOMAIN'),
+
+    /*
+    | Generate every URL (route(), form actions, tenant links) with https.
+    | Defaults to on whenever APP_URL is https, so a TLS-terminating proxy
+    | that does not forward X-Forwarded-Proto can't cause http:// form posts.
+    */
+    'force_https' => (bool) env('FORCE_HTTPS', str_starts_with((string) env('APP_URL', ''), 'https://')),
 
     /*
     |--------------------------------------------------------------------------

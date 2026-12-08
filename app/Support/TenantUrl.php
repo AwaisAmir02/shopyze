@@ -42,6 +42,37 @@ final class TenantUrl
     }
 
     /**
+     * The configured CENTRAL_DOMAIN, failing loudly when it is missing. Use
+     * this anywhere a tenant domain is written to the database, so a
+     * misconfigured server can never silently provision "slug.localhost"
+     * domains that do not resolve in production.
+     *
+     * @throws \RuntimeException
+     */
+    public static function requireCentralDomain(): string
+    {
+        $domain = self::configuredCentralDomain();
+
+        if ($domain === null) {
+            throw new \RuntimeException(
+                'CENTRAL_DOMAIN is not configured. Set CENTRAL_DOMAIN in .env to the bare platform '
+                . 'hostname (e.g. CENTRAL_DOMAIN=shop.example.com) and run `php artisan config:cache` '
+                . 'before creating tenants.'
+            );
+        }
+
+        return $domain;
+    }
+
+    /**
+     * Whether a hostname is the platform's central (marketing/super-admin) host.
+     */
+    public static function isCentralHost(string $host): bool
+    {
+        return strtolower($host) === self::centralDomain();
+    }
+
+    /**
      * Default subdomain hostname for a tenant slug, e.g. "acme.shop.example.com".
      */
     public static function subdomainFor(string $slug): string
@@ -87,13 +118,14 @@ final class TenantUrl
     }
 
     /**
-     * Scheme of the current request (correct behind a proxy once TrustProxies
-     * is configured). In console/queue contexts Laravel builds the request from
-     * APP_URL, so this follows APP_URL's scheme there.
+     * "https" whenever the app is configured to force HTTPS (the default when
+     * APP_URL is https), otherwise the scheme of the current request (correct
+     * behind a proxy thanks to TrustProxies). In console/queue contexts Laravel
+     * builds the request from APP_URL, so this follows APP_URL there.
      */
     public static function scheme(): string
     {
-        return request()->getScheme();
+        return config('app.force_https') ? 'https' : request()->getScheme();
     }
 
     /**

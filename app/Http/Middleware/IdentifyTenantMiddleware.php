@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use App\Models\Domain;
 use App\Models\Tenant;
+use App\Support\TenantUrl;
 use Symfony\Component\HttpFoundation\Response;
 
 class IdentifyTenantMiddleware
@@ -15,15 +16,14 @@ class IdentifyTenantMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $host = $request->getHost();
-        $centralDomains = ['localhost', '127.0.0.1', config('app.central_domain', 'shopyze.test')];
+        $host = strtolower($request->getHost());
 
-        // If the host matches a central domain, we shouldn't attempt tenant resolution
-        // unless it's a subdomain on localhost (e.g. store.localhost).
-        if (in_array($host, $centralDomains)) {
-            // Check if this is a route that requires tenant resolution.
-            // If the route name is central, let it pass.
-            return $next($request);
+        // Tenant routes are registered for every host (see bootstrap/app.php), so
+        // a tenant-only path requested on the central host lands here. Never run
+        // a tenant controller without a tenant bound - TenantScope would be off
+        // and queries would span every store.
+        if (TenantUrl::isCentralHost($host)) {
+            abort(404);
         }
 
         // Resolve domain from the domains table
@@ -44,12 +44,15 @@ class IdentifyTenantMiddleware
                 }
             }
         } else {
-            // Developer helper: fallback subdomain lookup on .localhost
-            // If request is store.localhost, and 'store.localhost' is not in domains table,
-            // try to resolve by tenant slug 'store'.
-            if (str_ends_with($host, '.localhost')) {
-                $slug = explode('.', $host)[0];
-                $tenant = Tenant::with('plan')->where('slug', $slug)->first();
+            // Fallback: "<slug>.<central domain>" resolves by tenant slug even when
+            // its domain row is missing/stale (e.g. provisioned before
+            // CENTRAL_DOMAIN was set correctly).
+            $suffix = '.' . TenantUrl::centralDomain();
+            if (str_ends_with($host, $suffix)) {
+                $slug = substr($host, 0, -strlen($suffix));
+                if ($slug !== '' && ! str_contains($slug, '.')) {
+                    $tenant = Tenant::with('plan')->where('slug', $slug)->first();
+                }
             }
 
             if (!$tenant) {

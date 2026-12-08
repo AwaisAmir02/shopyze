@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use App\Support\TenantUrl;
 use Spatie\Permission\Models\Role;
 
 class TenantController extends Controller
@@ -66,11 +67,18 @@ class TenantController extends Controller
             'owner_password' => 'required|string|min:8|max:255',
         ]);
 
+        try {
+            $centralDomain = TenantUrl::requireCentralDomain();
+        } catch (\RuntimeException $e) {
+            report($e);
+            return back()->withInput($request->except('owner_password'))
+                ->withErrors(['slug' => $e->getMessage()]);
+        }
+
         $tenant = null;
         $owner = null;
-        $centralDomain = config('app.central_domain', 'shopyze.test');
 
-        DB::transaction(function() use ($request, &$tenant, &$owner) {
+        DB::transaction(function() use ($request, $centralDomain, &$tenant, &$owner) {
             $plan = Plan::findOrFail($request->plan_id);
 
             // 1. Create Tenant
@@ -83,10 +91,8 @@ class TenantController extends Controller
                 'owner_email' => $request->owner_email,
             ]);
 
-            // 2. Create default Subdomain
-            $centralDomain = config('app.central_domain', 'shopyze.test');
-            // If central domain is localhost, subdomain is slug.localhost
-            $subdomainName = $request->slug . '.' . ($centralDomain === 'localhost' ? 'localhost' : $centralDomain);
+            // 2. Create default Subdomain: <slug>.<CENTRAL_DOMAIN>
+            $subdomainName = strtolower($request->slug) . '.' . $centralDomain;
 
             Domain::create([
                 'tenant_id' => $tenant->id,
@@ -124,8 +130,8 @@ class TenantController extends Controller
             \App\Models\StorefrontSection::seedDefaultsForCurrentTenant();
         });
 
-        $subdomainHost = $tenant->slug . '.' . ($centralDomain === 'localhost' ? 'localhost' : $centralDomain);
-        $dashboardUrl = 'http://' . $subdomainHost . '/admin';
+        // Scheme/port follow the live request (https in production), never a literal http://
+        $dashboardUrl = TenantUrl::adminLogin($tenant);
 
         Mail::to($owner->email)->send(new StoreProvisioned($tenant, $owner, $dashboardUrl));
 

@@ -14,6 +14,7 @@ use App\Models\ProductImage;
 use App\Models\ShippingMethod;
 use App\Models\TaxSetting;
 use App\Mail\Tenants\StoreProvisioned;
+use App\Support\TenantUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
@@ -72,9 +73,17 @@ class MarketingController extends Controller
             'card_number' => 'required|string|min:16|max:19',
         ]);
 
+        try {
+            $centralDomain = TenantUrl::requireCentralDomain();
+        } catch (\RuntimeException $e) {
+            report($e);
+            return back()->withInput($request->except(['owner_password', 'card_number']))
+                ->withErrors(['slug' => 'Store signup is temporarily unavailable. Please contact support.']);
+        }
+
         $owner = null;
 
-        $tenant = DB::transaction(function() use ($request, $plan, &$owner) {
+        $tenant = DB::transaction(function() use ($request, $plan, $centralDomain, &$owner) {
             // 1. Create Tenant Store
             $tenant = Tenant::create([
                 'name' => $request->store_name,
@@ -90,9 +99,8 @@ class MarketingController extends Controller
                 'subheadline' => 'Welcome to our online store. Browse our curated products.',
             ]);
 
-            // 2. Setup Subdomain mapping
-            $centralDomain = config('app.central_domain', 'localhost');
-            $subdomainName = $request->slug . '.' . ($centralDomain === 'localhost' ? 'localhost' : $centralDomain);
+            // 2. Setup Subdomain mapping: <slug>.<CENTRAL_DOMAIN>
+            $subdomainName = strtolower($request->slug) . '.' . $centralDomain;
 
             Domain::create([
                 'tenant_id' => $tenant->id,
@@ -186,13 +194,8 @@ class MarketingController extends Controller
             return $tenant;
         });
 
-        // Generate tenant subdomain dashboard link
-        $centralDomain = config('app.central_domain', 'localhost');
-        $port = request()->getPort();
-        $portSuffix = ($port && $port != 80 && $port != 443) ? ':' . $port : '';
-        
-        $subdomainHost = $tenant->slug . '.' . ($centralDomain === 'localhost' ? 'localhost' : $centralDomain) . $portSuffix;
-        $dashboardUrl = 'http://' . $subdomainHost . '/admin';
+        // Scheme/port follow the live request (https in production), never a literal http://
+        $dashboardUrl = TenantUrl::adminLogin($tenant);
 
         Mail::to($owner->email)->send(new StoreProvisioned($tenant, $owner, $dashboardUrl));
 
