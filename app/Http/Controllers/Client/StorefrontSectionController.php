@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Support\TenantRule;
 use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\StorefrontSection;
@@ -109,7 +110,7 @@ class StorefrontSectionController extends Controller
     {
         $request->validate([
             'order' => 'required|array',
-            'order.*' => 'integer|exists:storefront_sections,id',
+            'order.*' => ['integer', TenantRule::exists('storefront_sections')],
         ]);
 
         foreach ($request->input('order') as $index => $id) {

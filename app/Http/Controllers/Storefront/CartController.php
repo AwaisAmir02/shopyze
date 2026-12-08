@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Support\TenantRule;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use Illuminate\Http\Request;
@@ -34,8 +35,8 @@ class CartController extends Controller
     public function add(Request $request)
     {
         $request->validate([
-            'product_id' => 'required|exists:products,id',
-            'variant_id' => 'nullable|exists:product_variants,id',
+            'product_id' => ['required', TenantRule::exists('products')],
+            'variant_id' => 'nullable|integer',
             'qty' => 'required|integer|min:1',
         ]);
 
@@ -47,7 +48,11 @@ class CartController extends Controller
         $variantName = null;
 
         if ($request->filled('variant_id')) {
-            $variant = ProductVariant::findOrFail($request->variant_id);
+            // Variants have no tenant_id; the variant MUST belong to this product,
+            // otherwise any variant's price_adjustment (from any store) could be
+            // applied to this product.
+            $variant = ProductVariant::where('product_id', $product->id)
+                ->findOrFail($request->variant_id);
             $price += $variant->price_adjustment;
             $variantName = $variant->name . ': ' . $variant->value;
         }

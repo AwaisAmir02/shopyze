@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Support\TenantRule;
+use Illuminate\Validation\Rule;
 use App\Models\Category;
 use Illuminate\Http\Request;
 
@@ -36,7 +38,7 @@ class CategoryController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'parent_id' => 'nullable|exists:categories,id',
+            'parent_id' => ['nullable', TenantRule::exists('categories')],
             'nav_badge' => 'nullable|string|max:20',
         ]);
 
@@ -68,7 +70,9 @@ class CategoryController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'parent_id' => 'nullable|exists:categories,id|different:id',
+            // 'different:id' compared against a request field that is never sent,
+            // so a category could be made its own parent.
+            'parent_id' => ['nullable', TenantRule::exists('categories'), Rule::notIn([$category->id])],
             'nav_badge' => 'nullable|string|max:20',
         ]);
 

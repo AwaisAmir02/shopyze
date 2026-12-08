@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Support\TenantRule;
 use App\Models\Wishlist;
 use Illuminate\Http\Request;
 
@@ -28,7 +29,7 @@ class WishlistController extends Controller
     public function add(Request $request)
     {
         $request->validate([
-            'product_id' => 'required|exists:products,id',
+            'product_id' => ['required', TenantRule::exists('products')],
         ]);
 
         Wishlist::firstOrCreate([
@@ -45,7 +46,7 @@ class WishlistController extends Controller
     public function remove(Request $request)
     {
         $request->validate([
-            'product_id' => 'required|exists:products,id',
+            'product_id' => ['required', TenantRule::exists('products')],
         ]);
 
         Wishlist::where('customer_id', auth('customer')->id())

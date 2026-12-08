@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Support\TenantRule;
 use App\Models\Product;
 use App\Models\OrderItem;
 use App\Models\Category;
@@ -55,7 +56,7 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'sku' => 'required|string|unique:products,sku|max:255',
             'stock_qty' => 'required|integer|min:0',
-            'category_id' => 'required|exists:categories,id',
+            'category_id' => ['required', TenantRule::exists('categories')],
             'status' => 'required|in:active,inactive',
             'image_url' => 'nullable|url',
             // Variants
@@ -143,7 +144,7 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'sku' => 'required|string|unique:products,sku,' . $product->id . '|max:255',
             'stock_qty' => 'required|integer|min:0',
-            'category_id' => 'required|exists:categories,id',
+            'category_id' => ['required', TenantRule::exists('categories')],
             'status' => 'required|in:active,inactive',
             'image_url' => 'nullable|url',
             // Variants

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Support\TenantRule;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Coupon;
@@ -114,7 +115,7 @@ class CheckoutController extends Controller
             'name' => 'required|string|max:255',
             'address' => 'required|string',
             'country_code' => 'required|string|size:2',
-            'shipping_method_id' => 'required|exists:shipping_methods,id',
+            'shipping_method_id' => ['required', TenantRule::exists('shipping_methods')],
             // Optional: lets a guest create a usable account at checkout.
             'password' => ['nullable', 'confirmed', PasswordRule::min(8)],
         ]);

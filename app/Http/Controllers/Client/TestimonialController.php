@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Support\TenantRule;
 use App\Models\ActivityLog;
 use App\Models\Product;
 use App\Models\Testimonial;
@@ -67,7 +68,7 @@ class TestimonialController extends Controller
             'body' => 'required|string|max:2000',
             'rating' => 'nullable|integer|min:1|max:5',
             'image_url' => 'nullable|url|max:500',
-            'product_id' => 'nullable|exists:products,id',
+            'product_id' => ['nullable', TenantRule::exists('products')],
         ]);
 
         $data['verified'] = $request->boolean('verified');
