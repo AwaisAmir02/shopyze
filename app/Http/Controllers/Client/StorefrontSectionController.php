@@ -7,9 +7,15 @@ use App\Support\RichText;
 use App\Support\TenantRule;
 use App\Models\ActivityLog;
 use App\Models\Category;
+use App\Models\Page;
 use App\Models\StorefrontSection;
 use Illuminate\Http\Request;
 
+/**
+ * Sections of the homepage (page_id null) or of a CMS page (page_id set).
+ * The page context arrives as ?page= on create and as page_id when stored;
+ * an existing section keeps the list it was created in.
+ */
 class StorefrontSectionController extends Controller
 {
     /**
@@ -17,17 +23,19 @@ class StorefrontSectionController extends Controller
      */
     public function index()
     {
-        $sections = StorefrontSection::orderBy('sort_order')->get();
+        $sections = StorefrontSection::whereNull('page_id')->orderBy('sort_order')->get();
         return view('client.appearance.sections.index', compact('sections'));
     }
 
     /**
      * Show the form for adding a new section.
      */
-    public function create()
+    public function create(Request $request)
     {
+        $page = $request->filled('page') ? Page::findOrFail($request->integer('page')) : null;
         $categories = Category::orderBy('name')->get();
-        return view('client.appearance.sections.create', ['categories' => $categories, 'types' => StorefrontSection::TYPES]);
+
+        return view('client.appearance.sections.create', ['categories' => $categories, 'types' => $this->typesFor($page), 'page' => $page]);
     }
 
     /**
@@ -35,16 +43,20 @@ class StorefrontSectionController extends Controller
      */
     public function store(Request $request)
     {
+        $request->validate(['page_id' => ['nullable', 'integer', TenantRule::exists('pages')]]);
+        $page = $request->filled('page_id') ? Page::findOrFail($request->integer('page_id')) : null;
+
         $request->validate([
-            'section_type' => 'required|in:' . implode(',', StorefrontSection::TYPES),
+            'section_type' => 'required|in:' . implode(',', $this->typesFor($page)),
             'title' => 'nullable|string|max:255',
             'subtitle' => 'nullable|string|max:255',
             'text_block_html' => 'nullable|string|max:' . RichText::MAX_LENGTH,
         ]);
 
-        $nextOrder = (int) (StorefrontSection::max('sort_order') ?? -1) + 1;
+        $nextOrder = (int) (StorefrontSection::where('page_id', $page?->id)->max('sort_order') ?? -1) + 1;
 
         $section = StorefrontSection::create([
+            'page_id' => $page?->id,
             'section_type' => $request->section_type,
             'title' => $request->title,
             'subtitle' => $request->subtitle,
@@ -53,9 +65,9 @@ class StorefrontSectionController extends Controller
             'config' => $this->buildConfig($request),
         ]);
 
-        ActivityLog::log('storefront_section.created', "Created section \"{$section->title}\" ({$section->section_type})", $section);
+        ActivityLog::log('storefront_section.created', "Created section \"{$section->title}\" ({$section->section_type})" . ($page ? " on page \"{$page->title}\"" : ''), $section);
 
-        return redirect()->route('client.appearance.sections.index')->with('success', 'Section added to your homepage.');
+        return $this->backToList($page, $page ? 'Section added to the page.' : 'Section added to your homepage.');
     }
 
     /**
@@ -64,7 +76,9 @@ class StorefrontSectionController extends Controller
     public function edit(StorefrontSection $section)
     {
         $categories = Category::orderBy('name')->get();
-        return view('client.appearance.sections.edit', ['section' => $section, 'categories' => $categories, 'types' => StorefrontSection::TYPES]);
+        $page = $section->page;
+
+        return view('client.appearance.sections.edit', ['section' => $section, 'categories' => $categories, 'types' => $this->typesFor($page), 'page' => $page]);
     }
 
     /**
@@ -72,8 +86,10 @@ class StorefrontSectionController extends Controller
      */
     public function update(Request $request, StorefrontSection $section)
     {
+        $page = $section->page;
+
         $request->validate([
-            'section_type' => 'required|in:' . implode(',', StorefrontSection::TYPES),
+            'section_type' => 'required|in:' . implode(',', $this->typesFor($page)),
             'title' => 'nullable|string|max:255',
             'subtitle' => 'nullable|string|max:255',
             'text_block_html' => 'nullable|string|max:' . RichText::MAX_LENGTH,
@@ -89,7 +105,7 @@ class StorefrontSectionController extends Controller
 
         ActivityLog::log('storefront_section.updated', "Updated section \"{$section->title}\" ({$section->section_type})", $section);
 
-        return redirect()->route('client.appearance.sections.index')->with('success', 'Section updated.');
+        return $this->backToList($page, 'Section updated.');
     }
 
     /**
@@ -98,11 +114,12 @@ class StorefrontSectionController extends Controller
     public function destroy(StorefrontSection $section)
     {
         $title = $section->title;
+        $page = $section->page;
         $section->delete();
 
         ActivityLog::log('storefront_section.deleted', "Deleted section \"{$title}\"");
 
-        return redirect()->route('client.appearance.sections.index')->with('success', 'Section removed.');
+        return $this->backToList($page, 'Section removed.');
     }
 
     /**
@@ -112,9 +129,19 @@ class StorefrontSectionController extends Controller
     public function reorder(Request $request)
     {
         $request->validate([
+            'page_id' => ['nullable', 'integer', TenantRule::exists('pages')],
             'order' => 'required|array',
-            'order.*' => ['integer', TenantRule::exists('storefront_sections')],
+            'order.*' => ['integer', 'distinct', TenantRule::exists('storefront_sections')],
         ]);
+
+        // Every id must belong to the one list being reordered (the homepage,
+        // or the given page), so a reorder can't move sections between lists.
+        $inList = StorefrontSection::whereIn('id', $request->input('order'))
+            ->where('page_id', $request->filled('page_id') ? $request->integer('page_id') : null)
+            ->count();
+        if ($inList !== count($request->input('order'))) {
+            abort(422, 'Those sections are not all in the same list.');
+        }
 
         foreach ($request->input('order') as $index => $id) {
             StorefrontSection::where('id', $id)->update(['sort_order' => $index]);
@@ -127,6 +154,20 @@ class StorefrontSectionController extends Controller
         }
 
         return back()->with('success', 'Section order saved.');
+    }
+
+    /** Section types offered for the homepage or for a CMS page. */
+    private function typesFor(?Page $page): array
+    {
+        // The SEO block shows the homepage's SEO text (Appearance > SEO), so it only belongs there.
+        return $page ? array_values(array_diff(StorefrontSection::TYPES, ['seo_block'])) : StorefrontSection::TYPES;
+    }
+
+    private function backToList(?Page $page, string $message)
+    {
+        return $page
+            ? redirect()->to(route('client.pages.edit', $page) . '#content')->with('success', $message)
+            : redirect()->route('client.appearance.sections.index')->with('success', $message);
     }
 
     /**

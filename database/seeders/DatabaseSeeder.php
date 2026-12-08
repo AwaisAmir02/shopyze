@@ -105,6 +105,8 @@ class DatabaseSeeder extends Seeder
         // Temporarily bind tenant to container so tenant-owned logic works
         app()->instance('tenant', $tenant);
 
+        \App\Support\DefaultPages::seed($tenant);
+
         // 6. Create Spatie Roles within client guard
         $ownerRole = Role::create([
             'name' => 'Owner',

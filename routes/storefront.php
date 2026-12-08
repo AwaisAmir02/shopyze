@@ -28,9 +28,9 @@ Route::post('/checkout/coupon/remove', [CheckoutController::class, 'removeCoupon
 Route::post('/checkout/place', [CheckoutController::class, 'placeOrder'])->name('checkout.place');
 Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, 'confirmation'])->name('checkout.confirmation');
 
-// Informational pages (footer): about, faq, returns, privacy, terms
+// Merchant-editable CMS pages (App\Models\Page), any slug the store creates
 Route::get('/pages/{page}', [PageController::class, 'show'])
-    ->whereIn('page', array_keys(PageController::PAGES))
+    ->where('page', \App\Models\Page::SLUG_PATTERN)
     ->name('page');
 
 // Newsletter Signup

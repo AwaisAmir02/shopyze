@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\DefaultPages;
 use App\Mail\Tenants\StoreProvisioned;
 use App\Models\ActivityLog;
 use App\Models\Category;
@@ -183,5 +184,7 @@ class TenantProvisioner
         ]);
 
         StorefrontSection::seedDefaultsForCurrentTenant();
+
+        DefaultPages::seed($tenant);
     }
 }

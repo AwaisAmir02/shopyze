@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Client\PageController;
 use App\Http\Controllers\Client\DomainVerificationController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Client\AuthController;
@@ -59,6 +60,10 @@ Route::middleware(['auth:client'])->group(function () {
 
     // Owner-only: storefront branding and subscription billing
     Route::middleware(['client.owner'])->group(function () {
+        // CMS pages (content = the page's sections)
+        Route::resource('pages', PageController::class)->except(['show']);
+        Route::patch('pages/{page}/status', [PageController::class, 'status'])->name('pages.status');
+
         // Re-check the DNS TXT record of one of the store's custom domains
         Route::post('settings/domains/{domain}/verify', DomainVerificationController::class)
             ->middleware('throttle:20,1')->name('settings.domains.verify');

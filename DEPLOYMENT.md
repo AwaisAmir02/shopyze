@@ -35,6 +35,7 @@ npm ci && npm run build        # public/build is gitignored: build here, or buil
 php artisan migrate --force    # adds password-reset token tables, remember_token columns, custom-domain
                                # verification columns (run the custom-domain check in section 5 FIRST)
 php artisan storage:link       # once per server: public/storage -> storage/app/public (see below)
+php artisan pages:seed-defaults   # once, after the migration that adds CMS pages (see below)
 php artisan optimize           # config/route/view cache — safe now that routing is host-independent
 ```
 
@@ -45,6 +46,13 @@ php artisan optimize           # config/route/view cache — safe now that routi
 - If the hosting document root is a separate `public_html/` folder rather than the app's `public/`, the link must be at `public_html/storage`.
 
 Without the link, every uploaded image returns 404, while images given as URLs keep working.
+
+**`pages:seed-defaults` (one-time backfill).** Store pages (About, FAQ, Returns, Privacy, Terms) are now editable database records instead of fixed templates. New stores get them when they are created. **Existing stores have none until this command runs**, and until then their footer links to `/pages/about`, `/pages/returns` and so on return 404.
+
+- Run it once right after `migrate`.
+- It prints one line per store.
+- It is safe to re-run: it only creates pages a store is missing and never changes pages an owner has edited.
+- To limit it to some stores: `--tenant=<id or slug>` (repeatable).
 
 ## 4. Cron (hPanel / StackCP → Cron Jobs)
 
@@ -113,5 +121,6 @@ The app verifies **ownership**. The hosting side is **manual**, because shared h
 - **Payments are simulated** (signup, subscription renewal, storefront checkout marks orders paid). Needs a real gateway integration.
 - **Custom-domain hosting setup is manual** (section 7): the app verifies DNS ownership, but adding the domain to the hosting panel and getting SSL issued can't be automated on shared hosting.
 - Custom-domain ownership is checked **once**. Deleting the TXT record later does not deactivate a verified domain: remove the domain in the app instead.
-- Storefront About/FAQ/Returns/Privacy/Terms pages and the platform Privacy/Terms pages are sensible **default text**: have them reviewed, and merchant-editable page content is a future feature.
+- Store pages start with sensible **default text** that owners can now edit (Store admin → Pages). The platform's own Privacy/Terms pages are still fixed text; have both reviewed.
+- Storefront **header/footer links are still hardcoded** until the menu builder ships. If an owner deletes, unpublishes or renames the slug of About/FAQ/Returns/Privacy/Terms, the footer link to it returns 404.
 - The empty legacy `carts` / `cart_items` tables remain (their models were removed); drop them in a migration when convenient.

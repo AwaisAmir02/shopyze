@@ -1,6 +1,6 @@
 @php
     $config = $section->config ?? [];
-    $selectedType = old('section_type', $section->section_type ?? 'hero_slider');
+    $selectedType = old('section_type', $section->section_type ?? (($page ?? null) ? 'text_block' : 'hero_slider'));
 @endphp
 
 <div class="space-y-6">

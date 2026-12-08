@@ -34,6 +34,7 @@ class StorefrontSection extends Model
 
     protected $fillable = [
         'tenant_id',
+        'page_id',
         'section_type',
         'title',
         'subtitle',
@@ -41,6 +42,12 @@ class StorefrontSection extends Model
         'sort_order',
         'config',
     ];
+
+    /** The CMS page this section belongs to; null = the homepage. */
+    public function page(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Page::class);
+    }
 
     protected $casts = [
         'is_enabled' => 'boolean',

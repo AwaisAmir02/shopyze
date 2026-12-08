@@ -221,6 +221,8 @@ class DemoVerticalTenantsSeeder extends Seeder
             'config' => ['limit' => 6],
         ]);
 
+        \App\Support\DefaultPages::seed($tenant);
+
         app()->forgetInstance('tenant');
 
         $this->command?->info("Seeded {$data['name']} - http://{$data['slug']}.localhost (owner: {$data['owner_email']} / password)");
