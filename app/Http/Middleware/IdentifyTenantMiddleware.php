@@ -26,8 +26,13 @@ class IdentifyTenantMiddleware
             abort(404);
         }
 
-        // Resolve domain from the domains table
+        // Resolve domain from the domains table. Only VERIFIED rows count: a
+        // custom domain stays pending until its owner proves DNS control with a
+        // TXT record, so nobody can point someone else's domain at a store (or
+        // claim a domain they don't own). A pending domain is treated exactly
+        // like an unknown host (404).
         $domainRecord = Domain::with('tenant.plan')
+            ->verified()
             ->where('domain', $host)
             ->first();
 

@@ -15,7 +15,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Real DNS for custom-domain verification; swap for a fake in tests.
+        $this->app->bind(
+            \App\Services\Domains\TxtRecordResolver::class,
+            \App\Services\Domains\DnsTxtRecordResolver::class,
+        );
     }
 
     /**
