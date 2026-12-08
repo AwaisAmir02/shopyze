@@ -47,14 +47,14 @@ final class TenantUrl
      * misconfigured server can never silently provision "slug.localhost"
      * domains that do not resolve in production.
      *
-     * @throws \RuntimeException
+     * @throws \App\Exceptions\CentralDomainNotConfigured
      */
     public static function requireCentralDomain(): string
     {
         $domain = self::configuredCentralDomain();
 
         if ($domain === null) {
-            throw new \RuntimeException(
+            throw new \App\Exceptions\CentralDomainNotConfigured(
                 'CENTRAL_DOMAIN is not configured. Set CENTRAL_DOMAIN in .env to the bare platform '
                 . 'hostname (e.g. CENTRAL_DOMAIN=shop.example.com) and run `php artisan config:cache` '
                 . 'before creating tenants.'

@@ -7,15 +7,11 @@ use App\Models\Tenant;
 use App\Models\Plan;
 use App\Models\Domain;
 use App\Models\Subscription;
-use App\Models\ClientUser;
 use App\Models\ActivityLog;
-use App\Mail\Tenants\StoreProvisioned;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
-use App\Support\TenantUrl;
-use Spatie\Permission\Models\Role;
+use App\Exceptions\CentralDomainNotConfigured;
+use App\Services\TenantProvisioner;
 
 class TenantController extends Controller
 {
@@ -68,72 +64,20 @@ class TenantController extends Controller
         ]);
 
         try {
-            $centralDomain = TenantUrl::requireCentralDomain();
-        } catch (\RuntimeException $e) {
+            app(TenantProvisioner::class)->provision(
+                storeName: $request->name,
+                slug: $request->slug,
+                plan: Plan::findOrFail($request->plan_id),
+                ownerName: $request->owner_name,
+                ownerEmail: $request->owner_email,
+                ownerPassword: $request->owner_password,
+            );
+        } catch (CentralDomainNotConfigured $e) {
+            // Nothing was created.
             report($e);
             return back()->withInput($request->except('owner_password'))
                 ->withErrors(['slug' => $e->getMessage()]);
         }
-
-        $tenant = null;
-        $owner = null;
-
-        DB::transaction(function() use ($request, $centralDomain, &$tenant, &$owner) {
-            $plan = Plan::findOrFail($request->plan_id);
-
-            // 1. Create Tenant
-            $tenant = Tenant::create([
-                'name' => $request->name,
-                'slug' => $request->slug,
-                'status' => 'active',
-                'plan_id' => $plan->id,
-                'owner_name' => $request->owner_name,
-                'owner_email' => $request->owner_email,
-            ]);
-
-            // 2. Create default Subdomain: <slug>.<CENTRAL_DOMAIN>
-            $subdomainName = strtolower($request->slug) . '.' . $centralDomain;
-
-            Domain::create([
-                'tenant_id' => $tenant->id,
-                'domain' => $subdomainName,
-                'type' => 'subdomain',
-                'is_primary' => true,
-                'verified_at' => now(),
-            ]);
-
-            // 3. Create Subscription
-            Subscription::create([
-                'tenant_id' => $tenant->id,
-                'plan_id' => $plan->id,
-                'status' => 'active',
-                'starts_at' => now(),
-                'ends_at' => now()->addMonth(),
-            ]);
-
-            // 4. Create Client User (Store Owner)
-            // Temporarily bind tenant to container so model booting applies scope/listeners
-            app()->instance('tenant', $tenant);
-
-            $ownerRole = Role::firstOrCreate(['name' => 'Owner', 'guard_name' => 'client']);
-
-            $user = ClientUser::create([
-                'tenant_id' => $tenant->id,
-                'name' => $request->owner_name,
-                'email' => $request->owner_email,
-                'password' => Hash::make($request->owner_password),
-            ]);
-
-            $user->assignRole($ownerRole);
-            $owner = $user;
-
-            \App\Models\StorefrontSection::seedDefaultsForCurrentTenant();
-        });
-
-        // Scheme/port follow the live request (https in production), never a literal http://
-        $dashboardUrl = TenantUrl::adminLogin($tenant);
-
-        Mail::to($owner->email)->send(new StoreProvisioned($tenant, $owner, $dashboardUrl));
 
         return redirect()->route('admin.tenants.index')->with('success', 'Tenant store provisioned successfully.');
     }
