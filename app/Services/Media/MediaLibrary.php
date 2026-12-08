@@ -117,6 +117,10 @@ class MediaLibrary
                 $uses[] = ($s->page ? "Page “{$s->page->title}”" : 'Homepage') . ' section' . ($s->title ? " “{$s->title}”" : " ({$s->section_type})");
             });
 
+        foreach (\App\Models\Post::where(fn ($q) => $q->where('featured_image', $url)->orWhere('body', 'like', $like($url)))->pluck('title') as $title) {
+            $uses[] = "Blog post “{$title}”";
+        }
+
         foreach (Category::where('image_path', $url)->pluck('name') as $name) {
             $uses[] = "Category “{$name}”";
         }

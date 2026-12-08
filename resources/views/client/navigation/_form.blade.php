@@ -1,6 +1,6 @@
 {{--
     Add / edit a menu item. Expects $item (MenuItem, possibly new), $pages,
-    $categories, $products, $parents. One target field is shown per type.
+    $categories, $products, $posts, $parents. One target field is shown per type.
 --}}
 @php($type = old('type', $item->type ?? 'page'))
 <div class="space-y-5" data-menu-item-form>
@@ -55,15 +55,26 @@
         </select>
     </div>
 
+    <div data-target="blog_post" class="{{ $type === 'blog_post' ? '' : 'hidden' }}">
+        <label for="post_id" class="block text-sm font-semibold text-slate-700">Blog post</label>
+        <select name="post_id" id="post_id" class="mt-1 block w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+            <option value="">Choose a post…</option>
+            @foreach($posts as $p)
+                <option value="{{ $p->id }}" @selected((string) old('post_id', $item->post_id) === (string) $p->id)>{{ $p->title }} (/blog/{{ $p->slug }}){{ $p->isPublished() ? '' : ' — draft, hidden until published' }}</option>
+            @endforeach
+        </select>
+        <p class="text-xs text-slate-400 mt-1">To link the whole blog, choose “Custom link” and enter <span class="font-mono">/blog</span>.</p>
+    </div>
+
     <div data-target="url" class="{{ $type === 'url' ? '' : 'hidden' }}">
         <label for="url" class="block text-sm font-semibold text-slate-700">Link</label>
-        <input type="text" name="url" id="url" maxlength="2048" value="{{ old('url', $item->url) }}" placeholder="https://… or /cart"
+        <input type="text" name="url" id="url" maxlength="2048" value="{{ old('url', $item->url) }}" placeholder="https://… or /blog"
             class="mt-1 block w-full px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono">
         <p class="text-xs text-slate-400 mt-1">A full web address, or a path on your store starting with “/”.</p>
     </div>
 
     <div>
-        <label for="label" class="block text-sm font-semibold text-slate-700">Label <span class="font-normal text-slate-400" data-label-hint>{{ $type === 'url' ? '(required)' : '(optional: defaults to the page/category/product name)' }}</span></label>
+        <label for="label" class="block text-sm font-semibold text-slate-700">Label <span class="font-normal text-slate-400" data-label-hint>{{ $type === 'url' ? '(required)' : '(optional: defaults to the page/category/product/post name)' }}</span></label>
         <input type="text" name="label" id="label" maxlength="100" value="{{ old('label', $item->label) }}"
             class="mt-1 block w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
     </div>
@@ -76,7 +87,7 @@
         const hint = form.querySelector('[data-label-hint]');
         const show = () => {
             form.querySelectorAll('[data-target]').forEach((el) => el.classList.toggle('hidden', el.dataset.target !== typeSelect.value));
-            hint.textContent = typeSelect.value === 'url' ? '(required)' : '(optional: defaults to the page/category/product name)';
+            hint.textContent = typeSelect.value === 'url' ? '(required)' : '(optional: defaults to the page/category/product/post name)';
         };
         typeSelect.addEventListener('change', show);
         show();

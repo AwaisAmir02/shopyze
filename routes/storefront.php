@@ -9,6 +9,7 @@ use App\Http\Controllers\Storefront\CustomerController;
 use App\Http\Controllers\Storefront\PasswordResetController;
 use App\Http\Controllers\Storefront\NewsletterController;
 use App\Http\Controllers\Storefront\PageController;
+use App\Http\Controllers\Storefront\BlogController;
 use App\Http\Controllers\Storefront\SeoController;
 use App\Http\Controllers\Storefront\WishlistController;
 
@@ -33,6 +34,12 @@ Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, '
 Route::get('/pages/{page}', [PageController::class, 'show'])
     ->where('page', \App\Models\Page::SLUG_PATTERN)
     ->name('page');
+
+// Blog (App\Models\Post)
+Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/{post}', [BlogController::class, 'show'])
+    ->where('post', \App\Models\Post::SLUG_PATTERN)
+    ->name('blog.show');
 
 // Search engines: per-store sitemap and robots rules on the store's own host
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');

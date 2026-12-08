@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Client\PostController;
 use App\Http\Controllers\Client\MediaController;
 use App\Http\Controllers\Client\NavigationController;
 use App\Http\Controllers\Client\PageController;
@@ -51,6 +52,10 @@ Route::middleware(['auth:client'])->group(function () {
     Route::get('billing', [BillingController::class, 'index'])->name('billing');
 
     // Shipping & Tax Settings
+    // Blog (owner + staff can write; the author is whoever created the post)
+    Route::resource('posts', PostController::class)->except(['show']);
+    Route::patch('posts/{post}/status', [PostController::class, 'status'])->name('posts.status');
+
     // Media library (owner + staff: product and category forms use the picker too)
     Route::get('media', [MediaController::class, 'index'])->name('media.index');
     Route::post('media', [MediaController::class, 'store'])->middleware('throttle:60,1')->name('media.store');

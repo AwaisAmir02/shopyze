@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One link in a navigation Menu. It targets a Page, Category or Product by
+ * One link in a navigation Menu. It targets a Page, Category, Product or Post by
  * id, or a raw URL. It is either top-level (parent_id null) or nested one
  * level under a top-level item, which then renders as a dropdown.
  */
@@ -20,11 +20,13 @@ class MenuItem extends Model
     public const TYPE_CATEGORY = 'category';
     public const TYPE_PRODUCT = 'product';
     public const TYPE_URL = 'url';
+    public const TYPE_POST = 'blog_post';
 
     public const TYPES = [
         self::TYPE_PAGE => 'Page',
         self::TYPE_CATEGORY => 'Category',
         self::TYPE_PRODUCT => 'Product',
+        self::TYPE_POST => 'Blog post',
         self::TYPE_URL => 'Custom link',
     ];
 
@@ -37,7 +39,7 @@ class MenuItem extends Model
 
     protected $fillable = [
         'tenant_id', 'menu_id', 'parent_id', 'type', 'label',
-        'page_id', 'category_id', 'product_id', 'url', 'sort_order',
+        'page_id', 'category_id', 'product_id', 'post_id', 'url', 'sort_order',
     ];
 
     public function menu(): BelongsTo
@@ -70,6 +72,11 @@ class MenuItem extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function post(): BelongsTo
+    {
+        return $this->belongsTo(Post::class);
+    }
+
     /** The linked record's current name, or null for a custom link or a deleted target. */
     public function targetName(): ?string
     {
@@ -77,11 +84,12 @@ class MenuItem extends Model
             self::TYPE_PAGE => $this->page?->title,
             self::TYPE_CATEGORY => $this->category?->name,
             self::TYPE_PRODUCT => $this->product?->name,
+            self::TYPE_POST => $this->post?->title,
             default => null,
         };
     }
 
-    /** True when the page/category/product this item pointed at was deleted. */
+    /** True when the page/category/product/post this item pointed at was deleted. */
     public function targetMissing(): bool
     {
         return $this->type !== self::TYPE_URL && $this->targetName() === null;

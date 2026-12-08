@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\Page;
+use App\Models\Post;
 use App\Models\Product;
 use App\Support\TenantRule;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ use Illuminate\Validation\Rule;
  * nest one level deep. Nothing is added automatically: the owner curates
  * the menu.
  *
- * Every id that comes in (item, parent, page, category, product) is checked
+ * Every id that comes in (item, parent, page, category, product, post) is checked
  * against the current store: route model binding and TenantRule apply the
  * tenant scope, so another store's records are a 404 or a validation error.
  */
@@ -50,7 +51,7 @@ class NavigationController extends Controller
 
     public function edit(MenuItem $item)
     {
-        $item->load('page', 'category', 'product');
+        $item->load('page', 'category', 'product', 'post');
 
         return view('client.navigation.edit', $this->formData($item->menu, $item) + ['item' => $item]);
     }
@@ -149,6 +150,7 @@ class NavigationController extends Controller
             'page_id' => ['exclude_unless:type,page', 'required', 'integer', TenantRule::exists('pages')],
             'category_id' => ['exclude_unless:type,category', 'required', 'integer', TenantRule::exists('categories')],
             'product_id' => ['exclude_unless:type,product', 'required', 'integer', TenantRule::exists('products')],
+            'post_id' => ['exclude_unless:type,blog_post', 'required', 'integer', TenantRule::exists('posts')],
             'url' => ['exclude_unless:type,url', 'required', 'string', 'max:2048', 'regex:' . MenuItem::URL_PATTERN],
             'parent_id' => $this->parentRules($menu, $item),
         ], [
@@ -156,6 +158,7 @@ class NavigationController extends Controller
             'page_id.required' => 'Choose a page.',
             'category_id.required' => 'Choose a category.',
             'product_id.required' => 'Choose a product.',
+            'post_id.required' => 'Choose a blog post.',
             'url.regex' => 'Enter a full web address (https://…), a path on your store starting with / (e.g. /cart), #anchor, mailto: or tel: link.',
         ]);
 
@@ -165,6 +168,7 @@ class NavigationController extends Controller
             'page_id' => $data['page_id'] ?? null,
             'category_id' => $data['category_id'] ?? null,
             'product_id' => $data['product_id'] ?? null,
+            'post_id' => $data['post_id'] ?? null,
             'url' => $data['url'] ?? null,
             'parent_id' => isset($data['parent_id']) ? (int) $data['parent_id'] : null,
         ];
@@ -198,9 +202,10 @@ class NavigationController extends Controller
             'pages' => Page::orderBy('title')->get(['id', 'title', 'slug', 'status']),
             'categories' => Category::with('parent:id,name')->orderBy('name')->get(['id', 'name', 'parent_id']),
             'products' => Product::orderBy('name')->get(['id', 'name', 'sku', 'status']),
+            'posts' => Post::orderByDesc('published_at')->orderByDesc('id')->get(['id', 'title', 'slug', 'status']),
             'parents' => MenuItem::where('menu_id', $menu->id)->whereNull('parent_id')
                 ->when($except, fn ($q) => $q->whereKeyNot($except->id))
-                ->with('page', 'category', 'product')->orderBy('sort_order')->get(),
+                ->with('page', 'category', 'product', 'post')->orderBy('sort_order')->get(),
         ];
     }
 }

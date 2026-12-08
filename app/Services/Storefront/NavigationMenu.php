@@ -12,7 +12,7 @@ use App\Models\Page;
  *     [['label', 'url', 'badge', 'active', 'children' => [...]], ...]
  *
  * An item is skipped when its target can't be shown: a deleted page,
- * category or product, a draft page, or an inactive product. A skipped
+ * category, product or post, a draft page or post, or an inactive product. A skipped
  * top-level item takes its dropdown with it. Labels come from the item, else
  * the target's current name. Category items show the category's nav badge.
  */
@@ -64,6 +64,8 @@ class NavigationMenu
                 ? route('storefront.catalog.index', ['category' => $item->category->id]) : null,
             MenuItem::TYPE_PRODUCT => $item->product && $item->product->status === 'active'
                 ? route('storefront.catalog.show', $item->product->slug) : null,
+            MenuItem::TYPE_POST => $item->post && $item->post->isPublished()
+                ? route('storefront.blog.show', $item->post->slug) : null,
             // Site-relative links resolve against the host being browsed, so
             // they work on the subdomain and on custom domains alike.
             MenuItem::TYPE_URL => $item->url === null ? null

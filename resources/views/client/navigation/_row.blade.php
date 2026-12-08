@@ -8,7 +8,8 @@
     $missing = $item->targetMissing();
     $hidden = ! $missing && (
         ($item->type === 'page' && ! $item->page->isPublished()) ||
-        ($item->type === 'product' && $item->product->status !== 'active')
+        ($item->type === 'product' && $item->product->status !== 'active') ||
+        ($item->type === 'blog_post' && ! $item->post->isPublished())
     );
     $typeLabel = \App\Models\MenuItem::TYPES[$item->type] ?? $item->type;
 @endphp
@@ -33,7 +34,7 @@
                 @if($missing)
                     <span class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded">Linked {{ strtolower($typeLabel) }} was deleted · hidden on store</span>
                 @elseif($hidden)
-                    <span class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-100 px-1.5 py-0.5 rounded">{{ $item->type === 'page' ? 'Draft page' : 'Inactive product' }} · hidden on store</span>
+                    <span class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-100 px-1.5 py-0.5 rounded">{{ ['page' => 'Draft page', 'product' => 'Inactive product', 'blog_post' => 'Draft post'][$item->type] ?? 'Hidden' }} · hidden on store</span>
                 @endif
             </div>
             <p class="text-xs text-slate-400 truncate">
@@ -41,6 +42,7 @@
                     @case('page') {{ $item->page ? '/pages/' . $item->page->slug : '—' }} @break
                     @case('category') {{ $item->category ? 'Category: ' . $item->category->name : '—' }} @break
                     @case('product') {{ $item->product ? 'Product: ' . $item->product->name : '—' }} @break
+                    @case('blog_post') {{ $item->post ? '/blog/' . $item->post->slug : '—' }} @break
                     @default {{ $item->url }}
                 @endswitch
                 @if($item->label && $item->targetName() && $item->label !== $item->targetName())

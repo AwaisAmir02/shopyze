@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Page;
+use App\Models\Post;
 use App\Models\Product;
 use App\Services\Storefront\Seo;
 use Illuminate\Support\Carbon;
@@ -43,7 +44,7 @@ class SeoController extends Controller
     }
 
     /**
-     * Homepage, published pages, every
+     * Homepage, published pages, the blog and its published posts, every
      * category listing and active products. Drafts and inactive products are
      * left out. lastmod is the record's updated_at.
      */
@@ -63,6 +64,14 @@ class SeoController extends Controller
         // A page's content is its sections, so editing one counts as a change.
         foreach (Page::published()->withMax('sections', 'updated_at')->orderBy('id')->cursor() as $page) {
             $add('/pages/' . $page->slug, collect([$page->updated_at, $page->sections_max_updated_at])->filter()->map(fn ($d) => Carbon::parse($d))->max());
+        }
+
+        $latestPost = Post::published()->max('updated_at');
+        if ($latestPost) {
+            $add('/blog', $latestPost);
+            foreach (Post::latestPublished()->cursor() as $post) {
+                $add('/blog/' . $post->slug, $post->updated_at);
+            }
         }
 
         foreach (Category::orderBy('id')->cursor() as $category) {

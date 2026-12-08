@@ -28,7 +28,7 @@ class Menu extends Model
     /** Top-level items, in order, with their children and targets loaded. */
     public function tree()
     {
-        $with = ['page', 'category', 'product'];
+        $with = ['page', 'category', 'product', 'post'];
 
         return $this->items()->whereNull('parent_id')
             ->with(array_merge($with, ['children' => fn ($q) => $q->with($with)]))
