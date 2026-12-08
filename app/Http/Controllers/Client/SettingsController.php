@@ -17,7 +17,10 @@ class SettingsController extends Controller
     {
         $shippingMethods = ShippingMethod::all();
         $taxSettings = TaxSetting::all();
-        return view('client.settings.index', compact('shippingMethods', 'taxSettings'));
+        $domains = app('tenant')->domains()->orderByRaw("type = 'custom'")->orderBy('id')->get();
+        $isOwner = (bool) auth('client')->user()?->hasRole('Owner');
+
+        return view('client.settings.index', compact('shippingMethods', 'taxSettings', 'domains', 'isOwner'));
     }
 
     /**

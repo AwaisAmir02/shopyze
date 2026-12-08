@@ -10,6 +10,49 @@
         <p class="text-sm text-slate-500">Configure global parameters, regional taxes, and delivery shipping methods.</p>
     </div>
 
+    <!-- Domains card (outside the settings form: it has its own buttons) -->
+    <div id="domains" class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-6 sm:p-8 space-y-4">
+        <div>
+            <h3 class="text-base font-bold text-slate-900">Domains</h3>
+            <p class="text-xs text-slate-500">
+                Addresses your store answers on. A custom domain goes live only after you prove you control its DNS
+                with the TXT record shown below. To add, change or remove a custom domain, contact platform support.
+            </p>
+        </div>
+        <ul class="divide-y divide-slate-100 border border-slate-100 rounded-xl">
+            @foreach($domains as $d)
+                <li class="p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-2 min-w-0">
+                            @if($d->isVerified())
+                                <a href="{{ \App\Support\TenantUrl::toHost($d->domain) }}" target="_blank" class="font-semibold font-mono text-sm text-indigo-600 hover:underline break-all">{{ $d->domain }}</a>
+                            @else
+                                <span class="font-semibold font-mono text-sm text-slate-800 break-all">{{ $d->domain }}</span>
+                            @endif
+                            <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 rounded">{{ $d->isCustom() ? 'CUSTOM' : 'STORE SUBDOMAIN' }}</span>
+                            @include('partials.domains.status-badge', ['domain' => $d])
+                        </div>
+                        @if($isOwner && $d->isCustom() && ! $d->isVerified())
+                            <form action="{{ route('client.settings.domains.verify', $d) }}" method="POST">
+                                @csrf
+                                <button type="submit" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors">
+                                    {{ $d->last_checked_at ? 'Re-check verification' : 'Verify Domain' }}
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                    @if($d->isCustom() && ! $d->isVerified())
+                        @if($isOwner)
+                            @include('partials.domains.txt-instructions', ['domain' => $d])
+                        @else
+                            <p class="mt-2 text-xs text-slate-500">Waiting for the store owner to verify this domain.</p>
+                        @endif
+                    @endif
+                </li>
+            @endforeach
+        </ul>
+    </div>
+
     <form action="{{ route('client.settings.update') }}" method="POST" class="space-y-6">
         @csrf
         @method('PUT')

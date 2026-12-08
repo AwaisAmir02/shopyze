@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Client\DomainVerificationController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Client\AuthController;
 use App\Http\Controllers\Client\PasswordResetController;
@@ -58,6 +59,10 @@ Route::middleware(['auth:client'])->group(function () {
 
     // Owner-only: storefront branding and subscription billing
     Route::middleware(['client.owner'])->group(function () {
+        // Re-check the DNS TXT record of one of the store's custom domains
+        Route::post('settings/domains/{domain}/verify', DomainVerificationController::class)
+            ->middleware('throttle:20,1')->name('settings.domains.verify');
+
         // Appearance Theme Customization
         Route::get('appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
         Route::put('appearance', [AppearanceController::class, 'update'])->name('appearance.update');
