@@ -8,6 +8,7 @@ use App\Http\Controllers\Storefront\CustomerAuthController;
 use App\Http\Controllers\Storefront\CustomerController;
 use App\Http\Controllers\Storefront\PasswordResetController;
 use App\Http\Controllers\Storefront\NewsletterController;
+use App\Http\Controllers\Storefront\PageController;
 use App\Http\Controllers\Storefront\WishlistController;
 
 // Catalog Routes
@@ -26,6 +27,11 @@ Route::post('/checkout/coupon', [CheckoutController::class, 'applyCoupon'])->nam
 Route::post('/checkout/coupon/remove', [CheckoutController::class, 'removeCoupon'])->name('checkout.coupon.remove');
 Route::post('/checkout/place', [CheckoutController::class, 'placeOrder'])->name('checkout.place');
 Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, 'confirmation'])->name('checkout.confirmation');
+
+// Informational pages (footer): about, faq, returns, privacy, terms
+Route::get('/pages/{page}', [PageController::class, 'show'])
+    ->whereIn('page', array_keys(PageController::PAGES))
+    ->name('page');
 
 // Newsletter Signup
 Route::post('/newsletter/subscribe', [NewsletterController::class, 'subscribe'])->name('newsletter.subscribe');

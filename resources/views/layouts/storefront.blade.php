@@ -348,7 +348,7 @@
                 <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">Customer Service</h4>
                 <ul class="space-y-2 text-xs font-semibold text-slate-500">
                     <li><a href="{{ auth('customer')->check() ? route('storefront.account.index') : route('storefront.login') }}" class="hover:text-accent transition-colors">Track Your Order</a></li>
-                    <li><a href="#" class="hover:text-accent transition-colors">Returns &amp; Refunds Policy</a></li>
+                    <li><a href="{{ route('storefront.page', 'returns') }}" class="hover:text-accent transition-colors">Returns &amp; Refunds Policy</a></li>
                     <li>
                         <span class="block text-slate-500">Contact Us</span>
                         @if(app('tenant')->footer_address)
@@ -361,7 +361,7 @@
                             <span class="block text-slate-400 font-medium normal-case">{{ app('tenant')->contact_email }}</span>
                         @endif
                     </li>
-                    <li><a href="#" class="hover:text-accent transition-colors">Frequently Asked Questions</a></li>
+                    <li><a href="{{ route('storefront.page', 'faq') }}" class="hover:text-accent transition-colors">Frequently Asked Questions</a></li>
                 </ul>
             </div>
 
@@ -369,9 +369,9 @@
             <div class="space-y-4">
                 <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">Company</h4>
                 <ul class="space-y-2 text-xs font-semibold text-slate-500">
-                    <li><a href="#" class="hover:text-accent transition-colors">About Us</a></li>
-                    <li><a href="#" class="hover:text-accent transition-colors">Privacy Policy</a></li>
-                    <li><a href="#" class="hover:text-accent transition-colors">Terms &amp; Conditions</a></li>
+                    <li><a href="{{ route('storefront.page', 'about') }}" class="hover:text-accent transition-colors">About Us</a></li>
+                    <li><a href="{{ route('storefront.page', 'privacy') }}" class="hover:text-accent transition-colors">Privacy Policy</a></li>
+                    <li><a href="{{ route('storefront.page', 'terms') }}" class="hover:text-accent transition-colors">Terms &amp; Conditions</a></li>
                 </ul>
             </div>
         </div>

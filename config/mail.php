@@ -115,4 +115,8 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    // Inbox that receives the marketing site's contact form (falls back to
+    // the "from" address when CONTACT_EMAIL is not set).
+    'contact_address' => env('CONTACT_EMAIL'),
+
 ];

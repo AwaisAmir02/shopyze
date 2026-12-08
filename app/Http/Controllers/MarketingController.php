@@ -6,7 +6,9 @@ use App\Models\Plan;
 use App\Exceptions\CentralDomainNotConfigured;
 use App\Services\TenantProvisioner;
 use App\Support\TenantUrl;
+use App\Mail\Marketing\ContactMessage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class MarketingController extends Controller
 {
@@ -34,6 +36,53 @@ class MarketingController extends Controller
     public function about()
     {
         return view('marketing.about');
+    }
+
+    /**
+     * Platform privacy policy.
+     */
+    public function privacy()
+    {
+        return view('marketing.privacy');
+    }
+
+    /**
+     * Platform terms of service.
+     */
+    public function terms()
+    {
+        return view('marketing.terms');
+    }
+
+    /**
+     * Deliver the About page contact form to the support inbox.
+     */
+    public function contact(Request $request)
+    {
+        // Honeypot: real visitors never see or fill the "website" field.
+        if ($request->filled('website')) {
+            return back()->with('success', 'Thanks! Your message has been sent. We will get back to you shortly.');
+        }
+
+        $data = $request->validate([
+            'name' => 'required|string|max:100',
+            'email' => 'required|email|max:255',
+            'message' => 'required|string|min:10|max:5000',
+        ]);
+
+        $to = config('mail.contact_address') ?: config('mail.from.address');
+
+        try {
+            Mail::to($to)->send(new ContactMessage($data['name'], $data['email'], $data['message']));
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->withInput()->withErrors([
+                'message' => 'Sorry, your message could not be sent right now. Please try again later.',
+            ]);
+        }
+
+        return redirect()->to(route('marketing.about') . '#contact')
+            ->with('success', 'Thanks! Your message has been sent. We will get back to you shortly.');
     }
 
     /**

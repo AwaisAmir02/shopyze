@@ -84,7 +84,8 @@
                 <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-4">Support</h4>
                 <ul class="space-y-2 text-sm">
                     <li><a href="{{ route('marketing.about') }}" class="hover:text-white transition-colors">Contact Support</a></li>
-                    <li><a href="#" class="hover:text-white transition-colors">Privacy Policy</a></li>
+                    <li><a href="{{ route('marketing.privacy') }}" class="hover:text-white transition-colors">Privacy Policy</a></li>
+                    <li><a href="{{ route('marketing.terms') }}" class="hover:text-white transition-colors">Terms of Service</a></li>
                 </ul>
             </div>
 

@@ -24,31 +24,47 @@
                 <li>Dynamic subdomains (e.g. <code>yourstore.{{ \App\Support\TenantUrl::centralDomain() }}</code>) and verified custom domain integrations.</li>
                 <li>Comprehensive merchant inventory systems featuring custom multi-option product variants.</li>
                 <li>Simulated Stripe payment gateway processing for storefront checkouts and billing invoices.</li>
-            </ul>
+                            </ul>
         </div>
 
         <!-- Contact Form Card -->
-        <div class="bg-slate-50 border border-slate-100 rounded-3xl p-8 space-y-6">
+        <div id="contact" class="bg-slate-50 border border-slate-100 rounded-3xl p-8 space-y-6 scroll-mt-24">
             <div>
                 <h3 class="text-lg font-bold text-slate-900">Get in Touch</h3>
                 <p class="text-xs text-slate-400">Have questions about subscription tiers, enterprise scaling, or custom domains? Send us a message.</p>
             </div>
-            
-            <form action="#" method="GET" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Your Name</label>
-                    <input type="text" required placeholder="John Doe" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs">
+
+            @if ($errors->any())
+                <div class="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-lg">
+                    <ul class="list-disc pl-4 space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <form action="{{ route('marketing.contact') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                @csrf
+                {{-- Honeypot: hidden from people, bots tend to fill it --}}
+                <div class="hidden" aria-hidden="true">
+                    <label for="website">Website</label>
+                    <input type="text" name="website" id="website" tabindex="-1" autocomplete="off">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
-                    <input type="email" required placeholder="john@example.com" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs">
+                    <label for="contact_name" class="block text-xs font-semibold text-slate-600 mb-1">Your Name</label>
+                    <input type="text" id="contact_name" name="name" required maxlength="100" value="{{ old('name') }}" placeholder="John Doe" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs">
+                </div>
+                <div>
+                    <label for="contact_email" class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
+                    <input type="email" id="contact_email" name="email" required value="{{ old('email') }}" placeholder="john@example.com" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs">
                 </div>
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Message</label>
-                    <textarea rows="4" required placeholder="Describe your inquiry..." class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs"></textarea>
+                    <label for="contact_message" class="block text-xs font-semibold text-slate-600 mb-1">Message</label>
+                    <textarea id="contact_message" name="message" rows="4" required minlength="10" maxlength="5000" placeholder="Describe your inquiry..." class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs">{{ old('message') }}</textarea>
                 </div>
                 <div class="sm:col-span-2 flex justify-end">
-                    <button type="button" onclick="alert('Message simulation received! We will get back to you shortly.')" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-colors">
+                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-colors">
                         Send Message
                     </button>
                 </div>
