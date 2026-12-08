@@ -193,8 +193,78 @@
         <label for="text_block_html" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Content</label>
         @include('client.partials.rich-text-editor', [
             'name' => 'text_block_html',
-            'value' => old('text_block_html', $config['html'] ?? ''),
+            'value' => old('text_block_html', ($section->section_type ?? null) === 'text_block' ? ($config['html'] ?? '') : ''),
         ])
+    </div>
+
+    <!-- IMAGE WITH TEXT (heading = the section title above) -->
+    <div id="config-image_text" class="config-block space-y-4 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+        <p class="text-xs text-slate-500">The section <strong>Title</strong> above is shown as the heading next to the image.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+                <label for="image_text_image" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Image</label>
+                @include('client.partials.media-field', ['name' => 'image_text_image', 'id' => 'image_text_image', 'value' => old('image_text_image', $config['image_url'] ?? ''), 'inputClass' => 'w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs'])
+            </div>
+            <div>
+                <label for="image_text_position" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Image position</label>
+                <select name="image_text_position" id="image_text_position" class="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs bg-white">
+                    @foreach(['left' => 'Image on the left', 'right' => 'Image on the right'] as $val => $label)
+                        <option value="{{ $val }}" {{ old('image_text_position', $config['image_position'] ?? 'left') === $val ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        <div>
+            <label for="image_text_alt" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Image description (alt text)</label>
+            <input type="text" name="image_text_alt" id="image_text_alt" maxlength="255" value="{{ old('image_text_alt', $config['alt'] ?? '') }}" placeholder="What the image shows, for screen readers" class="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs">
+        </div>
+        <div>
+            <label for="image_text_html" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Text</label>
+            @include('client.partials.rich-text-editor', ['name' => 'image_text_html', 'value' => old('image_text_html', ($section->section_type ?? null) === 'image_text' ? ($config['html'] ?? '') : '')])
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+                <label for="image_text_button_label" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Button label (optional)</label>
+                <input type="text" name="image_text_button_label" id="image_text_button_label" maxlength="60" value="{{ old('image_text_button_label', $config['button_label'] ?? '') }}" placeholder="e.g. Shop the collection" class="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs">
+            </div>
+            <div>
+                <label for="image_text_button_url" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Button link</label>
+                <input type="text" name="image_text_button_url" id="image_text_button_url" value="{{ old('image_text_button_url', $config['button_url'] ?? '') }}" placeholder="/pages/about or https://…" class="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs">
+            </div>
+        </div>
+    </div>
+
+    <!-- VIDEO -->
+    <div id="config-video" class="config-block space-y-3 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+        <div>
+            <label for="video_url" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">YouTube or Vimeo link</label>
+            <input type="text" inputmode="url" name="video_url" id="video_url" value="{{ old('video_url', $config['url'] ?? '') }}" placeholder="https://www.youtube.com/watch?v=… or https://vimeo.com/123456" class="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs">
+            <p class="text-xs text-slate-400 mt-1">Paste the video's page or share link. Only YouTube and Vimeo are supported; embed code is not accepted.</p>
+        </div>
+        <div>
+            <label for="video_caption" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Caption (optional)</label>
+            <input type="text" name="video_caption" id="video_caption" maxlength="255" value="{{ old('video_caption', $config['caption'] ?? '') }}" class="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs">
+        </div>
+    </div>
+
+    <!-- DIVIDER / SPACER -->
+    <div id="config-divider" class="config-block grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+        <div>
+            <label for="divider_style" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Style</label>
+            <select name="divider_style" id="divider_style" class="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs bg-white">
+                @foreach(['line' => 'Line', 'space' => 'Blank space'] as $val => $label)
+                    <option value="{{ $val }}" {{ old('divider_style', $config['style'] ?? 'line') === $val ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label for="divider_size" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Spacing</label>
+            <select name="divider_size" id="divider_size" class="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs bg-white">
+                @foreach(['sm' => 'Small', 'md' => 'Medium', 'lg' => 'Large'] as $val => $label)
+                    <option value="{{ $val }}" {{ old('divider_size', $config['size'] ?? 'md') === $val ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
     </div>
 
     <!-- SEO BLOCK -->

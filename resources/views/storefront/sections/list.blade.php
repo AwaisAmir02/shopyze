@@ -35,6 +35,18 @@
             <x-storefront.text-block :title="$section['title']" :subtitle="$section['subtitle']" :html="$section['data']['html']" />
             @break
 
+        @case('image_text')
+            <x-storefront.image-text :title="$section['title']" :subtitle="$section['subtitle']" :data="$section['data']" />
+            @break
+
+        @case('video')
+            <x-storefront.video-embed :title="$section['title']" :subtitle="$section['subtitle']" :src="$section['data']['src']" :caption="$section['data']['caption']" />
+            @break
+
+        @case('divider')
+            <x-storefront.divider :style="$section['data']['style']" :size="$section['data']['size']" />
+            @break
+
         @case('seo_block')
             <x-storefront.seo-block :tenant="$tenant" />
             @break

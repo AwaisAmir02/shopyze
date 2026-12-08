@@ -17,6 +17,9 @@ class StorefrontSection extends Model
         'testimonials',
         'image_gallery',
         'text_block',
+        'image_text',
+        'video',
+        'divider',
         'seo_block',
     ];
 
@@ -29,6 +32,9 @@ class StorefrontSection extends Model
         'testimonials' => 'Testimonials',
         'image_gallery' => 'Image gallery',
         'text_block' => 'Text (rich text)',
+        'image_text' => 'Image with text',
+        'video' => 'Video (YouTube / Vimeo)',
+        'divider' => 'Divider / spacer',
         'seo_block' => 'SEO content block',
     ];
 

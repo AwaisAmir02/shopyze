@@ -3,10 +3,12 @@
 namespace App\Services\Storefront;
 
 use App\Models\Category;
+use App\Models\MenuItem;
 use App\Models\Product;
 use App\Models\StorefrontSection;
 use App\Models\Testimonial;
 use App\Support\RichText;
+use App\Support\VideoEmbed;
 use Illuminate\Support\Collection;
 
 /**
@@ -45,6 +47,12 @@ class SectionRenderer
             // Sanitized on save too; again here so rows written by any other
             // path (seeders, imports, older code) are safe to print raw.
             'text_block' => RichText::isBlank($config['html'] ?? '') ? null : ['html' => RichText::sanitize($config['html'])],
+            'image_text' => $this->imageText($config, $section->title),
+            'video' => ($src = VideoEmbed::embedUrl($config)) ? ['src' => $src, 'provider' => $config['provider'], 'caption' => $config['caption'] ?? null] : null,
+            'divider' => [
+                'style' => ($config['style'] ?? 'line') === 'space' ? 'space' : 'line',
+                'size' => in_array($config['size'] ?? 'md', ['sm', 'md', 'lg'], true) ? $config['size'] ?? 'md' : 'md',
+            ],
             'seo_block' => [],
             default => null,
         };
@@ -58,6 +66,30 @@ class SectionRenderer
             'title' => $section->title,
             'subtitle' => $section->subtitle,
             'data' => $data,
+        ];
+    }
+
+    /** Null when there is nothing to show (no image, text or heading). */
+    private function imageText(array $config, ?string $title): ?array
+    {
+        $html = RichText::isBlank($config['html'] ?? '') ? '' : RichText::sanitize($config['html']);
+        $image = (string) ($config['image_url'] ?? '');
+        $buttonUrl = (string) ($config['button_url'] ?? '');
+        $buttonLabel = (string) ($config['button_label'] ?? '');
+
+        if ($image === '' && $html === '' && ! $title) {
+            return null;
+        }
+
+        return [
+            'image_url' => $image,
+            'alt' => (string) ($config['alt'] ?? ''),
+            'html' => $html,
+            'image_position' => ($config['image_position'] ?? 'left') === 'right' ? 'right' : 'left',
+            // Re-checked here so a stored javascript: link can never render.
+            'button' => $buttonLabel !== '' && preg_match(MenuItem::URL_PATTERN, $buttonUrl)
+                ? ['label' => $buttonLabel, 'url' => $buttonUrl]
+                : null,
         ];
     }
 

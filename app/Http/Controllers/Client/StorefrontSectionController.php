@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\MenuItem;
+use App\Services\Media\MediaLibrary;
 use App\Support\RichText;
+use App\Support\VideoEmbed;
 use App\Support\TenantRule;
 use App\Models\ActivityLog;
 use App\Models\Category;
@@ -50,8 +53,7 @@ class StorefrontSectionController extends Controller
             'section_type' => 'required|in:' . implode(',', $this->typesFor($page)),
             'title' => 'nullable|string|max:255',
             'subtitle' => 'nullable|string|max:255',
-            'text_block_html' => 'nullable|string|max:' . RichText::MAX_LENGTH,
-        ]);
+        ] + $this->configRules(), $this->configMessages());
 
         $nextOrder = (int) (StorefrontSection::where('page_id', $page?->id)->max('sort_order') ?? -1) + 1;
 
@@ -92,8 +94,7 @@ class StorefrontSectionController extends Controller
             'section_type' => 'required|in:' . implode(',', $this->typesFor($page)),
             'title' => 'nullable|string|max:255',
             'subtitle' => 'nullable|string|max:255',
-            'text_block_html' => 'nullable|string|max:' . RichText::MAX_LENGTH,
-        ]);
+        ] + $this->configRules(), $this->configMessages());
 
         $section->update([
             'section_type' => $request->section_type,
@@ -170,6 +171,44 @@ class StorefrontSectionController extends Controller
             : redirect()->route('client.appearance.sections.index')->with('success', $message);
     }
 
+    /** Validation for the type-specific fields; each applies only to its own type. */
+    private function configRules(): array
+    {
+        $only = fn (string $type) => 'exclude_unless:section_type,' . $type;
+
+        return [
+            'text_block_html' => 'nullable|string|max:' . RichText::MAX_LENGTH,
+
+            'image_text_image' => array_merge([$only('image_text'), 'required'], MediaLibrary::urlRules()),
+            'image_text_alt' => [$only('image_text'), 'nullable', 'string', 'max:255'],
+            'image_text_html' => [$only('image_text'), 'nullable', 'string', 'max:' . RichText::MAX_LENGTH],
+            'image_text_button_label' => [$only('image_text'), 'nullable', 'string', 'max:60', 'required_with:image_text_button_url'],
+            'image_text_button_url' => [$only('image_text'), 'nullable', 'string', 'max:2048', 'regex:' . MenuItem::URL_PATTERN, 'required_with:image_text_button_label'],
+            'image_text_position' => [$only('image_text'), 'required', 'in:left,right'],
+
+            'video_url' => [$only('video'), 'required', 'string', 'max:500', function ($attribute, $value, $fail) {
+                if (! VideoEmbed::parse($value)) {
+                    $fail('Enter a YouTube or Vimeo video link, e.g. https://www.youtube.com/watch?v=… or https://vimeo.com/123456. Other sites and embed code are not accepted.');
+                }
+            }],
+            'video_caption' => [$only('video'), 'nullable', 'string', 'max:255'],
+
+            'divider_style' => [$only('divider'), 'required', 'in:line,space'],
+            'divider_size' => [$only('divider'), 'required', 'in:sm,md,lg'],
+        ];
+    }
+
+    private function configMessages(): array
+    {
+        return [
+            'image_text_image.required' => 'Choose an image for the image-with-text section.',
+            'image_text_button_label.required_with' => 'Give the button a label, or clear its link.',
+            'image_text_button_url.required_with' => 'Give the button a link, or clear its label.',
+            'image_text_button_url.regex' => 'The button link must be a full web address (https://…), a path on your store starting with / (e.g. /pages/about), #anchor, mailto: or tel: link.',
+            'video_url.required' => 'Paste the YouTube or Vimeo link of the video.',
+        ];
+    }
+
     /**
      * Translate the type-specific request fields into the section's config shape.
      */
@@ -215,6 +254,24 @@ class StorefrontSectionController extends Controller
             ],
             'text_block' => [
                 'html' => RichText::sanitize($request->input('text_block_html')),
+            ],
+            'image_text' => [
+                'image_url' => trim((string) $request->input('image_text_image')),
+                'alt' => trim((string) $request->input('image_text_alt')),
+                'html' => RichText::sanitize($request->input('image_text_html')),
+                'button_label' => trim((string) $request->input('image_text_button_label')),
+                'button_url' => trim((string) $request->input('image_text_button_url')),
+                'image_position' => $request->input('image_text_position') === 'right' ? 'right' : 'left',
+            ],
+            // Only the provider and id are kept for the embed; the URL is
+            // stored so the form can show what the merchant pasted.
+            'video' => (VideoEmbed::parse($request->input('video_url')) ?? []) + [
+                'url' => trim((string) $request->input('video_url')),
+                'caption' => trim((string) $request->input('video_caption')),
+            ],
+            'divider' => [
+                'style' => $request->input('divider_style') === 'space' ? 'space' : 'line',
+                'size' => in_array($request->input('divider_size'), ['sm', 'md', 'lg'], true) ? $request->input('divider_size') : 'md',
             ],
             'seo_block' => [],
             default => [],
