@@ -16,26 +16,21 @@ class CheckSubscriptionStatus
         if (app()->bound('tenant')) {
             $tenant = app('tenant');
 
-            // Load active subscription
-            $activeSubscription = $tenant->subscriptions()
-                ->where('status', 'active')
-                ->where('ends_at', '>=', now())
-                ->first();
-
             // If tenant is suspended or has no active subscription
-            if ($tenant->status === 'suspended' || !$activeSubscription) {
+            if (! $tenant->isOperational()) {
                 // Scoping client panel paths
                 if ($request->is('admin') || $request->is('admin/*')) {
                     $routeName = $request->route() ? $request->route()->getName() : null;
 
-                    // Allow login, logout, billing, and payment/callback paths
+                    // Allow login, logout and the billing page/renewal. The billing
+                    // page is open to staff too (read-only notice), otherwise staff
+                    // were redirected to a page that 403'd - a dead end.
                     $allowedRoutes = [
                         'client.login',
                         'client.login.submit',
                         'client.logout',
                         'client.billing',
                         'client.billing.pay',
-                        'client.billing.callback',
                     ];
 
                     if ($routeName && in_array($routeName, $allowedRoutes)) {

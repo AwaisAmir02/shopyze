@@ -21,7 +21,7 @@
         <div class="space-y-1">
             <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Subscription Status</span>
             <div>
-                @if($tenant->status === 'active')
+                @if($isOperational)
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-250">
                         Active
                     </span>
@@ -37,13 +37,22 @@
         </div>
 
         <div class="text-right">
-            <form action="{{ route('client.billing.pay') }}" method="POST">
-                @csrf
-                <button type="submit" class="w-full md:w-auto px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all">
-                    Simulate Payment to Renew (1 Month)
-                </button>
-            </form>
-            <p class="text-[10px] text-slate-400 mt-2 font-medium">Adds 30 days to your current subscription.</p>
+            @if($isOwner)
+                <form action="{{ route('client.billing.pay') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="w-full md:w-auto px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all">
+                        Simulate Payment to Renew (1 Month)
+                    </button>
+                </form>
+                <p class="text-[10px] text-slate-400 mt-2 font-medium">Adds 30 days to your current subscription.</p>
+            @else
+                <p class="text-xs text-slate-500 font-medium text-left md:text-right">
+                    Only the store owner can renew the subscription.
+                    @unless($isOperational)
+                        <span class="block mt-1 text-rose-700 font-semibold">The store admin is locked until the owner renews. Please contact them.</span>
+                    @endunless
+                </p>
+            @endif
         </div>
     </div>
 

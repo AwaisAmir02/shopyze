@@ -65,6 +65,29 @@ class Tenant extends Model
         return $this->belongsTo(Plan::class);
     }
 
+    /**
+     * The subscription currently granting access (status active, not past its
+     * end date), or null.
+     */
+    public function activeSubscription(): ?Subscription
+    {
+        return $this->subscriptions()
+            ->where('status', 'active')
+            ->where('ends_at', '>=', now())
+            ->latest('ends_at')
+            ->first();
+    }
+
+    /**
+     * Whether the store is usable: not suspended and holding an active
+     * subscription. Single definition shared by CheckSubscriptionStatus and
+     * the billing page so they can never disagree.
+     */
+    public function isOperational(): bool
+    {
+        return $this->status !== 'suspended' && $this->activeSubscription() !== null;
+    }
+
     public function domains(): HasMany
     {
         return $this->hasMany(Domain::class);

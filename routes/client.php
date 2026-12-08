@@ -35,6 +35,10 @@ Route::middleware(['auth:client'])->group(function () {
     // Promotional discount coupons
     Route::resource('coupons', CouponController::class)->except(['show']);
 
+    // Subscription status - visible to owner AND staff, because an expired
+    // subscription redirects every admin page here. Renewal is owner-only below.
+    Route::get('billing', [BillingController::class, 'index'])->name('billing');
+
     // Shipping & Tax Settings
     Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
@@ -64,8 +68,7 @@ Route::middleware(['auth:client'])->group(function () {
             ->parameters(['testimonials' => 'testimonial'])
             ->names('appearance.testimonials');
 
-        // Subscription & Billing Renewal
-        Route::get('billing', [BillingController::class, 'index'])->name('billing');
+        // Subscription renewal (payment)
         Route::post('billing/pay', [BillingController::class, 'pay'])->name('billing.pay');
     });
 });
