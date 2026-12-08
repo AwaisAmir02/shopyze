@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Support\TenantRule;
 use App\Models\Coupon;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
@@ -32,7 +33,8 @@ class CouponController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'code' => 'required|string|unique:coupons,code|max:50',
+            // Unique within this store only (DB index is (tenant_id, code)).
+            'code' => ['required', 'string', 'max:50', TenantRule::unique('coupons', 'code')],
             'discount_type' => 'required|in:fixed,percentage',
             'value' => 'required|numeric|min:0',
             'starts_at' => 'required|date',
@@ -66,7 +68,7 @@ class CouponController extends Controller
     public function update(Request $request, Coupon $coupon)
     {
         $request->validate([
-            'code' => 'required|string|unique:coupons,code,' . $coupon->id . '|max:50',
+            'code' => ['required', 'string', 'max:50', TenantRule::unique('coupons', 'code')->ignore($coupon->id)],
             'discount_type' => 'required|in:fixed,percentage',
             'value' => 'required|numeric|min:0',
             'starts_at' => 'required|date',

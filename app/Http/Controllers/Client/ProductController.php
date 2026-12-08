@@ -54,7 +54,8 @@ class ProductController extends Controller
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
-            'sku' => 'required|string|unique:products,sku|max:255',
+            // Unique within this store only (DB index is (tenant_id, sku)).
+            'sku' => ['required', 'string', 'max:255', TenantRule::unique('products', 'sku')],
             'stock_qty' => 'required|integer|min:0',
             'category_id' => ['required', TenantRule::exists('categories')],
             'status' => 'required|in:active,inactive',
@@ -71,7 +72,7 @@ class ProductController extends Controller
             $product = Product::create([
                 'category_id' => $request->category_id,
                 'name' => $request->name,
-                'slug' => Str::slug($request->name),
+                'slug' => $this->uniqueSlug($request->name),
                 'description' => $request->description,
                 'price' => $request->price,
                 'sku' => $request->sku,
@@ -142,7 +143,7 @@ class ProductController extends Controller
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
-            'sku' => 'required|string|unique:products,sku,' . $product->id . '|max:255',
+            'sku' => ['required', 'string', 'max:255', TenantRule::unique('products', 'sku')->ignore($product->id)],
             'stock_qty' => 'required|integer|min:0',
             'category_id' => ['required', TenantRule::exists('categories')],
             'status' => 'required|in:active,inactive',
@@ -158,7 +159,7 @@ class ProductController extends Controller
             $product->update([
                 'category_id' => $request->category_id,
                 'name' => $request->name,
-                'slug' => Str::slug($request->name),
+                'slug' => $this->uniqueSlug($request->name, $product->id),
                 'description' => $request->description,
                 'price' => $request->price,
                 'sku' => $request->sku,
@@ -232,5 +233,26 @@ class ProductController extends Controller
         ActivityLog::log('product.deleted', "Deleted product \"{$productName}\"");
 
         return redirect()->route('client.products.index')->with('success', 'Product removed from catalog.');
+    }
+
+    /**
+     * A slug unique within the current store ("tee", "tee-2", ...). The
+     * storefront looks products up by slug, so two same-named products used
+     * to share one URL and the second could never be opened.
+     */
+    private function uniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'product';
+        $slug = $base;
+        $n = 2;
+
+        // Product queries are tenant-scoped by BelongsToTenant.
+        while (Product::where('slug', $slug)
+            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->exists()) {
+            $slug = $base . '-' . $n++;
+        }
+
+        return $slug;
     }
 }
