@@ -11,7 +11,7 @@
             </span>
         </div>
         <h2 class="mt-6 text-center text-3xl font-extrabold text-slate-900">
-            Shopyze Admin Portal
+            GetShopyze Admin Portal
         </h2>
         <p class="mt-2 text-center text-sm text-slate-600">
             Sign in to manage the SaaS platform

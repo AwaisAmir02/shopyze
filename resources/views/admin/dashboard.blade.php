@@ -7,7 +7,7 @@
     <!-- Header -->
     <div>
         <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Overview</h1>
-        <p class="mt-1 text-sm text-slate-500">Welcome to your Shopyze management dashboard. Here is a summary of the platform's current status.</p>
+        <p class="mt-1 text-sm text-slate-500">Welcome to your GetShopyze management dashboard. Here is a summary of the platform's current status.</p>
     </div>
 
     <!-- Stats Grid -->

@@ -25,7 +25,7 @@ class StoreProvisioned extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Your Shopyze store \"{$this->tenant->name}\" is ready",
+            subject: "Your GetShopyze store \"{$this->tenant->name}\" is ready",
         );
     }
 

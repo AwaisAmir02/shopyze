@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'GetShopyze'),
 
     /*
     | Bare hostname of the platform (marketing site + super-admin), e.g.

@@ -10,7 +10,7 @@
             Back to Tickets
         </a>
         <h1 class="text-2xl font-bold text-slate-900">New Support Ticket</h1>
-        <p class="text-sm text-slate-500">Describe what you need help with and Shopyze will respond.</p>
+        <p class="text-sm text-slate-500">Describe what you need help with and GetShopyze will respond.</p>
     </div>
 
     <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-6 sm:p-8">

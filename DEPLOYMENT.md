@@ -1,4 +1,4 @@
-# Shopyze — Production Deployment Checklist
+# GetShopyze — Production Deployment Checklist
 
 Production: `https://ecommerce.aeworkspvtltd.com` (Hostinger / StackCP).
 Tenant stores live at `https://<slug>.ecommerce.aeworkspvtltd.com`.

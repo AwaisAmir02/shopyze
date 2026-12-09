@@ -41,7 +41,7 @@ class SupportTicketController extends Controller
             'status' => 'open',
         ]);
 
-        return redirect()->route('client.support.show', $ticket)->with('success', 'Support ticket submitted. Shopyze will respond shortly.');
+        return redirect()->route('client.support.show', $ticket)->with('success', 'Support ticket submitted. GetShopyze will respond shortly.');
     }
 
     /**

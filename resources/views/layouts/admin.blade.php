@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Super Admin') - Shopyze</title>
+    <title>@yield('title', 'Super Admin') - GetShopyze</title>
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +26,7 @@
                 <span class="p-1.5 bg-indigo-600 rounded-lg text-white">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
                 </span>
-                Shopyze <span class="text-xs font-semibold text-indigo-400">Admin</span>
+                GetShopyze <span class="text-xs font-semibold text-indigo-400">Admin</span>
             </span>
         </div>
         <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
@@ -75,7 +75,7 @@
         <!-- Header for mobile or top bar -->
         @auth('admin')
         <header class="h-16 border-b border-slate-200 bg-white flex items-center justify-between px-6 md:justify-end">
-            <span class="md:hidden text-lg font-bold text-slate-800">Shopyze Admin</span>
+            <span class="md:hidden text-lg font-bold text-slate-800">GetShopyze Admin</span>
             <div class="flex items-center gap-4">
                 <span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-semibold">System Online</span>
             </div>

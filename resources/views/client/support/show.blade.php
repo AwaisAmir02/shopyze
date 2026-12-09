@@ -32,7 +32,7 @@
         @foreach($ticket->replies as $reply)
             <div class="p-6 {{ $reply->author_type === \App\Models\Admin::class ? 'bg-indigo-50/40' : '' }}">
                 <div class="flex items-center gap-2 mb-2">
-                    <span class="text-xs font-bold text-slate-900">{{ $reply->author_type === \App\Models\Admin::class ? 'Shopyze Support' : 'You' }}</span>
+                    <span class="text-xs font-bold text-slate-900">{{ $reply->author_type === \App\Models\Admin::class ? 'GetShopyze Support' : 'You' }}</span>
                     <span class="text-[10px] text-slate-400">{{ $reply->created_at->format('M d, Y H:i') }}</span>
                 </div>
                 <p class="text-sm text-slate-700 whitespace-pre-line">{{ $reply->body }}</p>

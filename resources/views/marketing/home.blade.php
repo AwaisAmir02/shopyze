@@ -8,13 +8,13 @@
     <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:16px_16px]"></div>
     <div class="max-w-7xl mx-auto text-center relative z-10 space-y-8">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-500/10 text-indigo-400 text-xs font-bold tracking-wider uppercase rounded-full border border-indigo-400/20">
-            Now Powered by Shopyze SaaS
+            Now Powered by GetShopyze SaaS
         </span>
         <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight max-w-4xl mx-auto leading-tight bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-transparent">
             Launch Your E-Commerce Store in Minutes
         </h1>
         <p class="text-lg sm:text-xl text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Shopyze gives you the inventory management, order processing, and theme customization tools you need to run a professional online storefront.
+            GetShopyze gives you the inventory management, order processing, and theme customization tools you need to run a professional online storefront.
         </p>
         <div class="flex flex-wrap items-center justify-center gap-4">
             <a href="{{ route('marketing.pricing') }}" class="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-base font-bold rounded-2xl shadow-xl shadow-indigo-900/30 hover:shadow-indigo-900/50 transition-all transform hover:-translate-y-0.5">
@@ -32,7 +32,7 @@
     <div class="max-w-7xl mx-auto">
         <div class="text-center max-w-3xl mx-auto mb-16 space-y-4">
             <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900">Everything You Need to Sell Online</h2>
-            <p class="text-slate-500">Shopyze packs premium store builder tools inside an intuitive dashboard.</p>
+            <p class="text-slate-500">GetShopyze packs premium store builder tools inside an intuitive dashboard.</p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">

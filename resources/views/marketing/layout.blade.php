@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Launch Your Online Store') - Shopyze</title>
+    <title>@yield('title', 'Launch Your Online Store') - GetShopyze</title>
     <!-- Inter & Outfit Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +27,7 @@
                 <span class="p-2 bg-indigo-600 rounded-xl text-white shadow-md shadow-indigo-100">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
                 </span>
-                <span class="text-xl font-extrabold text-slate-900 tracking-tight">Shopyze</span>
+                <span class="text-xl font-extrabold text-slate-900 tracking-tight">GetShopyze</span>
             </a>
             
             <nav class="hidden md:flex items-center gap-8">
@@ -67,7 +67,7 @@
                     <span class="p-1.5 bg-indigo-600 rounded-lg text-white">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
                     </span>
-                    <span class="text-lg font-bold text-white tracking-tight">Shopyze</span>
+                    <span class="text-lg font-bold text-white tracking-tight">GetShopyze</span>
                 </div>
                 <p class="text-sm text-slate-500">The easiest way to launch, run, and scale your independent online shop.</p>
             </div>
@@ -99,7 +99,7 @@
         </div>
         
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-8 border-t border-slate-800 text-center text-xs text-slate-600">
-            <p>&copy; {{ date('Y') }} Shopyze SaaS. All rights reserved. Created for independent businesses globally.</p>
+            <p>&copy; {{ date('Y') }} GetShopyze SaaS. All rights reserved. Created for independent businesses globally.</p>
         </div>
     </footer>
 

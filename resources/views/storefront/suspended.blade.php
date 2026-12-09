@@ -44,7 +44,7 @@
         </p>
 
         <p class="text-xs text-slate-400 font-semibold">
-            &copy; {{ date('Y') }} {{ $tenant->name }}. Powered by <span class="font-bold text-slate-500">Shopyze</span>.
+            &copy; {{ date('Y') }} {{ $tenant->name }}. Powered by <span class="font-bold text-slate-500">GetShopyze</span>.
         </p>
     </div>
 

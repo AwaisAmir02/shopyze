@@ -301,7 +301,7 @@
                     @endif
                 </a>
                 <p class="text-xs text-slate-400 font-medium leading-relaxed">
-                    {{ app('tenant')->about_text ?? (app('tenant')->tagline ?? 'Premium shopping experience powered by Shopyze.') }}
+                    {{ app('tenant')->about_text ?? (app('tenant')->tagline ?? 'Premium shopping experience powered by GetShopyze.') }}
                 </p>
                 <div class="flex gap-3 text-slate-400">
                     @if(app('tenant')->facebook_url)
@@ -380,7 +380,7 @@
         <!-- Payment Icons & Copyright -->
         <div class="border-t border-slate-100 bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8">
             <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-                <p class="text-xs text-slate-400 font-semibold">&copy; {{ date('Y') }} {{ app('tenant')->name }}. Powered by <span class="font-bold text-slate-650">Shopyze</span>.</p>
+                <p class="text-xs text-slate-400 font-semibold">&copy; {{ date('Y') }} {{ app('tenant')->name }}. Powered by <span class="font-bold text-slate-650">GetShopyze</span>.</p>
 
                 <!-- Trust Payment Icons -->
                 <div class="flex items-center gap-2.5 opacity-80">

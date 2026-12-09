@@ -1,13 +1,13 @@
 @extends('marketing.layout')
 
-@section('title', 'About Shopyze & Contact Us')
+@section('title', 'About GetShopyze & Contact Us')
 
 @section('content')
 <section class="py-16 bg-white px-4 sm:px-6 lg:px-8">
     <div class="max-w-4xl mx-auto space-y-12">
         <!-- Header -->
         <div class="text-center space-y-4">
-            <h1 class="text-4xl font-extrabold text-slate-900 tracking-tight">About Shopyze</h1>
+            <h1 class="text-4xl font-extrabold text-slate-900 tracking-tight">About GetShopyze</h1>
             <p class="text-lg text-slate-500">We empower independent merchants to build, launch, and grow their own digital stores.</p>
         </div>
 
@@ -15,7 +15,7 @@
         <div class="prose prose-slate max-w-none space-y-6">
             <h3 class="text-xl font-bold text-slate-900">Our Mission</h3>
             <p class="text-slate-600 leading-relaxed">
-                Shopyze was built to democratize e-commerce. We believe starting an online business should not require a dedicated software engineering team. By resolving the complexities of tenant data isolation, database management, and domain routing under the hood, we allow you to focus entirely on what matters most: your products and your customers.
+                GetShopyze was built to democratize e-commerce. We believe starting an online business should not require a dedicated software engineering team. By resolving the complexities of tenant data isolation, database management, and domain routing under the hood, we allow you to focus entirely on what matters most: your products and your customers.
             </p>
 
             <h3 class="text-xl font-bold text-slate-900">Platform Features</h3>

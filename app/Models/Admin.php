@@ -29,7 +29,7 @@ class Admin extends Authenticatable
     {
         $this->notify(new ResetPasswordLink(
             route('admin.password.reset', ['token' => $token, 'email' => $this->email]),
-            'Shopyze Super Admin'
+            'GetShopyze Super Admin'
         ));
     }
 }
