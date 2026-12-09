@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
+    public const MAX_IMAGES = 20;
+
     /**
      * Display a listing of store products.
      */
@@ -60,7 +62,9 @@ class ProductController extends Controller
             'stock_qty' => 'required|integer|min:0',
             'category_id' => ['required', TenantRule::exists('categories')],
             'status' => 'required|in:active,inactive',
-            'image_url' => MediaLibrary::urlRules(),
+            // One per image, plus the form's always-sent blank entry.
+            'image_urls' => 'nullable|array|max:' . (self::MAX_IMAGES + 1),
+            'image_urls.*' => MediaLibrary::urlRules(),
             // Variants
             'variant_names' => 'nullable|array',
             'variant_values' => 'nullable|array',
@@ -81,21 +85,10 @@ class ProductController extends Controller
                 'status' => $request->status,
             ]);
 
-            // 3. Create Product Image if URL provided
-            if ($request->filled('image_url')) {
-                ProductImage::create([
-                    'product_id' => $product->id,
-                    'path' => $request->image_url,
-                    'sort_order' => 1,
-                ]);
-            } else {
-                // Fallback dummy image
-                ProductImage::create([
-                    'product_id' => $product->id,
-                    'path' => 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop&q=60',
-                    'sort_order' => 1,
-                ]);
-            }
+            // 3. Create Product Images (a placeholder if none were given)
+            $this->saveImages($product, $this->imagePaths($request) ?: [
+                'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop&q=60',
+            ]);
 
             // 4. Create Product Variants
             if ($request->filled('variant_names')) {
@@ -148,7 +141,9 @@ class ProductController extends Controller
             'stock_qty' => 'required|integer|min:0',
             'category_id' => ['required', TenantRule::exists('categories')],
             'status' => 'required|in:active,inactive',
-            'image_url' => MediaLibrary::urlRules(),
+            // One per image, plus the form's always-sent blank entry.
+            'image_urls' => 'nullable|array|max:' . (self::MAX_IMAGES + 1),
+            'image_urls.*' => MediaLibrary::urlRules(),
             // Variants
             'variant_names' => 'nullable|array',
             'variant_values' => 'nullable|array',
@@ -168,18 +163,10 @@ class ProductController extends Controller
                 'status' => $request->status,
             ]);
 
-            // Update Image if changed
-            if ($request->filled('image_url')) {
-                $image = $product->images()->first();
-                if ($image) {
-                    $image->update(['path' => $request->image_url]);
-                } else {
-                    ProductImage::create([
-                        'product_id' => $product->id,
-                        'path' => $request->image_url,
-                        'sort_order' => 1,
-                    ]);
-                }
+            // Replace the images with the submitted list (untouched if not sent)
+            if ($request->has('image_urls')) {
+                $product->images()->delete();
+                $this->saveImages($product, $this->imagePaths($request));
             }
 
             // Sync/Recreate Variants (Simple delete and insert for MVP)
@@ -234,6 +221,26 @@ class ProductController extends Controller
         ActivityLog::log('product.deleted', "Deleted product \"{$productName}\"");
 
         return redirect()->route('client.products.index')->with('success', 'Product removed from catalog.');
+    }
+
+    /** Submitted image paths in order, without blanks or repeats. */
+    private function imagePaths(Request $request): array
+    {
+        return collect($request->input('image_urls', []))
+            ->map(fn ($path) => trim((string) $path))
+            ->filter()->unique()->values()->all();
+    }
+
+    /** The first path is the main image (lowest sort_order). */
+    private function saveImages(Product $product, array $paths): void
+    {
+        foreach ($paths as $index => $path) {
+            ProductImage::create([
+                'product_id' => $product->id,
+                'path' => $path,
+                'sort_order' => $index + 1,
+            ]);
+        }
     }
 
     /**

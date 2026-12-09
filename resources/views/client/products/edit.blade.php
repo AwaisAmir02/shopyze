@@ -82,15 +82,8 @@
                         class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
                 </div>
 
-                @php
-                    $imageUrl = $product->images->first() ? $product->images->first()->path : '';
-                @endphp
-
-                <!-- Image URL -->
-                <div>
-                    <label for="image_url" class="block text-sm font-semibold text-slate-700">Product Image</label>
-                    @include('client.partials.media-field', ['name' => 'image_url', 'id' => 'image_url', 'value' => old('image_url', $imageUrl), 'placeholder' => 'Choose from the library or paste https://…', 'class' => 'mt-1', 'inputClass' => 'px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm'])
-                </div>
+                <!-- Images -->
+                @include('client.products._images', ['images' => $product->images->pluck('path')->all()])
 
                 <!-- Description -->
                 <div class="sm:col-span-2">
