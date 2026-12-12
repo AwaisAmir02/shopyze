@@ -141,7 +141,7 @@ class CatalogController extends Controller
     {
         $product = Product::where('slug', $slug)
             ->where('status', 'active')
-            ->with(['images', 'variants', 'category'])
+            ->with(['images', 'variants.images', 'category'])
             ->firstOrFail();
 
         $inWishlist = in_array($product->id, $this->wishlistProductIds(), true);

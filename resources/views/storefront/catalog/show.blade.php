@@ -20,26 +20,30 @@
     </nav>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm">
-        <!-- Image Gallery -->
+        <!-- Image Gallery: the product's images, or the chosen variant's own images if it has any -->
+        @php
+            $defaultGallery = $product->images->pluck('path')->values()->all();
+            $variantGalleries = $product->variants->filter(fn ($v) => $v->images->isNotEmpty())
+                ->mapWithKeys(fn ($v) => [$v->id => $v->images->pluck('path')->values()->all()])->all();
+            $startVariant = $product->variants->first();
+            $gallery = ($startVariant && isset($variantGalleries[$startVariant->id])) ? $variantGalleries[$startVariant->id] : $defaultGallery;
+        @endphp
         <div class="space-y-4">
             <div class="overflow-hidden rounded-2xl border border-slate-100 aspect-w-4 aspect-h-3 bg-slate-50 relative">
-                @if($product->images->first())
-                    <img id="main-product-image" src="{{ $product->images->first()->path }}" alt="{{ $product->name }}" class="w-full h-[400px] object-cover object-center transition-all duration-300">
-                @else
-                    <div class="w-full h-[400px] flex items-center justify-center text-slate-400">No Image Available</div>
-                @endif
+                <img id="main-product-image" src="{{ $gallery[0] ?? '' }}" alt="{{ $product->name }}" class="w-full h-[400px] object-cover object-center transition-all duration-300 {{ $gallery ? '' : 'hidden' }}">
+                <div id="main-product-placeholder" class="w-full h-[400px] flex items-center justify-center text-slate-400 {{ $gallery ? 'hidden' : '' }}">No Image Available</div>
             </div>
 
             <!-- Thumbnail List -->
-            @if($product->images->count() > 1)
-                <div class="flex gap-2.5 overflow-x-auto pb-2">
-                    @foreach($product->images as $idx => $img)
-                        <button type="button" onclick="setMainImage('{{ $img->path }}', this)" class="w-16 h-16 rounded-xl border border-slate-200 overflow-hidden shrink-0 transition-all {{ $idx == 0 ? 'ring-2 ring-indigo-600 border-transparent' : 'opacity-70 hover:opacity-100' }}">
-                            <img src="{{ $img->path }}" alt="Thumbnail" class="w-full h-full object-cover">
+            <div id="product-thumbs" class="flex gap-2.5 overflow-x-auto pb-2 {{ count($gallery) > 1 ? '' : 'hidden' }}">
+                @if(count($gallery) > 1)
+                    @foreach($gallery as $idx => $path)
+                        <button type="button" onclick="setMainImage(this.dataset.path, this)" data-path="{{ $path }}" class="w-16 h-16 rounded-xl border border-slate-200 overflow-hidden shrink-0 transition-all {{ $idx == 0 ? 'ring-2 ring-indigo-600 border-transparent' : 'opacity-70 hover:opacity-100' }}">
+                            <img src="{{ $path }}" alt="Thumbnail" class="w-full h-full object-cover">
                         </button>
                     @endforeach
-                </div>
-            @endif
+                @endif
+            </div>
         </div>
 
         <!-- Details & Actions -->
@@ -83,20 +87,42 @@
                 @csrf
                 <input type="hidden" name="product_id" value="{{ $product->id }}">
 
-                <!-- Variants Dropdown -->
+                <!-- Variants: color options as swatches, text options in a dropdown; one choice (variant_id) -->
                 @if($product->variants->count() > 0)
-                    <div class="space-y-2">
-                        <label for="variant_id" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Choose Options</label>
-                        <select name="variant_id" id="variant_id" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-shadow">
-                            @foreach($product->variants as $v)
-                                <option value="{{ $v->id }}" data-adjustment="{{ $v->price_adjustment }}">
-                                    {{ $v->name }}: {{ $v->value }} 
-                                    @if($v->price_adjustment != 0)
-                                        ({{ ($v->price_adjustment > 0 ? '+' : '-') . \App\Support\Currency::format(abs($v->price_adjustment)) }})
+                    @php
+                        $defaultVariant = $product->variants->first();
+                        $colorGroups = $product->variants->filter->isColor()->groupBy('name');
+                        $textVariants = $product->variants->reject->isColor();
+                        $adjust = fn ($v) => $v->price_adjustment != 0 ? ' (' . ($v->price_adjustment > 0 ? '+' : '-') . \App\Support\Currency::format(abs($v->price_adjustment)) . ')' : '';
+                    @endphp
+                    <input type="hidden" name="variant_id" id="variant_id" value="{{ $defaultVariant->id }}">
+                    <div class="space-y-4">
+                        @foreach($colorGroups as $groupName => $swatches)
+                            <div class="space-y-2" data-swatch-group>
+                                <span class="block text-xs font-bold text-slate-700 uppercase tracking-wider">{{ $groupName }}</span>
+                                <div class="flex flex-wrap gap-2.5">
+                                    @foreach($swatches as $v)
+                                        <button type="button" data-variant-swatch data-variant-id="{{ $v->id }}" data-adjustment="{{ $v->price_adjustment }}"
+                                            title="{{ $v->value . $adjust($v) }}" aria-label="{{ $v->name }} {{ $v->value . $adjust($v) }}" aria-pressed="{{ $v->is($defaultVariant) ? 'true' : 'false' }}"
+                                            class="w-8 h-8 rounded-full border border-slate-300 shadow-sm transition-all {{ $v->is($defaultVariant) ? 'ring-2 ring-offset-2 ring-indigo-600' : 'hover:scale-110' }}"
+                                            style="background-color: {{ $v->value }}"></button>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                        @if($textVariants->isNotEmpty())
+                            <div class="space-y-2">
+                                <label for="variant_select" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Choose Options</label>
+                                <select id="variant_select" data-variant-select class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-shadow">
+                                    @if($colorGroups->isNotEmpty())
+                                        <option value="" data-adjustment="0" @selected($defaultVariant->isColor())>{{ $defaultVariant->isColor() ? 'Color chosen above' : 'Choose…' }}</option>
                                     @endif
-                                </option>
-                            @endforeach
-                        </select>
+                                    @foreach($textVariants as $v)
+                                        <option value="{{ $v->id }}" data-adjustment="{{ $v->price_adjustment }}" @selected($v->is($defaultVariant))>{{ $v->name }}: {{ $v->value . $adjust($v) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
                     </div>
                 @endif
 
@@ -177,18 +203,71 @@
     const basePrice = {{ $product->price }};
     const finalPriceElement = document.getElementById('final-price');
     const adjustmentLabel = document.getElementById('adjustment-label');
-    const variantSelect = document.getElementById('variant_id');
+    const variantInput = document.getElementById('variant_id');
+    const variantSelect = document.querySelector('[data-variant-select]');
+    const swatches = [...document.querySelectorAll('[data-variant-swatch]')];
+    let currentAdjustment = 0;
 
-    if(variantSelect) {
-        variantSelect.addEventListener('change', calculatePrice);
-        // Run initial load
+    // One choice across swatches and the dropdown: the hidden variant_id.
+    function chooseVariant(id, adjustment) {
+        variantInput.value = id;
+        currentAdjustment = parseFloat(adjustment) || 0;
+        swatches.forEach((s) => {
+            const on = s.dataset.variantId === String(id);
+            s.setAttribute('aria-pressed', on ? 'true' : 'false');
+            s.classList.toggle('ring-2', on); s.classList.toggle('ring-offset-2', on); s.classList.toggle('ring-indigo-600', on);
+        });
+        showVariantGallery(id);
+        if (variantSelect && variantSelect.value !== String(id)) variantSelect.value = [...variantSelect.options].some((o) => o.value === String(id)) ? String(id) : '';
+        calculatePrice();
+    }
+    // Gallery: a variant with its own images shows them; any other choice shows the product's images.
+    const defaultGallery = @json($defaultGallery);
+    const variantGalleries = @json((object) $variantGalleries);
+    let galleryKey = @json(($startVariant && isset($variantGalleries[$startVariant->id])) ? 'v' . $startVariant->id : 'default');
+    function showVariantGallery(id) {
+        const own = variantGalleries[id];
+        const key = own ? 'v' + id : 'default';
+        if (key === galleryKey) return; // same images already showing: keep the shopper's thumbnail choice
+        galleryKey = key;
+        const paths = own || defaultGallery;
+        const main = document.getElementById('main-product-image');
+        main.classList.toggle('hidden', !paths.length);
+        document.getElementById('main-product-placeholder').classList.toggle('hidden', paths.length > 0);
+        if (paths.length) main.src = paths[0];
+        const thumbs = document.getElementById('product-thumbs');
+        thumbs.replaceChildren();
+        thumbs.classList.toggle('hidden', paths.length < 2);
+        if (paths.length < 2) return;
+        paths.forEach((path, i) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.path = path;
+            b.className = 'w-16 h-16 rounded-xl border border-slate-200 overflow-hidden shrink-0 transition-all ' + (i === 0 ? 'ring-2 ring-indigo-600 border-transparent' : 'opacity-70 hover:opacity-100');
+            b.addEventListener('click', () => setMainImage(path, b));
+            const img = document.createElement('img');
+            img.src = path; img.alt = 'Thumbnail'; img.className = 'w-full h-full object-cover';
+            b.append(img);
+            thumbs.append(b);
+        });
+    }
+    swatches.forEach((s) => s.addEventListener('click', () => chooseVariant(s.dataset.variantId, s.dataset.adjustment)));
+    if (variantSelect) {
+        variantSelect.addEventListener('change', () => {
+            const o = variantSelect.options[variantSelect.selectedIndex];
+            if (o.value) chooseVariant(o.value, o.dataset.adjustment);
+            else if (swatches[0]) chooseVariant(swatches[0].dataset.variantId, swatches[0].dataset.adjustment);
+        });
+    }
+    if (variantInput) {
+        const start = swatches.find((s) => s.dataset.variantId === variantInput.value) || (variantSelect && variantSelect.options[variantSelect.selectedIndex]);
+        currentAdjustment = parseFloat(start?.dataset.adjustment) || 0;
         calculatePrice();
     }
 
     function calculatePrice() {
-        if(!variantSelect) return;
-        const selectedOption = variantSelect.options[variantSelect.selectedIndex];
-        const adjustment = parseFloat(selectedOption.getAttribute('data-adjustment')) || 0;
+        if (!variantInput) return;
+        const adjustment = currentAdjustment;
         const total = basePrice + adjustment;
         
         finalPriceElement.textContent = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

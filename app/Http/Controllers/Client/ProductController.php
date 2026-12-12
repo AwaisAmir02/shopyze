@@ -13,11 +13,13 @@ use App\Models\ActivityLog;
 use App\Services\Media\MediaLibrary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
     public const MAX_IMAGES = 20;
+    public const MAX_VARIANT_IMAGES = 10;
 
     /**
      * Display a listing of store products.
@@ -70,6 +72,31 @@ class ProductController extends Controller
             'variant_values' => 'nullable|array',
             'variant_prices' => 'nullable|array',
             'variant_stocks' => 'nullable|array',
+            'variant_ids' => 'nullable|array',
+            'variant_types' => 'nullable|array',
+            'variant_types.*' => ['nullable', Rule::in(ProductVariant::TYPES)],
+            // Each row's images: one field, one path per line (rows are positional arrays).
+            'variant_images' => 'nullable|array',
+            'variant_images.*' => ['nullable', 'string', function ($attribute, $value, $fail) {
+                $paths = $this->linesOf($value);
+                if (count($paths) > self::MAX_VARIANT_IMAGES) {
+                    $fail('A variant can have at most ' . self::MAX_VARIANT_IMAGES . ' images.');
+                }
+                foreach ($paths as $path) {
+                    if (strlen($path) > 2048 || ! MediaLibrary::isAcceptableImageUrl($path)) {
+                        $fail('Variant images must be chosen from the media library or be full https:// addresses.');
+
+                        return;
+                    }
+                }
+            }],
+            'variant_values.*' => [function ($attribute, $value, $fail) use ($request) {
+                $index = (int) substr($attribute, strlen('variant_values.'));
+                if ($request->input("variant_types.$index") === ProductVariant::TYPE_COLOR
+                    && ! preg_match('/^#[0-9a-fA-F]{6}$/', trim((string) $value))) {
+                    $fail('A color option needs a color like #ff0000.');
+                }
+            }],
         ]);
 
         $product = DB::transaction(function() use ($request) {
@@ -91,24 +118,7 @@ class ProductController extends Controller
             ]);
 
             // 4. Create Product Variants
-            if ($request->filled('variant_names')) {
-                $names = $request->input('variant_names');
-                $values = $request->input('variant_values');
-                $prices = $request->input('variant_prices');
-                $stocks = $request->input('variant_stocks');
-
-                foreach ($names as $index => $name) {
-                    if (!empty($name) && isset($values[$index])) {
-                        ProductVariant::create([
-                            'product_id' => $product->id,
-                            'name' => $name,
-                            'value' => $values[$index],
-                            'price_adjustment' => $prices[$index] ?? 0.00,
-                            'stock_qty' => $stocks[$index] ?? 0,
-                        ]);
-                    }
-                }
-            }
+            $this->saveVariants($product, $request);
 
             return $product;
         });
@@ -124,7 +134,7 @@ class ProductController extends Controller
     public function edit(Product $product)
     {
         $categories = Category::all();
-        $product->load(['images', 'variants']);
+        $product->load(['images', 'variants.images']);
         return view('client.products.edit', compact('product', 'categories'));
     }
 
@@ -149,6 +159,31 @@ class ProductController extends Controller
             'variant_values' => 'nullable|array',
             'variant_prices' => 'nullable|array',
             'variant_stocks' => 'nullable|array',
+            'variant_ids' => 'nullable|array',
+            'variant_types' => 'nullable|array',
+            'variant_types.*' => ['nullable', Rule::in(ProductVariant::TYPES)],
+            // Each row's images: one field, one path per line (rows are positional arrays).
+            'variant_images' => 'nullable|array',
+            'variant_images.*' => ['nullable', 'string', function ($attribute, $value, $fail) {
+                $paths = $this->linesOf($value);
+                if (count($paths) > self::MAX_VARIANT_IMAGES) {
+                    $fail('A variant can have at most ' . self::MAX_VARIANT_IMAGES . ' images.');
+                }
+                foreach ($paths as $path) {
+                    if (strlen($path) > 2048 || ! MediaLibrary::isAcceptableImageUrl($path)) {
+                        $fail('Variant images must be chosen from the media library or be full https:// addresses.');
+
+                        return;
+                    }
+                }
+            }],
+            'variant_values.*' => [function ($attribute, $value, $fail) use ($request) {
+                $index = (int) substr($attribute, strlen('variant_values.'));
+                if ($request->input("variant_types.$index") === ProductVariant::TYPE_COLOR
+                    && ! preg_match('/^#[0-9a-fA-F]{6}$/', trim((string) $value))) {
+                    $fail('A color option needs a color like #ff0000.');
+                }
+            }],
         ]);
 
         DB::transaction(function() use ($request, $product) {
@@ -169,27 +204,8 @@ class ProductController extends Controller
                 $this->saveImages($product, $this->imagePaths($request));
             }
 
-            // Sync/Recreate Variants (Simple delete and insert for MVP)
-            $product->variants()->delete();
-
-            if ($request->filled('variant_names')) {
-                $names = $request->input('variant_names');
-                $values = $request->input('variant_values');
-                $prices = $request->input('variant_prices');
-                $stocks = $request->input('variant_stocks');
-
-                foreach ($names as $index => $name) {
-                    if (!empty($name) && isset($values[$index])) {
-                        ProductVariant::create([
-                            'product_id' => $product->id,
-                            'name' => $name,
-                            'value' => $values[$index],
-                            'price_adjustment' => $prices[$index] ?? 0.00,
-                            'stock_qty' => $stocks[$index] ?? 0,
-                        ]);
-                    }
-                }
-            }
+            // Variants are updated in place (orders and carts point at their ids)
+            $this->saveVariants($product, $request);
         });
 
         ActivityLog::log('product.updated', "Updated product \"{$product->name}\"", $product);
@@ -221,6 +237,61 @@ class ProductController extends Controller
         ActivityLog::log('product.deleted', "Deleted product \"{$productName}\"");
 
         return redirect()->route('client.products.index')->with('success', 'Product removed from catalog.');
+    }
+
+    /**
+     * Save the submitted variant rows. A row with the id of one of this
+     * product's variants updates it; a row without one creates a variant; a
+     * saved variant left out of the form is deleted. Variants used to be
+     * deleted and re-created on every save, which detached them from past
+     * orders (order_items.variant_id is set null) and from shoppers' carts.
+     */
+    private function saveVariants(Product $product, Request $request): void
+    {
+        $existing = $product->variants()->get()->keyBy('id');
+        $keep = [];
+
+        foreach ((array) $request->input('variant_names', []) as $index => $name) {
+            $value = trim((string) $request->input("variant_values.$index"));
+            if (blank($name) || $value === '') {
+                continue;
+            }
+            $type = $request->input("variant_types.$index") === ProductVariant::TYPE_COLOR
+                ? ProductVariant::TYPE_COLOR : ProductVariant::TYPE_TEXT;
+            $data = [
+                'name' => trim($name),
+                'value' => $type === ProductVariant::TYPE_COLOR ? strtolower($value) : $value,
+                'option_type' => $type,
+                'price_adjustment' => $request->input("variant_prices.$index") ?? 0.00,
+                'stock_qty' => $request->input("variant_stocks.$index") ?? 0,
+            ];
+
+            $variant = $existing->get((int) $request->input("variant_ids.$index"));
+            if ($variant && ! in_array($variant->id, $keep, true)) {
+                $variant->update($data);
+            } else {
+                $variant = $product->variants()->create($data);
+            }
+            $keep[] = $variant->id;
+
+            // Images belong to the variant (its id never changes here), so
+            // they are simply replaced; a row that sent no field keeps its own.
+            if ($request->has("variant_images.$index")) {
+                $variant->images()->delete();
+                foreach ($this->linesOf($request->input("variant_images.$index")) as $i => $path) {
+                    $variant->images()->create(['path' => $path, 'sort_order' => $i + 1]);
+                }
+            }
+        }
+
+        $product->variants()->whereNotIn('id', $keep)->delete();
+    }
+
+    /** Non-blank, unique lines of a multi-line field (one image path per line). */
+    private function linesOf(?string $value): array
+    {
+        return collect(preg_split('/\R/', (string) $value))
+            ->map(fn ($line) => trim($line))->filter()->unique()->values()->all();
     }
 
     /** Submitted image paths in order, without blanks or repeats. */

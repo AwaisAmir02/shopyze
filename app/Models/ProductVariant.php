@@ -4,13 +4,19 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProductVariant extends Model
 {
+    public const TYPE_TEXT = 'text';
+    public const TYPE_COLOR = 'color';
+    public const TYPES = [self::TYPE_TEXT, self::TYPE_COLOR];
+
     protected $fillable = [
         'product_id',
         'name',
         'value',
+        'option_type',
         'price_adjustment',
         'stock_qty',
     ];
@@ -19,6 +25,18 @@ class ProductVariant extends Model
         'price_adjustment' => 'decimal:2',
         'stock_qty' => 'integer',
     ];
+
+    /** A color option: its value is a #rrggbb hex, shown as a swatch. */
+    public function isColor(): bool
+    {
+        return $this->option_type === self::TYPE_COLOR;
+    }
+
+    /** Optional images shown in the gallery when this variant is chosen. */
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductVariantImage::class)->orderBy('sort_order');
+    }
 
     public function product(): BelongsTo
     {

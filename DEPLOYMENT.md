@@ -29,9 +29,18 @@ After **any** `.env` change: `php artisan optimize:clear && php artisan optimize
 
 ## 3. Deploy commands
 
+> **MANDATORY on every deploy: build the front-end assets.** Run `npm run build` after every deploy, however small the change. A deploy is not complete until `php artisan assets:verify` prints "Front-end assets OK".
+>
+> `public/build` is gitignored, so pulling or uploading code never updates it. A stale build makes pages that use a newer asset return 500 with "Unable to locate file in Vite manifest". This happened in production with `resources/js/editor.js`, breaking Pages → Add, Blog → Add/Edit and Sections → Add/Edit.
+>
+> The simplest way is `bash deploy.sh` on the server. It runs the steps below that are needed every time, and it stops at the first failure. If the server has no Node/npm, run `npm ci && npm run build` locally, upload the **whole** `public/build/` folder, then run `bash deploy.sh`.
+
+The steps, one by one:
+
 ```bash
 composer install --no-dev --optimize-autoloader
-npm ci && npm run build        # public/build is gitignored: build here, or build locally and upload public/build/
+npm ci && npm run build        # MANDATORY every deploy (or build locally and upload all of public/build/)
+php artisan assets:verify      # MANDATORY: fails if public/build is missing or older than the code
 php artisan migrate --force    # adds password-reset token tables, remember_token columns, custom-domain
                                # verification columns (run the custom-domain check in section 5 FIRST)
 php artisan storage:link       # once per server: public/storage -> storage/app/public (see below)
@@ -107,6 +116,8 @@ They were auto-verified with no ownership proof. The migration resets every one 
 If this returns no rows, nothing to do.
 
 ## 6. Verify after deploy
+
+- [ ] `php artisan assets:verify` prints "Front-end assets OK", and Store admin → Pages → Add page and Blog → New post open without an error.
 
 - [ ] `https://ecommerce.aeworkspvtltd.com/does-not-exist` shows a plain 404 page, **no stack trace** (`APP_DEBUG=false`).
 - [ ] Marketing header "Super Admin" goes to `https://ecommerce.aeworkspvtltd.com/admin/login`.

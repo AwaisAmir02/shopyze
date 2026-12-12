@@ -100,14 +100,7 @@
                     <p class="text-xs text-slate-500">Configure different options e.g. Size or Color with price adjustments.</p>
                 </div>
 
-                <div id="variants-container" class="space-y-3">
-                    <!-- Dynamic variants rows go here -->
-                </div>
-
-                <button type="button" onclick="addVariantRow()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                    Add Variant
-                </button>
+                @include('client.products._variants', ['variants' => []])
             </div>
 
             <!-- Submit Buttons -->
@@ -123,39 +116,4 @@
     </div>
 </div>
 
-<script>
-    function addVariantRow() {
-        const container = document.getElementById('variants-container');
-        const row = document.createElement('div');
-        row.className = 'grid grid-cols-1 sm:grid-cols-5 gap-3 items-end p-4 bg-slate-50 border border-slate-100 rounded-xl relative';
-        row.innerHTML = `
-            <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Option (e.g. Size)</label>
-                <input type="text" name="variant_names[]" required placeholder="Size"
-                    class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Value (e.g. Small)</label>
-                <input type="text" name="variant_values[]" required placeholder="Small"
-                    class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Price Adjust (e.g. +5.00)</label>
-                <input type="number" step="0.01" name="variant_prices[]" value="0.00" required
-                    class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Stock Qty</label>
-                <input type="number" name="variant_stocks[]" value="10" required
-                    class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            </div>
-            <div class="flex justify-end sm:pb-1">
-                <button type="button" onclick="this.parentElement.parentElement.remove()" class="px-3 py-2 bg-slate-200 hover:bg-rose-100 text-slate-500 hover:text-rose-600 rounded-lg transition-colors text-xs font-semibold flex items-center gap-1">
-                    Remove
-                </button>
-            </div>
-        `;
-        container.appendChild(row);
-    }
-</script>
 @endsection
