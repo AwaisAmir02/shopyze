@@ -15,7 +15,7 @@
         </a>
     </div>
 
-    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-x-auto">
         <table class="w-full text-sm">
             <thead class="bg-slate-50 text-xs font-semibold text-slate-500 uppercase tracking-wider text-left">
                 <tr>

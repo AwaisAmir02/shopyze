@@ -19,16 +19,20 @@
 <body class="h-full flex flex-col md:flex-row overflow-hidden">
 
     @auth('client')
-    <!-- Sidebar -->
-    <aside class="w-full md:w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0">
-        <div class="h-16 flex items-center px-6 border-b border-slate-800 bg-slate-950">
-            <span class="text-lg font-bold text-white tracking-wider flex items-center gap-2">
+    <!-- Sidebar; on small screens a top bar whose button opens the menu over the page (resources/js/client-menu.js) -->
+    <aside class="group w-full md:w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0 data-open:h-full">
+        <div class="h-16 shrink-0 flex items-center justify-between gap-4 px-6 border-b border-slate-800 bg-slate-950">
+            <span class="min-w-0 text-lg font-bold text-white tracking-wider flex items-center gap-2">
                 <span class="p-1.5 bg-indigo-600 rounded-lg text-white">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
                 </span>
                 <span class="truncate">{{ app('tenant')->name }}</span>
             </span>
+            <button type="button" data-menu-toggle aria-expanded="false" aria-controls="client-menu" class="md:hidden shrink-0 px-3 py-1.5 rounded-lg border border-slate-700 text-sm font-semibold text-white">
+                <span class="group-data-open:hidden">Menu</span><span class="hidden group-data-open:inline">Close</span>
+            </button>
         </div>
+        <div id="client-menu" class="hidden group-data-open:flex md:flex flex-1 min-h-0 flex-col">
         <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
             <a href="{{ route('client.dashboard') }}" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('client.dashboard') ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 hover:text-white' }}">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4zM14 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z"></path></svg>
@@ -112,15 +116,15 @@
                 </button>
             </form>
         </div>
+        </div>
     </aside>
     @endauth
 
     <!-- Main Content Area -->
     <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <!-- Header for mobile or top bar -->
+        <!-- Top bar -->
         @auth('client')
-        <header class="h-16 border-b border-slate-200 bg-white flex items-center justify-between px-6">
-            <span class="md:hidden text-lg font-bold text-slate-800">{{ app('tenant')->name }}</span>
+        <header class="h-16 shrink-0 border-b border-slate-200 bg-white flex items-center justify-between px-6">
             <div class="flex-1"></div>
             <div class="flex items-center gap-4">
                 @php
