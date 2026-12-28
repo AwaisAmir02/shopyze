@@ -2,6 +2,7 @@
 
 namespace App\Services\Theme;
 
+use App\Exceptions\ThemeNotPurchased;
 use App\Models\Tenant;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -13,10 +14,11 @@ use Illuminate\Support\Facades\DB;
  */
 class ThemeSwitcher
 {
-    public function __construct(private ThemeRegistry $themes)
+    public function __construct(private ThemeRegistry $themes, private ThemeSales $sales)
     {
     }
 
+    /** @throws ThemeNotPurchased when the theme is for sale and the store doesn't own it */
     public function switch(Tenant $tenant, Theme $theme): void
     {
         DB::transaction(function () use ($tenant, $theme) {
@@ -25,6 +27,9 @@ class ThemeSwitcher
             $current = $this->themes->forStore($store);
             if ($current->key === $theme->key) {
                 return;
+            }
+            if (isset($this->sales->locked($store)[$theme->key])) {
+                throw new ThemeNotPurchased($theme);
             }
 
             $settings = $store->theme_settings ?? [];

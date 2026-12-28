@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\SupportTicketController;
+use App\Http\Controllers\Admin\ThemeController;
 
 // Authentication routes
 Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -38,6 +39,10 @@ Route::middleware(['auth:admin'])->group(function () {
 
     // System Plan Management
     Route::resource('plans', PlanController::class)->except(['show']);
+
+    // Storefront theme prices
+    Route::get('themes', [ThemeController::class, 'index'])->name('themes.index');
+    Route::put('themes/{theme}', [ThemeController::class, 'update'])->name('themes.update');
 
     // Subscription Billing management
     Route::resource('subscriptions', SubscriptionController::class)->only(['index', 'edit', 'update']);

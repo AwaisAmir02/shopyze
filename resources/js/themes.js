@@ -19,7 +19,7 @@ document.querySelectorAll('[data-theme-preview]').forEach((link) => link.addEven
     e.preventDefault();
     theme = link;
     dialog.querySelector('[data-preview-name]').textContent = link.dataset.name;
-    use.hidden = 'current' in link.dataset;
+    use.hidden = 'noUse' in link.dataset;
     dialog.showModal();
     showPage('home');
 }));

@@ -18,7 +18,10 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
         @foreach($themes as $key => $storeTheme)
-            @php($isCurrent = $key === $current->key)
+            @php
+                $isCurrent = $key === $current->key;
+                $listing = $isCurrent ? null : $locked[$key] ?? null;
+            @endphp
             <div data-theme-card="{{ $key }}" class="bg-white border rounded-2xl shadow-sm overflow-hidden flex flex-col {{ $isCurrent ? 'border-indigo-500 ring-2 ring-indigo-100' : 'border-slate-100' }}">
                 @include('client.themes.thumbnail')
                 <div class="p-5 flex-1 flex flex-col gap-4">
@@ -33,15 +36,18 @@
                     </div>
                     <div class="flex items-center gap-2">
                         {{-- Without JavaScript the link opens the homepage preview in a tab. --}}
-                        <a href="{{ route('client.appearance.themes.preview', [$key, 'home']) }}" target="_blank" data-theme-preview="{{ $key }}" data-name="{{ $storeTheme->theme->name }}" @if($isCurrent) data-current @endif
+                        <a href="{{ route('client.appearance.themes.preview', [$key, 'home']) }}" target="_blank" data-theme-preview="{{ $key }}" data-name="{{ $storeTheme->theme->name }}" @if($isCurrent || $listing) data-no-use @endif
                             class="flex-1 text-center px-4 py-2 text-sm font-semibold rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50">Preview</a>
-                        @unless($isCurrent)
+                        @if($listing)
+                            {{-- Buying isn't possible yet; the theme can only be previewed. --}}
+                            <button type="button" disabled title="Buying themes is coming soon" class="flex-1 px-4 py-2 text-sm font-semibold rounded-lg bg-slate-100 text-slate-500 cursor-not-allowed">Buy for {{ $listing->formattedPrice() }}</button>
+                        @elseif(! $isCurrent)
                             <form action="{{ route('client.appearance.themes.update', $key) }}" method="POST" class="flex-1" data-theme-form="{{ $key }}">
                                 @csrf
                                 @method('PUT')
                                 <button type="submit" class="w-full px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white">Use this theme</button>
                             </form>
-                        @endunless
+                        @endif
                     </div>
                 </div>
             </div>

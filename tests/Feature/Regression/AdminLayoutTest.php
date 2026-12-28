@@ -16,7 +16,7 @@ class AdminLayoutTest extends TestCase
         $this->withoutVite();
         $admin = Admin::create(['name' => 'Super', 'email' => 'super@example.test', 'password' => 'password']);
 
-        foreach (['', '/tenants', '/plans', '/subscriptions', '/invoices', '/support'] as $path) {
+        foreach (['', '/tenants', '/plans', '/themes', '/subscriptions', '/invoices', '/support'] as $path) {
             $this->actingAs($admin, 'admin')->get("http://localhost/admin{$path}")->assertOk()
                 ->assertSee('aria-expanded="false" aria-controls="admin-menu"', false)
                 ->assertSee('<div id="admin-menu" class="hidden group-data-open:flex md:flex', false);
