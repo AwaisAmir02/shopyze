@@ -19,8 +19,8 @@
 <body class="h-full flex flex-col md:flex-row overflow-hidden">
 
     @auth('client')
-    <!-- Sidebar; on small screens a top bar whose button opens the menu over the page (resources/js/client-menu.js) -->
-    <aside class="group w-full md:w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0 data-open:h-full">
+    <!-- Sidebar; on small screens a top bar whose button opens the menu above the page (resources/js/client-menu.js) -->
+    <aside class="group w-full md:w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0 max-h-3/4 md:max-h-none">
         <div class="h-16 shrink-0 flex items-center justify-between gap-4 px-6 border-b border-slate-800 bg-slate-950">
             <span class="min-w-0 text-lg font-bold text-white tracking-wider flex items-center gap-2">
                 <span class="p-1.5 bg-indigo-600 rounded-lg text-white">
