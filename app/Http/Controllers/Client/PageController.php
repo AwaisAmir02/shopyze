@@ -39,13 +39,14 @@ class PageController extends Controller
         $page = DB::transaction(function () use ($data, $request) {
             $page = Page::create($data);
 
-            if (! RichText::isBlank($request->input('content'))) {
+            $html = RichText::sanitize($request->input('content'));
+            if (! RichText::isBlank($html)) {
                 StorefrontSection::create([
                     'page_id' => $page->id,
                     'section_type' => 'text_block',
                     'is_enabled' => true,
                     'sort_order' => 0,
-                    'config' => ['html' => RichText::sanitize($request->input('content'))],
+                    'config' => ['html' => $html],
                 ]);
             }
 

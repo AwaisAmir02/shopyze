@@ -95,9 +95,17 @@ class RichText
         return $limit ? \Illuminate\Support\Str::limit($text, $limit) : $text;
     }
 
-    /** True when the HTML has no visible text (e.g. Trix's empty "<div><br></div>"). */
+    /**
+     * True when the HTML shows nothing: no text and no image (e.g. Trix's
+     * empty "<div><br></div>"). Pass sanitized HTML where it matters, since
+     * sanitizing drops images that aren't from this store's library.
+     */
     public static function isBlank(?string $html): bool
     {
+        if (preg_match('/<img\b/i', (string) $html)) {
+            return false;
+        }
+
         return trim(html_entity_decode(strip_tags((string) $html)), " \t\n\r\0\x0B\u{00A0}") === '';
     }
 

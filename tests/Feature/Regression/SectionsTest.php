@@ -76,6 +76,10 @@ class SectionsTest extends StoreTestCase
                 'image_text_button_label' => 'Go', 'image_text_button_url' => 'javascript:alert(1)'], ['image_text_button_url']],
             'image_text label only' => [['section_type' => 'image_text', 'image_text_image' => 'https://x.test/a.jpg', 'image_text_position' => 'left',
                 'image_text_button_label' => 'Go'], ['image_text_button_url']],
+            'hero image' => [['section_type' => 'hero_slider', 'slide_image_url' => ['https://x.test/a.jpg', "x');background:url('//evil"]], ['slide_image_url.1']],
+            'hero other store upload' => [['section_type' => 'hero_slider', 'slide_image_url' => ['/storage/uploads/999/a.jpg']], ['slide_image_url.0']],
+            'hero link' => [['section_type' => 'hero_slider', 'slide_image_url' => ['https://x.test/a.jpg'], 'slide_cta_link' => ['javascript:alert(1)']], ['slide_cta_link.0']],
+            'gallery image' => [['section_type' => 'image_gallery', 'gallery_image_url' => ['data:text/html,x']], ['gallery_image_url.0']],
             'video host' => [['section_type' => 'video', 'video_url' => 'https://evil.test/watch?v=dQw4w9WgXcQ'], ['video_url']],
             'video missing' => [['section_type' => 'video'], ['video_url']],
             'divider' => [['section_type' => 'divider', 'divider_style' => 'x', 'divider_size' => 'xl'], ['divider_style', 'divider_size']],
@@ -88,6 +92,16 @@ class SectionsTest extends StoreTestCase
         $before = StorefrontSection::count();
         $this->submit($fields)->assertSessionHasErrors($errors);
         $this->assertSame($before, StorefrontSection::count());
+    }
+
+    public function test_image_only_text_is_shown(): void
+    {
+        $img = '<div><img src="' . $this->upload('only.jpg') . '"></div>';
+        $this->submit(['section_type' => 'text_block', 'text_block_html' => $img, 'is_enabled' => '1'])->assertSessionHasNoErrors();
+        $this->section('image_text', ['image_url' => '', 'html' => str_replace('only', 'beside', $img)]);
+        // An image from elsewhere is stripped, which leaves the block empty.
+        $this->section('text_block', ['html' => '<div><img src="https://evil.test/x.jpg"></div>'], ['title' => 'Nothing left']);
+        $this->shop('/')->assertSee($this->upload('only.jpg'), false)->assertSee($this->upload('beside.jpg'), false)->assertDontSee('Nothing left');
     }
 
     public function test_seo_block_is_homepage_only(): void

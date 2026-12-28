@@ -46,7 +46,7 @@ class SectionRenderer
             'image_gallery' => ['images' => $config['images'] ?? []],
             // Sanitized on save too; again here so rows written by any other
             // path (seeders, imports, older code) are safe to print raw.
-            'text_block' => RichText::isBlank($config['html'] ?? '') ? null : ['html' => RichText::sanitize($config['html'])],
+            'text_block' => RichText::isBlank($html = RichText::sanitize($config['html'] ?? '')) ? null : ['html' => $html],
             'image_text' => $this->imageText($config, $section->title),
             'video' => ($src = VideoEmbed::embedUrl($config)) ? ['src' => $src, 'provider' => $config['provider'], 'caption' => $config['caption'] ?? null] : null,
             'divider' => [
@@ -72,7 +72,8 @@ class SectionRenderer
     /** Null when there is nothing to show (no image, text or heading). */
     private function imageText(array $config, ?string $title): ?array
     {
-        $html = RichText::isBlank($config['html'] ?? '') ? '' : RichText::sanitize($config['html']);
+        $html = RichText::sanitize($config['html'] ?? '');
+        $html = RichText::isBlank($html) ? '' : $html;
         $image = (string) ($config['image_url'] ?? '');
         $buttonUrl = (string) ($config['button_url'] ?? '');
         $buttonLabel = (string) ($config['button_label'] ?? '');

@@ -31,6 +31,14 @@ class PagesTest extends StoreTestCase
         $this->assertSame(0, Page::where('slug', 'empty')->firstOrFail()->sections()->count());
     }
 
+    public function test_create_with_only_an_image(): void
+    {
+        $this->asOwner()->post($this->url('admin/pages'), ['title' => 'Pic', 'status' => 'published', 'content' => '<div><img src="' . $this->upload() . '"></div>']);
+        $this->asOwner()->post($this->url('admin/pages'), ['title' => 'Stripped', 'status' => 'published', 'content' => '<div><img src="https://evil.test/x.jpg"></div>']);
+        $this->shop('/pages/pic')->assertSee($this->upload(), false);
+        $this->assertSame(0, Page::where('slug', 'stripped')->firstOrFail()->sections()->count());
+    }
+
     public function test_draft_is_404_for_shoppers_and_a_preview_for_the_owner(): void
     {
         $this->cmsPage(['status' => 'draft']);

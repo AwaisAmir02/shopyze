@@ -17,7 +17,7 @@ class SeoTest extends StoreTestCase
     public function test_page_description_comes_from_the_first_text_block(): void
     {
         $page = $this->cmsPage();
-        $this->section('text_block', ['html' => '<div><br></div>'], ['page_id' => $page->id, 'sort_order' => 0]);
+        $this->section('text_block', ['html' => '<div><img src="' . $this->upload() . '"></div>'], ['page_id' => $page->id, 'sort_order' => 0]);
         $this->section('text_block', ['html' => '<div>Second block text</div>'], ['page_id' => $page->id, 'sort_order' => 1]);
         $this->shop('/pages/lookbook')->assertSee('<meta name="description" content="Second block text">', false);
     }

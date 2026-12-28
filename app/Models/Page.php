@@ -73,7 +73,7 @@ class Page extends Model
 
     /**
      * <meta name="description">: the SEO description if set, else the start
-     * of the page's first non-empty text block.
+     * of the page's first text block that has any text.
      */
     public function seoDescription(): ?string
     {
@@ -82,8 +82,9 @@ class Page extends Model
         }
 
         foreach ($this->sections as $section) {
-            if ($section->is_enabled && $section->section_type === 'text_block' && ! RichText::isBlank($section->config['html'] ?? '')) {
-                return RichText::plainText($section->config['html'], 155);
+            if ($section->is_enabled && $section->section_type === 'text_block'
+                && ($text = RichText::plainText($section->config['html'] ?? '', 155)) !== '') {
+                return $text;
             }
         }
 

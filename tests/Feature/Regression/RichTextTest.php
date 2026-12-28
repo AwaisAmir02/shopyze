@@ -28,6 +28,7 @@ class RichTextTest extends StoreTestCase
             $this->assertTrue(RichText::isBlank($blank));
         }
         $this->assertFalse(RichText::isBlank('<div>x</div>'));
+        $this->assertFalse(RichText::isBlank('<div><img src="/a.jpg" alt="" /></div>'));
         $this->assertSame('One Two', RichText::plainText('<div>One</div><div>Two</div>'));
     }
 }

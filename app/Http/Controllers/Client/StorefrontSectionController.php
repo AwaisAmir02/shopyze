@@ -177,6 +177,14 @@ class StorefrontSectionController extends Controller
         $only = fn (string $type) => 'exclude_unless:section_type,' . $type;
 
         return [
+            'slide_image_url' => [$only('hero_slider'), 'nullable', 'array'],
+            'slide_image_url.*' => array_merge([$only('hero_slider')], MediaLibrary::urlRules()),
+            'slide_cta_link' => [$only('hero_slider'), 'nullable', 'array'],
+            'slide_cta_link.*' => [$only('hero_slider'), 'nullable', 'string', 'max:2048', 'regex:' . MenuItem::URL_PATTERN],
+
+            'gallery_image_url' => [$only('image_gallery'), 'nullable', 'array'],
+            'gallery_image_url.*' => array_merge([$only('image_gallery')], MediaLibrary::urlRules()),
+
             'text_block_html' => 'nullable|string|max:' . RichText::MAX_LENGTH,
 
             'image_text_image' => array_merge([$only('image_text'), 'required'], MediaLibrary::urlRules()),
@@ -201,6 +209,7 @@ class StorefrontSectionController extends Controller
     private function configMessages(): array
     {
         return [
+            'slide_cta_link.*.regex' => 'Slide links must be a full web address (https://…), a path on your store starting with / (e.g. /pages/about), #anchor, mailto: or tel: link.',
             'image_text_image.required' => 'Choose an image for the image-with-text section.',
             'image_text_button_label.required_with' => 'Give the button a label, or clear its link.',
             'image_text_button_url.required_with' => 'Give the button a link, or clear its label.',
