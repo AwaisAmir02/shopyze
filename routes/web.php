@@ -12,8 +12,12 @@ Route::get('/terms', [MarketingController::class, 'terms'])->name('marketing.ter
 Route::get('/signup/{plan}', [MarketingController::class, 'signup'])->name('signup');
 Route::post('/signup/{plan}', [MarketingController::class, 'register'])->name('signup.submit');
 
-// The central site's robots.txt. It used to be a static public/robots.txt,
-// which the web server would also have served on every store's host and
-// shadowed each store's own robots.txt (Storefront\SeoController).
-Route::get('/robots.txt', fn () => response("User-agent: *\nDisallow:\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']))
-    ->name('marketing.robots');
+// Store owners' way to their own store's login page
+Route::get('/login', [MarketingController::class, 'login'])->name('marketing.login');
+Route::post('/login', [MarketingController::class, 'findStore'])->middleware('throttle:auth-forms')->name('marketing.login.find');
+
+// The central site's robots.txt and sitemap.xml. Routes, not files in public/:
+// the web server would also serve those on every store's host and shadow each
+// store's own (Storefront\SeoController).
+Route::get('/robots.txt', [MarketingController::class, 'robots'])->name('marketing.robots');
+Route::get('/sitemap.xml', [MarketingController::class, 'sitemap'])->name('marketing.sitemap');

@@ -120,7 +120,9 @@ If this returns no rows, nothing to do.
 - [ ] `php artisan assets:verify` prints "Front-end assets OK", and Store admin → Pages → Add page and Blog → New post open without an error.
 
 - [ ] `https://ecommerce.aeworkspvtltd.com/does-not-exist` shows a plain 404 page, **no stack trace** (`APP_DEBUG=false`).
-- [ ] Marketing header "Super Admin" goes to `https://ecommerce.aeworkspvtltd.com/admin/login`.
+- [ ] `https://ecommerce.aeworkspvtltd.com/robots.txt` ends with a `Sitemap:` line and `/sitemap.xml` lists the marketing pages. Submit that sitemap once in Google Search Console.
+- [ ] "Store login" in the marketing header, given a store's address, opens that store's `/admin/login`.
+- [ ] Marketing footer "Super Admin" goes to `https://ecommerce.aeworkspvtltd.com/admin/login`.
 - [ ] Super-admin creates a test tenant → welcome email arrives → its `https://` link opens the store login → owner signs in → dashboard. No "Page Expired".
 - [ ] If "Page Expired" still appears: browser DevTools → Network → the failing `POST /admin/login`. Check the request URL scheme (`https`), whether the `shopyze-session` cookie was sent, and the response `Set-Cookie`.
 - [ ] "Forgot your password?" email arrives for the super-admin, a store admin and a customer.

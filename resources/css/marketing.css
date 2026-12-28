@@ -1,0 +1,50 @@
+/* The platform's own website (resources/views/marketing). Separate from
+   app.css, so its brand never touches the stores or the admin panels. */
+@import 'tailwindcss' source(none);
+@source '../views/marketing/**/*.blade.php';
+
+@font-face {
+    font-family: 'Inter';
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Manrope';
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('../fonts/manrope-latin-wght-normal.woff2') format('woff2');
+}
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+    --color-ink: #11141a;
+    --color-accent: #ff6a3d;
+    --color-accent-deep: #d9481b;
+    /* Accent Deep is just under the 4.5:1 contrast small text needs. */
+    --color-accent-text: #c13e14;
+    --color-accent-soft: #fff0ea;
+    --color-muted: #5b6472;
+    --color-surface: #f6f5f1;
+    --color-line: #e5e3dc;
+}
+
+@layer base {
+    h1, h2, h3, h4 { font-family: var(--font-heading); letter-spacing: -0.02em; }
+    :focus-visible { outline: 2px solid var(--color-accent-deep); outline-offset: 2px; }
+}
+
+@layer components {
+    /* Ink on orange: white text would only reach 2.9:1. */
+    .btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 0.75rem; padding: 0.7rem 1.25rem; font-size: 0.9375rem; font-weight: 700; transition: background-color 0.15s, border-color 0.15s; }
+    .btn-primary { background-color: var(--color-accent); color: var(--color-ink); }
+    .btn-primary:hover { background-color: #ff8059; }
+    .btn-secondary { background-color: #fff; border-color: var(--color-line); color: var(--color-ink); }
+    .btn-secondary:hover { border-color: var(--color-muted); }
+    .field { width: 100%; border: 1px solid #8b919c; border-radius: 0.625rem; background-color: #fff; padding: 0.65rem 0.8rem; font-size: 1rem; color: var(--color-ink); }
+    .field-label { display: block; margin-bottom: 0.35rem; font-size: 0.875rem; font-weight: 600; color: var(--color-ink); }
+    .site-menu > summary { list-style: none; cursor: pointer; }
+    .site-menu > summary::-webkit-details-marker { display: none; }
+}

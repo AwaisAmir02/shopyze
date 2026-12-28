@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Domain;
 use App\Models\Plan;
 use App\Exceptions\CentralDomainNotConfigured;
 use App\Services\TenantProvisioner;
+use App\Services\Theme\ThemeRegistry;
 use App\Support\TenantUrl;
 use App\Mail\Marketing\ContactMessage;
 use Illuminate\Http\Request;
@@ -12,13 +14,15 @@ use Illuminate\Support\Facades\Mail;
 
 class MarketingController extends Controller
 {
+    /** The pages listed in sitemap.xml. Add new public pages here. */
+    private const SITEMAP = ['marketing.home', 'marketing.pricing', 'marketing.about', 'marketing.privacy', 'marketing.terms'];
+
     /**
      * Display the marketing homepage.
      */
-    public function home()
+    public function home(ThemeRegistry $themes)
     {
-        $plans = Plan::all();
-        return view('marketing.home', compact('plans'));
+        return view('marketing.home', ['plans' => Plan::all(), 'themes' => $themes->all()]);
     }
 
     /**
@@ -129,5 +133,46 @@ class MarketingController extends Controller
         $dashboardUrl = TenantUrl::adminLogin($tenant);
 
         return redirect()->away($dashboardUrl)->with('success', 'Store successfully created! Please log in with your credentials.');
+    }
+
+    /** Where store owners start: each store has its own login page, on its own address. */
+    public function login()
+    {
+        return view('marketing.login');
+    }
+
+    /** Send an owner to their store's login page. Only ever to a domain we know. */
+    public function findStore(Request $request)
+    {
+        $request->validate(['store' => 'required|string|max:255']);
+
+        $host = Domain::normalize($request->store);
+        $host = str_contains($host, '.') ? $host : TenantUrl::subdomainFor($host);
+        $tenant = Domain::verified()->where('domain', $host)->first()?->tenant;
+
+        if (! $tenant) {
+            return back()->withInput()->withErrors(['store' => "We couldn't find a store at that address. Please check the spelling."]);
+        }
+
+        return redirect()->away(TenantUrl::adminLogin($tenant));
+    }
+
+    /** The central site's robots.txt; each store has its own (Storefront\SeoController). */
+    public function robots()
+    {
+        $sitemap = TenantUrl::toHost(TenantUrl::centralDomain(), '/sitemap.xml');
+
+        return response("User-agent: *\nDisallow:\n\nSitemap: {$sitemap}\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
+
+    /** The central site's sitemap.xml. */
+    public function sitemap()
+    {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        foreach (self::SITEMAP as $name) {
+            $xml .= '  <url><loc>' . e(TenantUrl::toHost(TenantUrl::centralDomain(), route($name, absolute: false))) . "</loc></url>\n";
+        }
+
+        return response($xml . "</urlset>\n", 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
 }

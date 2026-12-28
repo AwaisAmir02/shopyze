@@ -90,5 +90,11 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Our own 404 page, on the platform's site only: stores keep the plain
+        // one, so our branding never shows up on a merchant's domain.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, \Illuminate\Http\Request $request) {
+            if (\App\Support\TenantUrl::isCentralHost($request->getHost()) && ! $request->expectsJson() && ! $request->is('webhooks/*')) {
+                return response()->view('marketing.404', [], 404);
+            }
+        });
     })->create();

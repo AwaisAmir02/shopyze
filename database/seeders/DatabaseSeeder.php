@@ -19,6 +19,7 @@ use App\Models\ShippingMethod;
 use App\Models\TaxSetting;
 use App\Models\Coupon;
 use App\Models\SupportTicket;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 
@@ -29,9 +30,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // A second run used to add the plans again and then stop halfway.
+        if (Tenant::where('slug', 'demo')->exists()) {
+            $this->command?->info('The demo data is already there; nothing was added.');
+
+            return;
+        }
+
+        DB::transaction(fn () => $this->seed());
+    }
+
+    private function seed(): void
+    {
         // 1. Create Plans
-        $basicPlan = Plan::create([
-            'name' => 'Basic Plan',
+        $basicPlan = Plan::firstOrCreate(['name' => 'Basic Plan'], [
             'price' => 10.00,
             'billing_cycle' => 'monthly',
             'max_products' => 15,
@@ -39,8 +51,7 @@ class DatabaseSeeder extends Seeder
             'features' => ['Up to 15 Products', 'Standard Storefront', 'Email Support'],
         ]);
 
-        $proPlan = Plan::create([
-            'name' => 'Pro Plan',
+        $proPlan = Plan::firstOrCreate(['name' => 'Pro Plan'], [
             'price' => 29.00,
             'billing_cycle' => 'monthly',
             'max_products' => 150,
@@ -48,8 +59,7 @@ class DatabaseSeeder extends Seeder
             'features' => ['Up to 150 Products', 'Custom Domain Integration', 'Priority Support', 'Advanced Analytics'],
         ]);
 
-        $enterprisePlan = Plan::create([
-            'name' => 'Enterprise Plan',
+        $enterprisePlan = Plan::firstOrCreate(['name' => 'Enterprise Plan'], [
             'price' => 99.00,
             'billing_cycle' => 'monthly',
             'max_products' => 1000,
