@@ -47,6 +47,14 @@
 
     <!-- ===================== BRANDING ===================== -->
     <div id="tab-branding" class="appearance-tab-panel space-y-6">
+        <div class="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h3 class="text-base font-bold text-slate-900">Theme: {{ app(\App\Services\Theme\ThemeRegistry::class)->forStore($tenant)->name }}</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Fonts, corners, cards and colors for your whole store. The colors below belong to this theme.</p>
+            </div>
+            <a href="{{ route('client.appearance.themes.index') }}" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg">Browse themes</a>
+        </div>
+
         <form action="{{ route('client.appearance.update') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
             @csrf
             @method('PUT')

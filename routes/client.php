@@ -20,6 +20,7 @@ use App\Http\Controllers\Client\BillingController;
 use App\Http\Controllers\Client\SupportTicketController;
 use App\Http\Controllers\Client\StorefrontSectionController;
 use App\Http\Controllers\Client\TestimonialController;
+use App\Http\Controllers\Client\ThemeController;
 
 // Auth Routes (Public for resolved tenants)
 Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -94,6 +95,14 @@ Route::middleware(['auth:client'])->group(function () {
         // Appearance Theme Customization
         Route::get('appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
         Route::put('appearance', [AppearanceController::class, 'update'])->name('appearance.update');
+
+        // Storefront themes: choose, preview (owner only, like this whole group)
+        Route::prefix('appearance/themes')->name('appearance.themes.')->controller(ThemeController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::put('{theme}', 'update')->name('update');
+            Route::get('{theme}/preview/{page}', 'preview')
+                ->whereIn('page', array_keys(\App\Services\Theme\ThemePreview::PAGES))->name('preview');
+        });
 
         // Homepage Sections
         Route::post('appearance/sections/reorder', [StorefrontSectionController::class, 'reorder'])->name('appearance.sections.reorder');

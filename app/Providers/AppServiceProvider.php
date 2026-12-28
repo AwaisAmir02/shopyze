@@ -54,7 +54,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // The store's theme, for the pages that write its colors and fonts.
+        // A theme preview passes its own.
         View::composer(['layouts.storefront', 'storefront.suspended'], function ($view) {
+            if (isset($view->getData()['theme'])) {
+                return;
+            }
             $tenant = app('tenant');
             $view->with('theme', StoreTheme::of($tenant, app(ThemeRegistry::class)->forStore($tenant)));
         });

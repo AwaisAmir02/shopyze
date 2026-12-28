@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Services\Theme;
+
+use App\Models\Tenant;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Changes a store's theme. The color columns always hold the colors in use;
+ * those of the theme being left are kept in theme_settings, as
+ * {"<theme>": {"colors": {...}}}, and come back with it.
+ */
+class ThemeSwitcher
+{
+    public function __construct(private ThemeRegistry $themes)
+    {
+    }
+
+    public function switch(Tenant $tenant, Theme $theme): void
+    {
+        DB::transaction(function () use ($tenant, $theme) {
+            // Two switches at once must not save one theme's colors as another's.
+            $store = Tenant::lockForUpdate()->findOrFail($tenant->id);
+            $current = $this->themes->forStore($store);
+            if ($current->key === $theme->key) {
+                return;
+            }
+
+            $settings = $store->theme_settings ?? [];
+            $settings[$current->key]['colors'] = $store->only(Theme::COLORS);
+            $store->update(['theme' => $theme->key, 'theme_settings' => $settings] + $this->colors($store, $theme));
+        });
+
+        $tenant->refresh();
+    }
+
+    /** The store as it would look in this theme, without switching to it. */
+    public function preview(Tenant $tenant, Theme $theme): StoreTheme
+    {
+        return new StoreTheme($theme, $this->colors($tenant, $theme));
+    }
+
+    /**
+     * The store's colors in a theme: those in use now, those it had when it
+     * last used the theme, or the theme's own.
+     *
+     * @return array<string, string>
+     */
+    private function colors(Tenant $tenant, Theme $theme): array
+    {
+        $saved = $this->themes->forStore($tenant)->key === $theme->key
+            ? array_filter($tenant->only(Theme::COLORS))
+            : $tenant->theme_settings[$theme->key]['colors'] ?? [];
+
+        return Arr::only($saved, Theme::COLORS) + $theme->colors;
+    }
+}
