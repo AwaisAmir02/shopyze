@@ -19,7 +19,7 @@ export class Canvas {
         this.scrollTo = 0;
         frame.addEventListener('load', () => this.attach());
         // The iframe may have finished before this script ran.
-        if (this.doc?.readyState === 'complete' && this.end) this.attach();
+        if (this.doc?.readyState === 'complete' && this.end) queueMicrotask(() => this.attach());
     }
 
     get doc() {

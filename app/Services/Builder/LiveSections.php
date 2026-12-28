@@ -94,10 +94,16 @@ class LiveSections
         return [...$pinned, ...$rest];
     }
 
+    /** The uid a live section has in a draft started from it. */
+    public static function uid(StorefrontSection $section): string
+    {
+        return 's' . $section->id;
+    }
+
     private function toBlock(StorefrontSection $section): array
     {
         return [
-            'uid' => 's' . $section->id,
+            'uid' => self::uid($section),
             'id' => $section->id,
             'type' => $section->section_type,
             'title' => $section->title,

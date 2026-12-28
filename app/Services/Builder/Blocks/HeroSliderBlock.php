@@ -4,6 +4,7 @@ namespace App\Services\Builder\Blocks;
 
 use App\Models\MenuItem;
 use App\Models\StorefrontSection;
+use App\Services\Builder\BlockStyle;
 use App\Services\Builder\Blocks\Concerns\HasRows;
 use App\Services\Media\MediaLibrary;
 use Illuminate\Http\Request;
@@ -42,6 +43,12 @@ class HeroSliderBlock extends Block
     public function headings(): array
     {
         return [];
+    }
+
+    /** Each slide has its own background, edge to edge. */
+    public function styles(): array
+    {
+        return [BlockStyle::TEXT];
     }
 
     public function defaults(): array

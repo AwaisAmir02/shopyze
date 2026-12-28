@@ -48,6 +48,13 @@
                     @endforeach
                 </select>
                 @break
+            @case('color')
+                <div data-color class="flex items-center gap-2">
+                    <input type="color" data-color-swatch value="{{ $value ?: '#ffffff' }}" aria-label="Pick: {{ $field['label'] }}" class="w-9 h-9 shrink-0 p-0.5 border border-slate-200 rounded-lg cursor-pointer">
+                    <input type="text" id="{{ $id }}" name="{{ $name }}" value="{{ $value }}" placeholder="Default" maxlength="7" class="{{ $control }}">
+                    <button type="button" data-color-clear class="shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-800">Clear</button>
+                </div>
+                @break
             @case('number')
                 <input type="number" id="{{ $id }}" name="{{ $name }}" value="{{ $value ?? $field['default'] ?? '' }}" min="{{ $field['min'] ?? '' }}" max="{{ $field['max'] ?? '' }}" class="{{ $control }}">
                 @break

@@ -17,7 +17,9 @@ class BlockRegistry
         Blocks\TestimonialsBlock::class,
         Blocks\ImageGalleryBlock::class,
         Blocks\TextBlock::class,
+        Blocks\ImageBlock::class,
         Blocks\ImageTextBlock::class,
+        Blocks\ButtonBlock::class,
         Blocks\VideoBlock::class,
         Blocks\DividerBlock::class,
         Blocks\SeoBlock::class,
@@ -50,6 +52,12 @@ class BlockRegistry
     public function allowedOn(?Page $page): array
     {
         return array_filter($this->blocks, fn (Block $block) => $block->allowedOn($page));
+    }
+
+    /** @return array<string, Block> those of allowedOn() that the section form can edit */
+    public function withForm(?Page $page): array
+    {
+        return array_filter($this->allowedOn($page), fn (Block $block) => $block->hasForm());
     }
 
     public function label(string $type): string

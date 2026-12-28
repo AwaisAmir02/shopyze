@@ -3,6 +3,7 @@
 namespace App\Services\Builder\Blocks;
 
 use App\Models\StorefrontSection;
+use App\Services\Builder\BlockStyle;
 use App\Models\Testimonial;
 use Illuminate\Http\Request;
 
@@ -26,6 +27,12 @@ class TestimonialsBlock extends Block
     public function view(): string
     {
         return 'components.storefront.testimonials-carousel';
+    }
+
+    /** Its layout has a fixed alignment. */
+    public function styles(): array
+    {
+        return [BlockStyle::BACKGROUND, BlockStyle::TEXT, BlockStyle::PADDING];
     }
 
     public function defaults(): array

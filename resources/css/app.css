@@ -30,3 +30,27 @@
     .cms-content figure { margin-left: 0; margin-right: 0; }
     .cms-content figcaption { margin-top: 0.4em; font-size: 0.8em; color: #94a3b8; text-align: center; }
 }
+
+/* Per-block look set in the page builder (App\Services\Builder\BlockStyle).
+   Only blocks with an override get this wrapper. Outside any layer, so it
+   wins over the utility classes the sections use. */
+.block-styled[data-bg] { background-color: var(--block-bg); border-radius: 1.5rem; }
+.block-styled[data-bg]:not([data-padding]), .block-styled[data-padding="md"] { padding: 2rem; }
+.block-styled[data-padding="none"] { padding: 0; }
+.block-styled[data-padding="sm"] { padding: 1rem; }
+.block-styled[data-padding="lg"] { padding: 4rem 2.5rem; }
+@media (max-width: 40rem) {
+    .block-styled[data-bg]:not([data-padding]), .block-styled[data-padding="md"] { padding: 1.25rem; }
+    .block-styled[data-padding="lg"] { padding: 2.5rem 1.25rem; }
+}
+/* Sections that are a card of their own let the chosen background through. */
+.block-styled[data-bg] > :is(.bg-white, .bg-slate-50) { background-color: transparent; border-color: transparent; }
+
+/* Headings and text, but not product cards, links, badges or buttons. */
+.block-styled[data-text] { color: var(--block-text); }
+.block-styled[data-text] :is(h1, h2, h3, h4, p, li, strong, b, blockquote, figcaption, .cms-content, .prose, .tab-btn.text-slate-500, .testimonial-slide span:not([class*="bg-"])):not(.group *, a *) { color: var(--block-text); }
+
+.block-styled[data-align="left"] { text-align: left; }
+.block-styled[data-align="center"] { text-align: center; }
+.block-styled[data-align="right"] { text-align: right; }
+.block-styled[data-align] .cms-content :is(ul, ol) { list-style-position: inside; }

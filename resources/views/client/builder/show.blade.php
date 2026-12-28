@@ -19,7 +19,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/editor.js', 'resources/js/builder/index.js'])
 </head>
 <body class="h-full overflow-hidden bg-slate-100 text-slate-800 font-sans">
-<div id="builder" class="h-full flex flex-col" data-base-url="{{ $baseUrl }}" data-state="{{ json_encode($state) }}" data-view="canvas">
+<div id="builder" class="h-full flex flex-col" data-base-url="{{ $baseUrl }}" data-state="{{ json_encode($state) }}" data-view="canvas" @if($select) data-select="{{ $select }}" @endif>
     <header class="shrink-0 bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2">
         <a href="{{ $backUrl }}" class="text-xs font-semibold text-slate-500 hover:text-slate-800">&larr; Back</a>
         <h1 class="text-sm font-bold text-slate-900 truncate max-w-48">{{ $context->name() }}</h1>

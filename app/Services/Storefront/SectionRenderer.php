@@ -5,6 +5,7 @@ namespace App\Services\Storefront;
 use App\Models\Product;
 use App\Models\StorefrontSection;
 use App\Services\Builder\BlockRegistry;
+use App\Services\Builder\BlockStyle;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 
@@ -22,7 +23,7 @@ class SectionRenderer
 
     /**
      * @param  Collection<int, StorefrontSection>  $sections  enabled sections, in order
-     * @return list<array{type: string, title: ?string, subtitle: ?string, data: array}>
+     * @return list<array{type: string, title: ?string, subtitle: ?string, style: ?array, data: array}>
      */
     public function resolveMany(Collection $sections): array
     {
@@ -42,6 +43,7 @@ class SectionRenderer
             'type' => $section->section_type,
             'title' => $section->title,
             'subtitle' => $section->subtitle,
+            'style' => $section->style,
             'data' => $data,
         ];
     }
@@ -51,7 +53,9 @@ class SectionRenderer
     {
         $block = $this->blocks->find($resolved['type']);
 
-        return new HtmlString(view($block->view(), $block->props($resolved, $context))->render());
+        $html = new HtmlString(view($block->view(), $block->props($resolved, $context))->render());
+
+        return BlockStyle::apply($block, $resolved['style'] ?? null, $html);
     }
 
     /** The section shown full-width above the content (a hero), if any. */

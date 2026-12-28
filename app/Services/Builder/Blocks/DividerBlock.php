@@ -3,6 +3,7 @@
 namespace App\Services\Builder\Blocks;
 
 use App\Models\StorefrontSection;
+use App\Services\Builder\BlockStyle;
 
 class DividerBlock extends Block
 {
@@ -32,6 +33,11 @@ class DividerBlock extends Block
     public function headings(): array
     {
         return [];
+    }
+
+    public function styles(): array
+    {
+        return [BlockStyle::BACKGROUND, BlockStyle::PADDING];
     }
 
     public function defaults(): array

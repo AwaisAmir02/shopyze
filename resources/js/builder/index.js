@@ -17,7 +17,7 @@ const api = new DraftApi(root.dataset.baseUrl, state, (next) => {
     state = next;
     render();
 });
-const canvas = new Canvas($('[data-canvas]'), { select, move, add, load: () => {} });
+const canvas = new Canvas($('[data-canvas]'), { select, move, add, load: selectLinked });
 const panel = new Panel($('[data-panel]'), $('[data-panel-empty]'), { change, action });
 
 const block = (uid) => state.blocks.find((b) => b.uid === uid);
@@ -115,6 +115,15 @@ async function select(uid) {
     if (!mayLeavePanel()) return;
     await openPanel(uid);
     show('panel');
+}
+
+/** Open the block the page was linked to (?block=...), once. */
+function selectLinked() {
+    const uid = root.dataset.select;
+    delete root.dataset.select;
+    if (!uid || !block(uid)) return;
+    canvas.reveal(uid);
+    select(uid);
 }
 
 async function openPanel(uid) {

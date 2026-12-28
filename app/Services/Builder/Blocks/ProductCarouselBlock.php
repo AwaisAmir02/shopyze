@@ -4,6 +4,7 @@ namespace App\Services\Builder\Blocks;
 
 use App\Models\Product;
 use App\Models\StorefrontSection;
+use App\Services\Builder\BlockStyle;
 use App\Support\TenantRule;
 use Illuminate\Http\Request;
 
@@ -34,6 +35,12 @@ class ProductCarouselBlock extends Block
     public function view(): string
     {
         return 'components.storefront.product-carousel';
+    }
+
+    /** Its layout has a fixed alignment. */
+    public function styles(): array
+    {
+        return [BlockStyle::BACKGROUND, BlockStyle::TEXT, BlockStyle::PADDING];
     }
 
     public function defaults(): array

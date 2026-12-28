@@ -4,6 +4,7 @@ namespace App\Services\Builder\Blocks;
 
 use App\Models\Page;
 use App\Models\StorefrontSection;
+use App\Services\Builder\BlockStyle;
 use Illuminate\Http\Request;
 
 /**
@@ -51,7 +52,7 @@ abstract class Block
     /**
      * The config fields, for building an editor. Each has a name (its config
      * key), label and type: text, textarea, richtext, image, url, number,
-     * select (with options), category or repeater (with its own fields).
+     * color, select (with options), category or repeater (with its own fields).
      *
      * @return list<array<string, mixed>>
      */
@@ -82,6 +83,18 @@ abstract class Block
     public function headings(): array
     {
         return ['title', 'subtitle'];
+    }
+
+    /** @return list<string> the BlockStyle overrides that make sense for the block */
+    public function styles(): array
+    {
+        return BlockStyle::ALL;
+    }
+
+    /** False for blocks that only the page builder can add and edit. */
+    public function hasForm(): bool
+    {
+        return true;
     }
 
     /** Whether the block can be added to this page (null = the homepage). */

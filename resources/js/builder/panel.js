@@ -12,7 +12,10 @@ export class Panel {
         this.uid = null;
         this.rows = 0;
 
-        root.addEventListener('input', (e) => !e.target.closest('trix-toolbar') && this.changed());
+        root.addEventListener('input', (e) => {
+            this.syncColor(e.target);
+            if (!e.target.closest('trix-toolbar')) this.changed();
+        });
         root.addEventListener('change', (e) => !e.target.closest('trix-toolbar') && this.changed());
         root.addEventListener('trix-change', () => this.changed());
         // Trix rewrites its HTML a little when it loads; that isn't an edit.
@@ -84,8 +87,25 @@ export class Panel {
             note.className = 'text-[11px] font-semibold text-rose-600';
             note.textContent = messages[0];
             field.append(note);
+            const tab = field.closest('[data-tab-panel]');
+            if (tab) this.showTab(tab.dataset.tabPanel);
         });
         return rest;
+    }
+
+    /** A color is a text field (which may be empty) next to a color picker. */
+    syncColor(input) {
+        const color = input.closest('[data-color]');
+        if (!color) return;
+        const text = color.querySelector('input[type="text"]');
+        const swatch = color.querySelector('[data-color-swatch]');
+        if (input === swatch) text.value = swatch.value;
+        else if (/^#[0-9a-f]{6}$/i.test(text.value)) swatch.value = text.value;
+    }
+
+    showTab(name) {
+        this.root.querySelectorAll('[data-tab]').forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.tab === name)));
+        this.root.querySelectorAll('[data-tab-panel]').forEach((el) => el.classList.toggle('hidden', el.dataset.tabPanel !== name));
     }
 
     click(e) {
@@ -93,11 +113,15 @@ export class Panel {
         if (!button) return;
         if (button.dataset.blockAction) return this.on.action(this.uid, button.dataset.blockAction);
 
+        if (button.dataset.tab) return this.showTab(button.dataset.tab);
+
         const row = button.closest('[data-repeater-row]');
         if ('repeaterAdd' in button.dataset) {
             const repeater = button.closest('[data-repeater]');
             const html = repeater.querySelector('[data-repeater-template]').innerHTML.replaceAll('__i__', `n${this.rows++}`);
             repeater.querySelector('[data-repeater-rows]').insertAdjacentHTML('beforeend', html);
+        } else if ('colorClear' in button.dataset) {
+            button.closest('[data-color]').querySelector('input[type="text"]').value = '';
         } else if ('repeaterRemove' in button.dataset) {
             row.remove();
         } else if (button.dataset.repeaterMove === 'up') {

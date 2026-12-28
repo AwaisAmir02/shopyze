@@ -5,6 +5,7 @@ namespace App\Services\Builder\Blocks;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StorefrontSection;
+use App\Services\Builder\BlockStyle;
 use App\Services\Builder\Blocks\Concerns\HasRows;
 use App\Support\TenantRule;
 use Illuminate\Http\Request;
@@ -31,6 +32,12 @@ class TabbedProductGroupBlock extends Block
     public function view(): string
     {
         return 'components.storefront.tabbed-product-group';
+    }
+
+    /** Its layout has a fixed alignment. */
+    public function styles(): array
+    {
+        return [BlockStyle::BACKGROUND, BlockStyle::TEXT, BlockStyle::PADDING];
     }
 
     public function defaults(): array

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Services\Builder\BlockRegistry;
+use App\Services\Builder\BuilderContext;
+use App\Services\Builder\LiveSections;
 use App\Support\TenantRule;
 use App\Models\ActivityLog;
 use App\Models\Category;
@@ -74,6 +76,10 @@ class StorefrontSectionController extends Controller
      */
     public function edit(StorefrontSection $section)
     {
+        if ($this->blocks->find($section->section_type)?->hasForm() === false) {
+            return $this->toBuilder($section);
+        }
+
         $categories = Category::orderBy('name')->get();
         $page = $section->page;
 
@@ -85,6 +91,10 @@ class StorefrontSectionController extends Controller
      */
     public function update(Request $request, StorefrontSection $section)
     {
+        if ($this->blocks->find($section->section_type)?->hasForm() === false) {
+            return $this->toBuilder($section);
+        }
+
         $page = $section->page;
 
         $this->validateSection($request, $page);
@@ -153,7 +163,15 @@ class StorefrontSectionController extends Controller
     /** Section types offered for the homepage or for a CMS page. */
     private function typesFor(?Page $page): array
     {
-        return array_keys($this->blocks->allowedOn($page));
+        return array_keys($this->blocks->withForm($page));
+    }
+
+    /** For blocks that only the page builder can edit. */
+    private function toBuilder(StorefrontSection $section)
+    {
+        $context = $section->page ? BuilderContext::forPage($section->page)->key : BuilderContext::HOME;
+
+        return redirect()->route('client.builder.show', ['context' => $context, 'block' => LiveSections::uid($section)]);
     }
 
     private function backToList(?Page $page, string $message)
@@ -169,7 +187,7 @@ class StorefrontSectionController extends Controller
      */
     private function validateSection(Request $request, ?Page $page): void
     {
-        $blocks = collect($this->blocks->allowedOn($page));
+        $blocks = collect($this->blocks->withForm($page));
 
         $request->validate([
             'section_type' => 'required|in:' . $blocks->keys()->implode(','),

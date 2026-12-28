@@ -28,7 +28,7 @@ class BuilderController extends Controller
     }
 
     /** The editor. */
-    public function show(string $context): View
+    public function show(Request $request, string $context): View
     {
         $context = BuilderContext::fromKey($context);
 
@@ -36,6 +36,7 @@ class BuilderController extends Controller
             'context' => $context,
             'blocks' => $this->blocks->allowedOn($context->page),
             'state' => $this->stateData($context, $this->drafts->open($context)),
+            'select' => $request->query('block'),
         ]);
     }
 
@@ -81,7 +82,7 @@ class BuilderController extends Controller
         return $this->state($context, $draft, ['uid' => $uid, 'html' => $this->canvas->block($draft, $uid)], 201);
     }
 
-    /** Autosave of one block: any of title, subtitle, is_enabled and config. */
+    /** Autosave of one block: any of title, subtitle, is_enabled, config and style. */
     public function updateBlock(Request $request, string $context, string $uid): JsonResponse
     {
         $context = BuilderContext::fromKey($context);
@@ -90,9 +91,12 @@ class BuilderController extends Controller
             'subtitle' => 'sometimes|nullable|string|max:255',
             'is_enabled' => 'sometimes|boolean',
             'config' => 'sometimes|nullable|array',
+            'style' => 'sometimes|nullable|array',
         ]);
-        if ($request->has('config')) {
-            $values['config'] = $request->input('config') ?? [];
+        foreach (['config', 'style'] as $key) {
+            if ($request->has($key)) {
+                $values[$key] = $request->input($key) ?? [];
+            }
         }
         if (isset($values['is_enabled'])) {
             $values['is_enabled'] = $request->boolean('is_enabled');

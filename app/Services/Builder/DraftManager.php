@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\BuilderDraft;
 use App\Services\Builder\Blocks\Block;
 use Closure;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -104,25 +105,36 @@ class DraftManager
     }
 
     /**
-     * Change one block. $values may hold title, subtitle, is_enabled and
-     * config (the whole config); what is left out stays as it is.
+     * Change one block. $values may hold title, subtitle, is_enabled, config
+     * and style (each of the last two as a whole); what is left out stays as
+     * it is.
      */
     public function update(BuilderContext $context, int $revision, string $uid, array $values): BuilderDraft
     {
         return $this->change($context, $revision, function (array $blocks) use ($uid, $values) {
             $index = $this->indexOf($blocks, $uid);
 
-            if (array_key_exists('config', $values)) {
+            if (array_key_exists('config', $values) || array_key_exists('style', $values)) {
                 $block = $this->registry->find($blocks[$index]['type']);
                 abort_unless((bool) $block, 422, 'This block can’t be edited.');
+            }
 
-                $validator = $this->validator->forDraft($block, $values['config'] ?? []);
-                if ($validator->fails()) {
-                    throw ValidationException::withMessages(
-                        collect($validator->errors()->messages())->mapWithKeys(fn ($errors, $key) => ["config.{$key}" => $errors])->all()
-                    );
-                }
+            $errors = [];
+            if (array_key_exists('config', $values)) {
+                $errors += $this->errors('config', $this->validator->forDraft($block, $values['config'] ?? []));
+            }
+            if (array_key_exists('style', $values)) {
+                $errors += $this->errors('style', $this->validator->forStyle($values['style'] ?? []));
+            }
+            if ($errors) {
+                throw ValidationException::withMessages($errors);
+            }
+
+            if (array_key_exists('config', $values)) {
                 $values['config'] = $block->normalize($values['config'] ?? []);
+            }
+            if (array_key_exists('style', $values)) {
+                $values['style'] = BlockStyle::normalize($block, $values['style']);
             }
 
             $blocks[$index] = array_merge($blocks[$index], $values);
@@ -273,6 +285,12 @@ class DraftManager
 
             return $draft;
         });
+    }
+
+    /** A validator's messages, keyed under $prefix ("config.slides.0.image_url"). */
+    private function errors(string $prefix, Validator $validator): array
+    {
+        return collect($validator->errors()->messages())->mapWithKeys(fn ($errors, $key) => ["{$prefix}.{$key}" => $errors])->all();
     }
 
     private function indexOf(array $blocks, string $uid): int
