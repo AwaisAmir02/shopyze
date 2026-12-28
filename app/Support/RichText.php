@@ -38,6 +38,15 @@ class RichText
     }
 
     /**
+     * Stored HTML as the Trix editor needs it: Trix only knows <h1> and turns
+     * any other heading into plain text. sanitize() makes it <h2> again.
+     */
+    public static function forEditor(?string $html): string
+    {
+        return preg_replace('#<(/?)h[2-4]>#', '<$1h1>', (string) $html);
+    }
+
+    /**
      * Keep an <img> only if its src is a same-origin path inside the current
      * store's uploads (/storage/uploads/{store id}/...), which is where the
      * media library puts files. External URLs, data: URIs, other stores'

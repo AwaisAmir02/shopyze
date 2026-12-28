@@ -22,6 +22,15 @@ class RichTextTest extends StoreTestCase
         }
     }
 
+    public function test_headings_survive_the_editor(): void
+    {
+        $html = '<h2>Question</h2><div>Answer</div>';
+        $this->assertSame('<h1>Question</h1><div>Answer</div>', RichText::forEditor($html));
+        $this->assertSame($html, RichText::sanitize(RichText::forEditor($html)));
+        $faq = \App\Models\Page::where('slug', 'faq')->first()->sections->first();
+        $this->asOwner()->get($this->url("admin/appearance/sections/{$faq->id}/edit"))->assertSee('&lt;h1&gt;How do I track my order?&lt;/h1&gt;', false);
+    }
+
     public function test_blank_and_plain_text(): void
     {
         foreach ([null, '', '<div><br></div>', '<div>&nbsp;</div>'] as $blank) {
