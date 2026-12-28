@@ -9,6 +9,7 @@ use App\Models\Page;
 use App\Models\Post;
 use App\Models\Product;
 use App\Models\Tenant;
+use App\Services\Theme\ThemeRegistry;
 use App\Support\TenantUrl;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\View\View as ViewContract;
@@ -40,7 +41,8 @@ class SnapshotStorefrontHtml extends Command
     protected $signature = 'storefront:html-snapshot
         {path : Directory the snapshot is saved in}
         {--compare : Compare with the saved snapshot instead of saving one}
-        {--tenant=* : Only these store IDs or slugs}';
+        {--tenant=* : Only these store IDs or slugs}
+        {--theme= : Render every store in this theme, with its default colors}';
 
     protected $description = 'Save or compare the rendered HTML of every store\'s customer-facing pages';
 
@@ -111,6 +113,11 @@ class SnapshotStorefrontHtml extends Command
     /** @return iterable<string, string> file name => masked HTML */
     private function renderStore(Tenant $tenant): iterable
     {
+        if ($theme = $this->option('theme')) {
+            $theme = app(ThemeRegistry::class)->find($theme) ?? throw new RuntimeException("There is no theme \"{$theme}\".");
+            $tenant->forceFill(['theme' => $theme->key] + $theme->colors);
+        }
+
         app()->instance('tenant', $tenant);
         app()->instance(Tenant::class, $tenant);
 

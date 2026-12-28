@@ -7,7 +7,7 @@
     $image = $product->images->first();
 @endphp
 
-<div class="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col group relative">
+<div class="product-card bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col group relative">
     <!-- Badge -->
     @if($hasDiscount || $isNew)
         <div class="absolute top-3 left-3 z-10">

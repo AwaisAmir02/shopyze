@@ -5,7 +5,8 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "look": "node tests/Browser/storefront-look.mjs"
+        "look": "node tests/Browser/storefront-look.mjs",
+        "contrast": "node tests/Browser/storefront-contrast.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

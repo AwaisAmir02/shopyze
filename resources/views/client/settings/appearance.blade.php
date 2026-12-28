@@ -118,6 +118,11 @@
                             'background_color' => 'Background',
                             'text_color' => 'Text',
                         ];
+                        // Classic's page background and text are fixed.
+                        $isClassic = app(\App\Services\Theme\ThemeRegistry::class)->forStore($tenant)->isClassic();
+                        if ($isClassic) {
+                            unset($colorFields['background_color'], $colorFields['text_color']);
+                        }
                     @endphp
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
                         @foreach($colorFields as $field => $label)
@@ -134,9 +139,13 @@
                         @endforeach
                     </div>
 
+                    @unless($isClassic)
+                        <p class="text-xs text-slate-400">Background is the page behind your content. Product cards and forms stay white, so choose a dark text color.</p>
+                    @endunless
+
                     <!-- Live swatch preview -->
-                    <div id="swatch-preview" class="rounded-2xl border border-slate-150 p-5 space-y-3" style="background-color: {{ $tenant->background_color ?? '#ffffff' }};">
-                        <p id="swatch-preview-text" class="text-sm font-bold" style="color: {{ $tenant->text_color ?? '#1c211d' }};">Preview: This is how your storefront text looks.</p>
+                    <div id="swatch-preview" class="rounded-2xl border border-slate-150 p-5 space-y-3" @unless($isClassic) style="background-color: {{ $tenant->background_color }};" @endunless>
+                        <p id="swatch-preview-text" class="text-sm font-bold" @unless($isClassic) style="color: {{ $tenant->text_color }};" @endunless>Preview: This is how your storefront text looks.</p>
                         <button type="button" id="swatch-preview-btn" class="px-4 py-2 rounded-lg text-xs font-bold" style="background-color: {{ $tenant->button_color ?? '#4f46e5' }}; color: {{ $tenant->button_text_color ?? '#ffffff' }};">
                             Sample Button
                         </button>
@@ -433,7 +442,7 @@
     });
 
     function updateSwatchPreview() {
-        const get = (field) => document.getElementById(field + '_text').value;
+        const get = (field) => document.getElementById(field + '_text')?.value ?? '';
         document.getElementById('swatch-preview').style.backgroundColor = get('background_color');
         document.getElementById('swatch-preview-text').style.color = get('text_color');
         const btn = document.getElementById('swatch-preview-btn');

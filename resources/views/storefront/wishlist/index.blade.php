@@ -22,7 +22,7 @@
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
             @foreach($wishlist as $item)
                 @php $product = $item->product; @endphp
-                <div class="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col">
+                <div class="product-card bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col">
                     <a href="{{ route('storefront.catalog.show', $product->slug) }}" class="block relative overflow-hidden bg-slate-50 aspect-square shrink-0">
                         @if($product->images->first())
                             <img src="{{ $product->images->first()->path }}" alt="{{ $product->name }}" class="w-full h-full object-cover object-center">

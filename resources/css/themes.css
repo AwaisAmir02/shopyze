@@ -1,0 +1,85 @@
+/*
+ * The storefront themes (config/themes.php). StoreTheme puts data-theme,
+ * data-cards and data-buttons on <html>; Classic has none of them, so nothing
+ * here may match without one.
+ *
+ * Tailwind's utilities read CSS variables, so most of a theme is giving those
+ * variables other values. Outside any layer, to win over the utilities.
+ */
+
+html[data-theme] {
+    background-color: var(--brand-bg);
+
+    /* Grays: shades of the store's text color. */
+    --color-slate-950: var(--brand-text);
+    --color-slate-900: var(--brand-text);
+    --color-slate-800: color-mix(in srgb, var(--brand-text) 94%, white);
+    --color-slate-700: color-mix(in srgb, var(--brand-text) 88%, white);
+    --color-slate-600: color-mix(in srgb, var(--brand-text) 84%, white);
+    --color-slate-500: color-mix(in srgb, var(--brand-text) 80%, white);
+    --color-slate-400: color-mix(in srgb, var(--brand-text) 76%, white);
+    --color-slate-300: color-mix(in srgb, var(--brand-text) 25%, white);
+    --color-slate-200: color-mix(in srgb, var(--brand-text) 16%, white);
+    --color-slate-100: color-mix(in srgb, var(--brand-text) 9%, white);
+    --color-slate-50: color-mix(in srgb, var(--brand-text) 4%, white);
+
+    /* The indigo written into the product, cart, checkout and account pages. */
+    --color-indigo-950: color-mix(in srgb, var(--accent-color) 40%, black);
+    --color-indigo-800: color-mix(in srgb, var(--accent-color) 75%, black);
+    --color-indigo-700: color-mix(in srgb, var(--accent-color) 85%, black);
+    --color-indigo-600: var(--accent-color);
+    --color-indigo-500: var(--accent-color);
+    --color-indigo-200: color-mix(in srgb, var(--accent-color) 30%, white);
+    --color-indigo-100: color-mix(in srgb, var(--accent-color) 16%, white);
+    --color-indigo-50: color-mix(in srgb, var(--accent-color) 8%, white);
+
+    /* Sale, stock and status colors, dark enough to read. */
+    --color-rose-500: #be123c;
+    --color-rose-600: #be123c;
+    --color-emerald-500: #047857;
+    --color-emerald-600: #047857;
+    --color-emerald-700: #065f46;
+    --color-amber-700: #92400e;
+    --color-yellow-700: #854d0e;
+}
+
+html[data-theme] :is(h1, h2, h3, h4, h5) { font-family: var(--theme-heading-font, inherit); }
+
+/* Accent text where the accent itself is hard to read: on a tint, in the dark
+   announcement bar, and in a block that has its own background and text color. */
+html[data-theme] :is(.bg-accent-light.text-accent, .bg-indigo-50.text-indigo-600, .bg-slate-50 .text-indigo-600) { color: var(--color-indigo-700) !important; }
+html[data-theme] header .bg-slate-900 .text-accent { color: white !important; }
+html[data-theme] .block-styled[data-bg][data-text] :is(.text-accent, .cms-content a):not(.product-card *) { color: var(--block-text) !important; border-color: currentColor !important; }
+
+/* Merchant rich text has its own colors in app.css. */
+html[data-theme] .cms-content { color: var(--color-slate-600); }
+html[data-theme] .cms-content :is(h2, h3, h4, strong, b) { color: var(--color-slate-900); }
+html[data-theme] .cms-content :is(blockquote, figcaption) { color: var(--color-slate-500); }
+html[data-theme] .cms-content :is(blockquote, pre, hr) { border-color: var(--color-slate-200); }
+html[data-theme] .cms-content :is(img, pre) { border-radius: var(--radius-lg); }
+
+/* ---- Buttons: the store's button colors and the theme's corners ---- */
+html[data-theme] :is(a, button):is(.bg-indigo-600, .bg-accent) {
+    background-color: var(--brand-button) !important;
+    color: var(--brand-button-text) !important;
+}
+html[data-theme] :is(a, button):is(.bg-indigo-600, .bg-accent):hover { opacity: 0.9; }
+html[data-theme] :is(a, button):is(.bg-indigo-600, .bg-accent, .bg-accent-light, .bg-brand-button, .bg-slate-800),
+html[data-theme] [data-section="button"] a,
+html[data-theme] header input[name="search"],
+html[data-theme] form[action] input.rounded-full[name="search"] { border-radius: var(--theme-button-radius); }
+
+html[data-buttons="caps"] :is(a, button):is(.bg-indigo-600, .bg-accent, .bg-accent-light, .bg-brand-button, .bg-slate-800),
+html[data-buttons="caps"] [data-section="button"] a { text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* ---- Cards ----
+   Shadows change through --tw-shadow, which leaves focus and selection rings alone. */
+html:is([data-cards="flat"], [data-cards="hairline"], [data-cards="outlined"]) main :is(.shadow-sm, .shadow-md, .shadow-lg, .shadow-xl) { --tw-shadow: 0 0 #0000; }
+html:is([data-cards="flat"], [data-cards="hairline"], [data-cards="outlined"]) .product-card:hover { --tw-shadow: 0 0 #0000; }
+
+html[data-cards="flat"] .product-card { border-color: transparent; }
+html[data-cards="hairline"] .product-card { border-color: var(--color-slate-200); }
+html[data-cards="hairline"] .product-card:hover { border-color: var(--color-slate-900); }
+html[data-cards="outlined"] .product-card { border: 2px solid var(--color-slate-900); }
+html[data-cards="soft"] .product-card { border-color: transparent; --tw-shadow: 0 8px 24px -8px color-mix(in srgb, var(--brand-text) 18%, transparent); }
+html[data-cards="soft"] .product-card:hover { --tw-shadow: 0 16px 32px -8px color-mix(in srgb, var(--brand-text) 26%, transparent); }

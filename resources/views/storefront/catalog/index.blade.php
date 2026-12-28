@@ -493,7 +493,7 @@
             <div class="grid grid-cols-2 md:grid-cols-3 gap-6">
                 @forelse($products as $idx => $p)
                     <!-- Upgraded Card -->
-                    <div class="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between group relative">
+                    <div class="product-card bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between group relative">
                         @php $pInWishlist = in_array($p->id, $wishlistProductIds ?? []); @endphp
                         <form action="{{ route($pInWishlist ? 'storefront.wishlist.remove' : 'storefront.wishlist.add') }}" method="POST" class="absolute top-3 right-3 z-10">
                             @csrf

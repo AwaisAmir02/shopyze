@@ -174,7 +174,7 @@
             
             <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
                 @foreach($relatedProducts as $rel)
-                    <div class="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between group">
+                    <div class="product-card bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between group">
                         <a href="{{ route('storefront.catalog.show', $rel->slug) }}" class="block relative overflow-hidden aspect-w-4 aspect-h-3 bg-slate-100">
                             @if($rel->images->first())
                                 <img src="{{ $rel->images->first()->path }}" alt="{{ $rel->name }}" class="w-full h-40 object-cover object-center group-hover:scale-105 transition-transform duration-300">
