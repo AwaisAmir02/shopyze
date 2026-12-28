@@ -6,13 +6,15 @@
     <title>Store Unavailable - {{ $tenant->name }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    @foreach($theme->fontUrls() as $url)
+    <link href="{!! $url !!}" rel="stylesheet">
+    @endforeach
     <style>
         :root {
             --accent-color: {{ $tenant->accent_color ?? '#4f46e5' }};
             --accent-color-light: {{ $tenant->accent_color ?? '#4f46e5' }}15;
         }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { font-family: {{ $theme->fontFamily() }}; }
         .bg-accent { background-color: var(--accent-color) !important; }
         .bg-accent-light { background-color: var(--accent-color-light) !important; }
         .text-accent { color: var(--accent-color) !important; }

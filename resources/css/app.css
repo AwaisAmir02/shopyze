@@ -34,7 +34,7 @@
 /* Per-block look set in the page builder (App\Services\Builder\BlockStyle).
    Only blocks with an override get this wrapper. Outside any layer, so it
    wins over the utility classes the sections use. */
-.block-styled[data-bg] { background-color: var(--block-bg); border-radius: 1.5rem; }
+.block-styled[data-bg] { background-color: var(--block-bg); border-radius: var(--radius-3xl); }
 .block-styled[data-bg]:not([data-padding]), .block-styled[data-padding="md"] { padding: 2rem; }
 .block-styled[data-padding="none"] { padding: 0; }
 .block-styled[data-padding="sm"] { padding: 1rem; }

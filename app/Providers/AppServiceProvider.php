@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Theme\StoreTheme;
+use App\Services\Theme\ThemeRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -25,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
         // The section types; stateless, so one instance is enough.
         $this->app->singleton(\App\Services\Builder\BlockRegistry::class);
 
+        // The storefront themes; config only, so one instance is enough.
+        $this->app->singleton(\App\Services\Theme\ThemeRegistry::class);
+
         // Resolved once per request (Octane-safe), shared by every storefront view.
         $this->app->scoped(\App\Services\Storefront\NavigationMenu::class);
 
@@ -46,6 +51,12 @@ class AppServiceProvider extends ServiceProvider
             $view->with('headerMenu', app()->bound('tenant')
                 ? app(\App\Services\Storefront\NavigationMenu::class)->items(\App\Models\Menu::LOCATION_HEADER)
                 : []);
+        });
+
+        // The store's theme, for the pages that write its colors and fonts.
+        View::composer(['layouts.storefront', 'storefront.suspended'], function ($view) {
+            $tenant = app('tenant');
+            $view->with('theme', StoreTheme::of($tenant, app(ThemeRegistry::class)->forStore($tenant)));
         });
 
         // Behind a TLS-terminating proxy the app may see plain-http requests;

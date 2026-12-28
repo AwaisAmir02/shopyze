@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-slate-50">
+<html lang="en" class="h-full bg-slate-50"{{ $theme->attributes() }}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,22 +9,25 @@
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    @foreach($theme->fontUrls() as $url)
+    <link href="{!! $url !!}" rel="stylesheet">
+    @endforeach
     <style>
         :root {
-            --accent-color: {{ app('tenant')->accent_color ?? '#4f46e5' }};
-            --accent-color-hover: {{ app('tenant')->accent_color ?? '#4f46e5' }}ee;
-            --accent-color-light: {{ app('tenant')->accent_color ?? '#4f46e5' }}15;
+            --accent-color: {{ $theme->color('accent_color') }};
+            --accent-color-hover: {{ $theme->color('accent_color') }}ee;
+            --accent-color-light: {{ $theme->color('accent_color') }}15;
 
             /* Full theme palette (Phase 4) - independent of --accent-color above,
                which existing components already depend on and keep using as-is. */
-            --brand-primary: {{ app('tenant')->primary_color ?? '#4f46e5' }};
-            --brand-bg: {{ app('tenant')->background_color ?? '#ffffff' }};
-            --brand-button: {{ app('tenant')->button_color ?? '#4f46e5' }};
-            --brand-button-text: {{ app('tenant')->button_text_color ?? '#ffffff' }};
-            --brand-text: {{ app('tenant')->text_color ?? '#1c211d' }};
+            --brand-primary: {{ $theme->color('primary_color') }};
+            --brand-bg: {{ $theme->color('background_color') }};
+            --brand-button: {{ $theme->color('button_color') }};
+            --brand-button-text: {{ $theme->color('button_text_color') }};
+            --brand-text: {{ $theme->color('text_color') }};
+            {{ $theme->variables() }}
         }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { font-family: {{ $theme->fontFamily() }}; }
         .bg-accent { background-color: var(--accent-color) !important; }
         .hover\:bg-accent-hover:hover { background-color: var(--accent-color-hover) !important; }
         .text-accent { color: var(--accent-color) !important; }

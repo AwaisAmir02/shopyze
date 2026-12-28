@@ -38,6 +38,8 @@ class Tenant extends Model
         'button_color',
         'button_text_color',
         'text_color',
+        'theme',
+        'theme_settings',
         'favicon_path',
         'announcement_bar_enabled',
         'announcement_bar_text',
@@ -55,6 +57,7 @@ class Tenant extends Model
 
     protected $casts = [
         'banner_images' => 'array',
+        'theme_settings' => 'array',
         'announcement_bar_enabled' => 'boolean',
         'offer_marquee_enabled' => 'boolean',
         'seo_cta_enabled' => 'boolean',
