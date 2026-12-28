@@ -12,6 +12,7 @@ return [
 
     'gateways' => [
         'fake' => App\Services\Payments\FakeGateway::class,
+        'safepay' => App\Services\Payments\SafepayGateway::class, // config/safepay.php
     ],
 
     // What becomes of a payment at the fake gateway: paid, pending or failed.

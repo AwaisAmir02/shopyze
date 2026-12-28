@@ -30,6 +30,12 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="PAYMENT_GATEWAY" value="fake"/>
+        <env name="PAYMENT_FAKE_OUTCOME" value="paid"/>
+        <env name="SAFEPAY_ENVIRONMENT" value="sandbox"/>
+        <env name="SAFEPAY_API_KEY" value="sec_test"/>
+        <env name="SAFEPAY_SECRET_KEY" value="test-secret"/>
+        <env name="SAFEPAY_WEBHOOK_SECRET" value="test-webhook-secret"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

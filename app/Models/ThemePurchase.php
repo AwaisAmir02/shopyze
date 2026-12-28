@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Payments\PaymentStatus;
 use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /** A store's purchase of a theme. The store owns the theme while it is paid. */
@@ -23,6 +24,17 @@ class ThemePurchase extends Model
         'price_paid' => 'decimal:2',
         'status' => PaymentStatus::class,
     ];
+
+    /** Not known to be paid. A failed one counts: at some gateways the owner can try again on the same payment. */
+    public function scopeOpen(Builder $query): void
+    {
+        $query->whereIn('status', [PaymentStatus::Pending, PaymentStatus::Failed]);
+    }
+
+    public function isOpen(): bool
+    {
+        return in_array($this->status, [PaymentStatus::Pending, PaymentStatus::Failed], true);
+    }
 
     /** Not bought: the store already used the theme when it went on sale. */
     public function isFree(): bool

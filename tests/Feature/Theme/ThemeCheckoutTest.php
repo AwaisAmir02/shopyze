@@ -188,7 +188,7 @@ class ThemeCheckoutTest extends StoreTestCase
         $this->travel(4)->days();
         $this->artisan('themes:check-payments')->assertSuccessful();
         $this->assertSame(PaymentStatus::Failed, $waiting->fresh()->status);
-        $this->artisan('themes:check-payments')->expectsOutput('No pending theme purchases.');
+        $this->artisan('themes:check-payments')->expectsOutput('No unpaid theme purchases.');
 
         $commands = array_map(fn ($event) => $event->command, app(Schedule::class)->events());
         $this->assertStringContainsString('themes:check-payments', implode(' ', $commands));

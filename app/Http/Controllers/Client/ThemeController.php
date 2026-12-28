@@ -64,7 +64,7 @@ class ThemeController extends Controller
 
         try {
             // They may have paid already, in another tab or with the confirmation still on its way.
-            ThemePurchase::where('theme_key', $theme->key)->where('status', PaymentStatus::Pending)->latest('id')->take(3)->get()
+            ThemePurchase::where('theme_key', $theme->key)->open()->latest('id')->take(3)->get()
                 ->each(fn (ThemePurchase $purchase) => $checkout->confirm($purchase));
 
             $listing = $sales->locked($tenant)[$theme->key] ?? null;
@@ -96,7 +96,7 @@ class ThemeController extends Controller
 
         return match ($status) {
             PaymentStatus::Paid => $this->back('success', "The {$name} theme is yours. Choose \"Use this theme\" to put it on your store."),
-            PaymentStatus::Pending => $this->back('info', "We are waiting for the payment of the {$name} theme to be confirmed. You can use it as soon as it is."),
+            PaymentStatus::Pending => $this->back('info', "The payment for the {$name} theme is not confirmed yet. If you paid, you can use the theme as soon as it is. If you left without paying, you can buy it again."),
             PaymentStatus::Failed => $this->back('error', "The payment for the {$name} theme did not go through. You can try again."),
             PaymentStatus::Refunded => $this->back('error', "The payment for the {$name} theme was refunded."),
         };

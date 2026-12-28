@@ -152,9 +152,19 @@ The app verifies **ownership**. The hosting side is **manual**, because shared h
 
 Once a custom domain is verified, it becomes the store's canonical host, used for canonical tags, social sharing tags, sitemap.xml and robots.txt (if the store's plan allows custom domains). The subdomain keeps working, and its pages point search engines at the custom domain. In Google Search Console, add the custom domain and submit `https://<custom domain>/sitemap.xml`.
 
+## 8. Selling themes through Safepay
+
+Until this is done, `PAYMENT_GATEWAY` is `fake`, which refuses to run in production: the Buy button answers with an error. Don't put a theme up for sale (Super-admin → Themes) before it.
+
+1. [ ] In the Safepay dashboard (sandbox first, then live), open **Developers → API** and copy the public key (`sec_...`) and the secret key.
+2. [ ] Under **Developers → Endpoints**, add `https://<CENTRAL_DOMAIN>/webhooks/payments/safepay` and subscribe it to the **2.0.0** events `payment.succeeded`, `payment.failed`, `payment.refunded` and `void.succeeded`. Copy its **shared secret**.
+3. [ ] In `.env`: `PAYMENT_GATEWAY=safepay`, `SAFEPAY_ENVIRONMENT` (`sandbox` or `production`), `SAFEPAY_API_KEY`, `SAFEPAY_SECRET_KEY`, `SAFEPAY_WEBHOOK_SECRET`. Then `php artisan optimize:clear && php artisan optimize`.
+4. [ ] Buy a theme. The purchase must show **Paid** in the store's Purchase history, and `payment_events` must have a `payment.succeeded` row with a `processed_at`.
+
+**Never leave `SAFEPAY_ENVIRONMENT=sandbox` on the live site while themes are for sale:** anyone could unlock them with Safepay's public test cards. Sandbox and live keys are different, and so are their webhook secrets.
+
 ## Known limitations (not production features yet)
 
-- **Themes can't be sold yet.** The only payment gateway (`PAYMENT_GATEWAY=fake`) charges nobody and refuses to run in production, where the Buy button answers with an error. Don't put a theme up for sale (Super-admin → Themes) until a real gateway is configured.
 - **Payments are simulated** (signup, subscription renewal, storefront checkout marks orders paid). Needs a real gateway integration.
 - **Custom-domain hosting setup is manual** (section 7): the app verifies DNS ownership, but adding the domain to the hosting panel and getting SSL issued can't be automated on shared hosting.
 - Custom-domain ownership is checked **once**. Deleting the TXT record later does not deactivate a verified domain: remove the domain in the app instead.

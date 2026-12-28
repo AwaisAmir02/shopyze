@@ -6,6 +6,7 @@ use App\Exceptions\InvalidWebhook;
 use App\Services\Payments\PaymentGateways;
 use App\Services\Theme\ThemeCheckout;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 /** Payment gateways report here, on the central host. */
 class PaymentWebhookController extends Controller
@@ -17,6 +18,8 @@ class PaymentWebhookController extends Controller
         try {
             $event = $gateways->get($gateway)->webhook($request);
         } catch (InvalidWebhook $e) {
+            Log::warning('Refused a payment webhook', ['gateway' => $gateway, 'reason' => $e->getMessage()]);
+
             return response()->json(['message' => $e->getMessage()], 400);
         }
 

@@ -54,10 +54,10 @@ class ThemeCheckout
         return $checkout->url;
     }
 
-    /** Ask the gateway about a pending purchase. @return PaymentStatus the purchase's status after that */
+    /** Ask the gateway about a purchase that isn't known to be paid. @return PaymentStatus the purchase's status after that */
     public function confirm(ThemePurchase $purchase): PaymentStatus
     {
-        if ($purchase->status === PaymentStatus::Pending && $purchase->gateway_reference) {
+        if ($purchase->isOpen() && $purchase->gateway_reference) {
             $this->settle($purchase, $this->gateways->get($purchase->gateway)->status($purchase->gateway_reference));
         }
 
@@ -113,8 +113,7 @@ class ThemeCheckout
 
                 return false;
             }
-            $open = in_array($purchase->status, [PaymentStatus::Pending, PaymentStatus::Failed], true);
-            if ($open && $result->status !== PaymentStatus::Pending) {
+            if ($purchase->isOpen() && $result->status !== PaymentStatus::Pending) {
                 $purchase->update(['status' => $result->status]);
             }
 
