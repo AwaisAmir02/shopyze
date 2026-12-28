@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Client\BuilderController;
 use App\Http\Controllers\Client\PostController;
 use App\Http\Controllers\Client\MediaController;
 use App\Http\Controllers\Client\NavigationController;
@@ -100,6 +101,20 @@ Route::middleware(['auth:client'])->group(function () {
             ->except(['show'])
             ->parameters(['sections' => 'section'])
             ->names('appearance.sections');
+
+        // Page builder: draft and publish the homepage ("home") or a CMS page ("page:<id>")
+        Route::prefix('builder/{context}')->name('builder.')->controller(BuilderController::class)
+            ->where(['context' => \App\Services\Builder\BuilderContext::PATTERN])
+            ->group(function () {
+                Route::get('draft', 'draft')->name('draft');
+                Route::post('blocks', 'storeBlock')->name('blocks.store');
+                Route::patch('blocks/{uid}', 'updateBlock')->name('blocks.update');
+                Route::delete('blocks/{uid}', 'destroyBlock')->name('blocks.destroy');
+                Route::post('reorder', 'reorder')->name('reorder');
+                Route::post('publish', 'publish')->name('publish');
+                Route::post('undo-publish', 'undoPublish')->name('undo-publish');
+                Route::post('discard', 'discard')->name('discard');
+            });
 
         // Testimonials
         Route::resource('appearance/testimonials', TestimonialController::class)

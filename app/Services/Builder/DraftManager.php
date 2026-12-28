@@ -1,0 +1,289 @@
+<?php
+
+namespace App\Services\Builder;
+
+use App\Exceptions\BuilderConflict;
+use App\Models\ActivityLog;
+use App\Models\BuilderDraft;
+use App\Services\Builder\Blocks\Block;
+use Closure;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Everything the page builder does to a page: open its draft, change blocks,
+ * publish the draft to the live sections, undo that, or discard the draft.
+ * The storefront only ever reads live sections, so nothing shows to shoppers
+ * before publish().
+ *
+ * Every change names the revision it was made on. If the draft has moved on
+ * (another tab, another user), it is refused with a BuilderConflict.
+ */
+class DraftManager
+{
+    public const MAX_BLOCKS = 100;
+
+    public function __construct(
+        private BlockRegistry $registry,
+        private LiveSections $live,
+        private BlockValidator $validator,
+    ) {
+    }
+
+    /**
+     * The page's draft, started from the live sections the first time. A
+     * draft without changes of its own follows edits made to the live
+     * sections elsewhere (the section forms).
+     */
+    public function open(BuilderContext $context): BuilderDraft
+    {
+        $live = $this->live->blocks($context);
+
+        $draft = BuilderDraft::createOrFirst(['context' => $context->key], [
+            'blocks' => $live,
+            'revision' => 1,
+            'base_hash' => $this->live->fingerprint($live),
+        ]);
+
+        if (! $draft->wasRecentlyCreated && ! $this->hasChanges($draft) && $this->liveChanged($context, $draft)) {
+            return $this->discard($context, $draft->revision);
+        }
+
+        return $draft;
+    }
+
+    /** Whether the draft differs from the live sections it started from. */
+    public function hasChanges(BuilderDraft $draft): bool
+    {
+        return $this->live->fingerprint($draft->blocks) !== $draft->base_hash;
+    }
+
+    /** Whether the live sections were edited outside the builder since then. */
+    public function liveChanged(BuilderContext $context, BuilderDraft $draft): bool
+    {
+        return $this->live->fingerprint($this->live->blocks($context)) !== $draft->base_hash;
+    }
+
+    /**
+     * Add a block before the block $before, or at the end.
+     *
+     * @return array{0: BuilderDraft, 1: string} the draft and the new block's uid
+     */
+    public function add(BuilderContext $context, int $revision, string $type, ?string $before = null): array
+    {
+        $block = $this->registry->allowedOn($context->page)[$type]
+            ?? throw ValidationException::withMessages(['type' => 'This block can’t be added to this page.']);
+        $uid = 'n' . Str::lower(Str::random(12));
+
+        $draft = $this->change($context, $revision, function (array $blocks) use ($block, $uid, $before) {
+            if (count($blocks) >= self::MAX_BLOCKS) {
+                throw ValidationException::withMessages(['type' => 'A page can have at most ' . self::MAX_BLOCKS . ' blocks.']);
+            }
+            if ($block->pinned() && collect($blocks)->contains(fn ($b) => $this->registry->find($b['type'])?->pinned())) {
+                throw ValidationException::withMessages(['type' => "This page already has a {$this->lower($block)}. Edit that one instead."]);
+            }
+
+            $index = array_search($before, array_column($blocks, 'uid'), true);
+            array_splice($blocks, $index === false ? count($blocks) : $index, 0, [[
+                'uid' => $uid,
+                'id' => null,
+                'type' => $block->type(),
+                'title' => null,
+                'subtitle' => null,
+                'is_enabled' => true,
+                'config' => $block->defaults(),
+                'style' => null,
+            ]]);
+
+            return $blocks;
+        });
+
+        return [$draft, $uid];
+    }
+
+    /**
+     * Change one block. $values may hold title, subtitle, is_enabled and
+     * config (the whole config); what is left out stays as it is.
+     */
+    public function update(BuilderContext $context, int $revision, string $uid, array $values): BuilderDraft
+    {
+        return $this->change($context, $revision, function (array $blocks) use ($uid, $values) {
+            $index = $this->indexOf($blocks, $uid);
+
+            if (array_key_exists('config', $values)) {
+                $block = $this->registry->find($blocks[$index]['type']);
+                abort_unless((bool) $block, 422, 'This block can’t be edited.');
+
+                $validator = $this->validator->forDraft($block, $values['config'] ?? []);
+                if ($validator->fails()) {
+                    throw ValidationException::withMessages(
+                        collect($validator->errors()->messages())->mapWithKeys(fn ($errors, $key) => ["config.{$key}" => $errors])->all()
+                    );
+                }
+                $values['config'] = $block->normalize($values['config'] ?? []);
+            }
+
+            $blocks[$index] = array_merge($blocks[$index], $values);
+
+            return $blocks;
+        });
+    }
+
+    public function remove(BuilderContext $context, int $revision, string $uid): BuilderDraft
+    {
+        return $this->change($context, $revision, function (array $blocks) use ($uid) {
+            unset($blocks[$this->indexOf($blocks, $uid)]);
+
+            return array_values($blocks);
+        });
+    }
+
+    /** @param  list<string>  $uids  every block of the draft, in the new order */
+    public function reorder(BuilderContext $context, int $revision, array $uids): BuilderDraft
+    {
+        return $this->change($context, $revision, function (array $blocks) use ($uids) {
+            $byUid = array_column($blocks, null, 'uid');
+            if (count($uids) !== count($blocks) || array_diff_key($byUid, array_flip($uids))) {
+                throw ValidationException::withMessages(['order' => 'The new order must list every block once.']);
+            }
+
+            return array_map(fn ($uid) => $byUid[$uid], $uids);
+        });
+    }
+
+    /** Throw the draft's changes away and start again from the live sections. */
+    public function discard(BuilderContext $context, int $revision): BuilderDraft
+    {
+        return $this->locked($context, $revision, function (BuilderDraft $draft) use ($context) {
+            $this->restart($draft, $this->live->blocks($context));
+        });
+    }
+
+    /**
+     * Write the draft to the live sections, in one transaction.
+     *
+     * @param  bool  $force  replace live edits made outside the builder
+     */
+    public function publish(BuilderContext $context, int $revision, bool $force = false): BuilderDraft
+    {
+        return $this->locked($context, $revision, function (BuilderDraft $draft) use ($context, $force) {
+            $before = $this->live->blocks($context);
+            if (! $force && $this->live->fingerprint($before) !== $draft->base_hash) {
+                throw BuilderConflict::liveChanged();
+            }
+            if ($this->live->fingerprint($before) === $this->live->fingerprint($draft->blocks)) {
+                return; // Nothing to publish; keep the last publish undoable.
+            }
+            $this->requireComplete($draft->blocks, $before);
+
+            $blocks = $this->live->replace($context, $draft->blocks);
+            $this->restart($draft, $blocks);
+            $draft->fill(['previous_blocks' => $before, 'last_published_at' => now()]);
+
+            ActivityLog::log('builder.published', "Published \"{$context->name()}\" from the page builder", $context->page);
+        });
+    }
+
+    /**
+     * Put the live sections back to how they were before the last publish.
+     * The draft follows, unless it has newer unpublished changes: those are
+     * kept. One step only.
+     *
+     * @param  bool  $force  replace live edits made outside the builder
+     */
+    public function undoPublish(BuilderContext $context, int $revision, bool $force = false): BuilderDraft
+    {
+        return $this->locked($context, $revision, function (BuilderDraft $draft) use ($context, $force) {
+            if ($draft->previous_blocks === null) {
+                throw ValidationException::withMessages(['undo' => 'There is no publish to undo.']);
+            }
+            if (! $force && $this->liveChanged($context, $draft)) {
+                throw BuilderConflict::liveChanged();
+            }
+
+            $hadChanges = $this->hasChanges($draft);
+            $blocks = $this->live->replace($context, $draft->previous_blocks, restoreIds: true);
+            $this->restart($draft, $blocks, keepBlocks: $hadChanges);
+            $draft->previous_blocks = null;
+
+            ActivityLog::log('builder.publish_undone', "Undid the last publish of \"{$context->name()}\"", $context->page);
+        });
+    }
+
+    /** Base the draft on what is live now. */
+    private function restart(BuilderDraft $draft, array $live, bool $keepBlocks = false): void
+    {
+        $draft->base_hash = $this->live->fingerprint($live);
+        if (! $keepBlocks) {
+            $draft->blocks = $live;
+        }
+    }
+
+    /**
+     * Blocks that are new or changed must be complete before shoppers see
+     * them. Hidden blocks, and live ones left as they were, may stay as is.
+     */
+    private function requireComplete(array $blocks, array $live): void
+    {
+        $live = array_column($live, null, 'id');
+        $errors = [];
+
+        foreach ($blocks as $block) {
+            $type = $this->registry->find($block['type']);
+            $unchanged = $block['id'] && isset($live[$block['id']])
+                && $this->live->fingerprint([$block]) === $this->live->fingerprint([$live[$block['id']]]);
+            if (! $type || ! $block['is_enabled'] || $unchanged) {
+                continue;
+            }
+
+            $validator = $this->validator->forPublish($type, $block['config']);
+            if ($validator->fails()) {
+                $errors["blocks.{$block['uid']}"] = array_map(
+                    fn ($message) => "{$type->label()}: {$message}", $validator->errors()->all()
+                );
+            }
+        }
+
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /** Apply $edit to the block list. */
+    private function change(BuilderContext $context, int $revision, Closure $edit): BuilderDraft
+    {
+        return $this->locked($context, $revision, function (BuilderDraft $draft) use ($edit) {
+            $draft->blocks = $this->live->pinnedFirst($edit($draft->blocks));
+        });
+    }
+
+    /** Run $work on the draft, locked and at the expected revision, then save it as the next one. */
+    private function locked(BuilderContext $context, int $revision, Closure $work): BuilderDraft
+    {
+        return DB::transaction(function () use ($context, $revision, $work) {
+            $draft = BuilderDraft::where('context', $context->key)->lockForUpdate()->firstOrFail();
+            if ($draft->revision !== $revision) {
+                throw BuilderConflict::revision();
+            }
+
+            $work($draft);
+            $draft->fill(['revision' => $revision + 1, 'updated_by' => auth('client')->id()])->save();
+
+            return $draft;
+        });
+    }
+
+    private function indexOf(array $blocks, string $uid): int
+    {
+        $index = array_search($uid, array_column($blocks, 'uid'), true);
+        abort_if($index === false, 404, 'That block is no longer on the page.');
+
+        return $index;
+    }
+
+    private function lower(Block $block): string
+    {
+        return lcfirst($block->label());
+    }
+}

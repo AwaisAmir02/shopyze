@@ -2,12 +2,14 @@
 
 namespace App\Services\Media;
 
+use App\Models\BuilderDraft;
 use App\Models\Category;
 use App\Models\ClientUser;
 use App\Models\MediaAsset;
 use App\Models\ProductImage;
 use App\Models\StorefrontSection;
 use App\Models\Tenant;
+use App\Services\Builder\BuilderContext;
 use App\Support\TenantUploads;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -115,6 +117,12 @@ class MediaLibrary
             ->get()
             ->each(function ($s) use (&$uses) {
                 $uses[] = ($s->page ? "Page “{$s->page->title}”" : 'Homepage') . ' section' . ($s->title ? " “{$s->title}”" : " ({$s->section_type})");
+            });
+
+        BuilderDraft::where(fn ($q) => $q->where('blocks', 'like', $like($url))->orWhere('blocks', 'like', $like($jsonUrl)))
+            ->pluck('context')
+            ->each(function ($context) use (&$uses) {
+                $uses[] = 'Page builder draft of “' . BuilderContext::fromKey($context)->name() . '”';
             });
 
         foreach (\App\Models\Post::where(fn ($q) => $q->where('featured_image', $url)->orWhere('body', 'like', $like($url)))->pluck('title') as $title) {

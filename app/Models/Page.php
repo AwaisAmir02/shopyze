@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Builder\BuilderContext;
 use App\Support\RichText;
 use App\Traits\BelongsToTenant;
 use App\Traits\HasUniqueSlug;
@@ -49,6 +50,12 @@ class Page extends Model
     protected $casts = [
         'is_system' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        // Sections go with the page (FK cascade); so does its builder draft.
+        static::deleted(fn (Page $page) => BuilderDraft::where('context', BuilderContext::forPage($page)->key)->delete());
+    }
 
     public function sections(): HasMany
     {
