@@ -77,14 +77,9 @@
                             <tr>
                                 <td class="py-3 pr-6 font-semibold text-slate-900">{{ isset($themes[$purchase->theme_key]) ? $themes[$purchase->theme_key]->theme->name : $purchase->theme_key }}</td>
                                 <td class="py-3 pr-6">{{ $purchase->created_at->format('M d, Y H:i') }}</td>
-                                <td class="py-3 pr-6">{{ $purchase->isFree() ? 'Free' : \App\Support\Currency::format($purchase->price_paid, $purchase->currency) }}</td>
+                                <td class="py-3 pr-6">{{ $purchase->isFree() ? 'Free' : $purchase->formattedPrice() }}</td>
                                 <td class="py-3">
-                                    <span @class(['px-2.5 py-0.5 text-xs font-semibold rounded-full',
-                                        'bg-emerald-50 text-emerald-800' => $purchase->status->value === 'paid',
-                                        'bg-amber-50 text-amber-800' => $purchase->status->value === 'pending',
-                                        'bg-rose-50 text-rose-800' => $purchase->status->value === 'failed',
-                                        'bg-slate-100 text-slate-700' => $purchase->status->value === 'refunded',
-                                    ])>{{ $purchase->isFree() ? 'Yours' : ucfirst($purchase->status->value) }}</span>
+                                    @include('partials.theme-purchase-status')
                                 </td>
                             </tr>
                         @endforeach

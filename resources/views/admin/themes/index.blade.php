@@ -9,6 +9,7 @@
         <h1 class="text-2xl font-bold text-slate-900">Themes</h1>
         <p class="text-sm text-slate-500">Set what each storefront theme costs. A theme that isn't for sale is free for every store. Stores already using a theme keep it for free when it goes on sale.</p>
     </div>
+    @include('admin.themes.tabs')
 
     <div class="bg-white border border-slate-100 rounded-2xl shadow-sm divide-y divide-slate-100">
         @foreach($themes as $key => $theme)

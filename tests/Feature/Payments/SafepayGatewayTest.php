@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Payments;
 
+use App\Models\Admin;
 use App\Models\PaymentEvent;
 use App\Models\ThemePurchase;
 use App\Services\Payments\PaymentStatus;
@@ -22,6 +23,11 @@ class SafepayGatewayTest extends StoreTestCase
     private string $state = 'TRACKER_STARTED';
     private int $amount = 250050;
     private string $currency = 'PKR';
+    /** Safepay's docs show the payment both in "data.tracker" and in "data". */
+    private bool $nested = true;
+    /** What it answers to a refund and a reversal: a new state, or an HTTP error status. */
+    private string|int $refund = 'TRACKER_REFUNDED';
+    private string|int $reversal = 'TRACKER_REVERSED';
 
     protected function setUp(): void
     {
@@ -33,11 +39,52 @@ class SafepayGatewayTest extends StoreTestCase
         Http::fake([
             'sandbox.api.getsafepay.com/order/payments/v3/' => Http::response(['data' => ['tracker' => ['token' => self::TRACKER, 'state' => 'TRACKER_STARTED']]]),
             'sandbox.api.getsafepay.com/client/passport/v1/token' => Http::response(['data' => 'tbt-token_a==']),
-            'sandbox.api.getsafepay.com/reporter/api/v1/payments/*' => fn () => Http::response(['data' => ['tracker' => [
-                'token' => self::TRACKER, 'state' => $this->state,
-                'purchase_totals' => ['quote_amount' => ['currency' => $this->currency, 'amount' => $this->amount]],
-            ]]]),
+            'sandbox.api.getsafepay.com/reporter/api/v1/payments/*' => function () {
+                $payment = [
+                    'token' => self::TRACKER, 'state' => $this->state,
+                    'purchase_totals' => ['quote_amount' => ['currency' => $this->currency, 'amount' => $this->amount]],
+                    'attempts' => [['is_success' => false], ['authorization' => ['token' => 'auth_1'], 'is_success' => true]],
+                ];
+
+                return Http::response(['data' => $this->nested ? ['tracker' => $payment] : $payment]);
+            },
+            'sandbox.api.getsafepay.com/order/payments/v3/*/refund' => fn () => $this->answer($this->refund),
+            'sandbox.api.getsafepay.com/order/payments/v3/*/reversal' => fn () => $this->answer($this->reversal),
         ]);
+    }
+
+    private function answer(string|int $answer)
+    {
+        return is_int($answer)
+            ? Http::response(['data' => null, 'status' => ['errors' => ['refused by Safepay']]], $answer)
+            : Http::response(['data' => ['tracker' => ['token' => self::TRACKER, 'state' => $this->state = $answer]]]);
+    }
+
+    /** Buy, pay and use the theme, then press Refund as the super admin. */
+    private function buyAndUse(): void
+    {
+        $this->buy();
+        $this->state = 'TRACKER_ENDED';
+        $this->comeBack();
+        $this->asOwner()->put($this->url(self::SCREEN . '/bold'));
+        $this->assertSame('bold', $this->tenant->fresh()->theme);
+    }
+
+    private function pressRefund()
+    {
+        app()->forgetInstance('tenant');
+        $admin = Admin::firstOrCreate(['email' => 'super@example.test'], ['name' => 'Super', 'password' => 'password']);
+        $response = $this->actingAs($admin, 'admin')->post("http://localhost/admin/themes/purchases/{$this->purchase()->id}/refund");
+        app()->instance('tenant', $this->tenant);
+
+        return $response->assertRedirect('http://localhost/admin/themes/sales');
+    }
+
+    /** @return list<string> the refund and reversal calls made */
+    private function moneyCalls(): array
+    {
+        return Http::recorded(fn (Request $request) => preg_match('#/(refund|reversal)$#', $request->url()))
+            ->map(fn ($pair) => basename($pair[0]->url()))->values()->all();
     }
 
     private function buy()
@@ -137,9 +184,11 @@ class SafepayGatewayTest extends StoreTestCase
             'TRACKER_REFUNDED' => 'refunded', 'TRACKER_VOIDED' => 'refunded',
             'TRACKER_CANCELLED' => 'failed', 'TRACKER_EXPIRED' => 'failed', 'TRACKER_REVERSED' => 'failed',
         ];
-        foreach ($meanings as $this->state => $status) {
-            $result = app(SafepayGateway::class)->status(self::TRACKER);
-            $this->assertSame([$status, '2500.50', 'PKR'], [$result->status->value, $result->amount, $result->currency], $this->state);
+        foreach ([true, false] as $this->nested) {
+            foreach ($meanings as $this->state => $status) {
+                $result = app(SafepayGateway::class)->status(self::TRACKER);
+                $this->assertSame([$status, '2500.50', 'PKR'], [$result->status->value, $result->amount, $result->currency], $this->state);
+            }
         }
     }
 
@@ -208,9 +257,68 @@ class SafepayGatewayTest extends StoreTestCase
         $this->assertStatus(PaymentStatus::Pending);
 
         $this->webhook('payment.succeeded', [], 'evt_3');
-        $this->webhook('payment.refunded', ['state' => 'TRACKER_REFUNDED', 'refund_amount' => 250050], 'evt_4')->assertOk();
-        $this->assertStatus(PaymentStatus::Paid); // refunds are for the super admin to handle
-        $this->assertNull(PaymentEvent::where('event_id', 'evt_4')->sole()->processed_at);
+        $this->webhook('payment.refunded', ['state' => 'TRACKER_PARTIAL_REFUND', 'refund_amount' => 1000], 'evt_4')->assertOk();
+        $this->webhook('void.succeeded', ['state' => 'TRACKER_VOIDED', 'void_type' => 'REFUND'], 'evt_5')->assertOk(); // a refund undone
+        $this->assertStatus(PaymentStatus::Paid);
+    }
+
+    public function test_a_refund_made_in_safepays_dashboard_counts_here(): void
+    {
+        $this->buyAndUse();
+        $this->webhook('payment.refunded', ['state' => 'TRACKER_REFUNDED', 'refund_amount' => 250050])->assertOk();
+        $this->assertStatus(PaymentStatus::Refunded);
+        $this->assertSame('classic', $this->tenant->fresh()->theme);
+        $this->webhook('payment.succeeded', [], 'evt_late')->assertOk();
+        $this->assertStatus(PaymentStatus::Refunded);
+    }
+
+    public function test_the_super_admin_refunds_through_safepay(): void
+    {
+        $this->buyAndUse();
+        $this->pressRefund()->assertSessionHas('success');
+        $this->assertStatus(PaymentStatus::Refunded);
+        $this->assertSame('classic', $this->tenant->fresh()->theme);
+        $this->assertSame(['refund'], $this->moneyCalls());
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), self::TRACKER . '/refund')
+            && $request->data() === ['currency' => 'PKR', 'amount' => 250050]
+            && $request->hasHeader('Authorization', 'Bearer tbt-token_a=='));
+    }
+
+    public function test_a_payment_not_yet_settled_is_reversed_instead(): void
+    {
+        $this->buyAndUse();
+        $this->refund = 400;
+        $this->pressRefund()->assertSessionHas('success');
+        $this->assertStatus(PaymentStatus::Refunded);
+        $this->assertSame(['refund', 'reversal'], $this->moneyCalls());
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/reversal') && $request->data() === ['authorization' => 'auth_1']);
+    }
+
+    public function test_a_refused_refund_says_why_and_changes_nothing(): void
+    {
+        $this->buyAndUse();
+        [$this->refund, $this->reversal] = [400, 422];
+        $this->pressRefund()->assertSessionHas('error', fn ($message) => str_contains($message, 'refused by Safepay') && str_contains($message, '90 days'));
+        $this->assertStatus(PaymentStatus::Paid);
+        $this->assertSame('bold', $this->tenant->fresh()->theme);
+
+        $this->state = 'TRACKER_PARTIAL_REFUND';
+        $this->pressRefund()->assertSessionHas('error', fn ($message) => str_contains($message, 'Part of this payment'));
+        $this->assertSame(['refund', 'reversal'], $this->moneyCalls()); // no further tries
+    }
+
+    public function test_an_unclear_answer_is_never_followed_by_a_second_refund(): void
+    {
+        $this->buyAndUse();
+        $this->refund = 502;
+        $this->pressRefund()->assertSessionHas('error', fn ($message) => str_contains($message, 'no clear answer'));
+        $this->assertStatus(PaymentStatus::Paid);
+        $this->assertSame(['refund'], $this->moneyCalls()); // no reversal on top of a refund that may have worked
+
+        $this->state = 'TRACKER_REFUNDED'; // it had worked
+        $this->pressRefund()->assertSessionHas('success');
+        $this->assertStatus(PaymentStatus::Refunded);
+        $this->assertSame(['refund'], $this->moneyCalls());
     }
 
     public function test_a_safepay_error_or_a_missing_key_is_a_message_not_a_crash(): void

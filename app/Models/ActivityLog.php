@@ -30,7 +30,8 @@ class ActivityLog extends Model
         return $this->morphTo();
     }
 
-    public static function log(string $action, ?string $description = null, ?Model $subject = null, ?Model $causer = null): self
+    /** $tenantId: whose log it belongs to, when no store is bound (the central host). */
+    public static function log(string $action, ?string $description = null, ?Model $subject = null, ?Model $causer = null, ?int $tenantId = null): self
     {
         // auth()->user() only resolves the default 'web' guard, which no
         // real user (Admin/ClientUser/Customer) authenticates against -
@@ -41,6 +42,7 @@ class ActivityLog extends Model
             ?? auth('customer')->user();
 
         return self::create([
+            'tenant_id' => $tenantId,
             'causer_id' => $causer ? $causer->getKey() : null,
             'causer_type' => $causer ? get_class($causer) : null,
             'action' => $action,

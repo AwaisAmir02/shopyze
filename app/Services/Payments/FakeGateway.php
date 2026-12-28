@@ -48,6 +48,11 @@ class FakeGateway implements PaymentGateway
             : new PaymentResult(PaymentStatus::Pending);
     }
 
+    public function refund(string $reference, string $amount, string $currency): void
+    {
+        $this->record($reference, PaymentStatus::Refunded, $amount, $currency);
+    }
+
     public function webhook(Request $request): GatewayEvent
     {
         if (! hash_equals($this->sign($request->getContent()), (string) $request->header('X-Fake-Signature'))) {

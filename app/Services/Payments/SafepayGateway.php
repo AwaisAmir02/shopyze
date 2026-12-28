@@ -3,7 +3,10 @@
 namespace App\Services\Payments;
 
 use App\Exceptions\InvalidWebhook;
+use App\Exceptions\RefundRefused;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as Http;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use RuntimeException;
 
@@ -21,6 +24,9 @@ class SafepayGateway implements PaymentGateway
         'production' => ['https://api.getsafepay.com', 'https://getsafepay.com'],
     ];
 
+    /** States of a payment whose money went back in full. */
+    private const GIVEN_BACK = ['TRACKER_REFUNDED', 'TRACKER_VOIDED', 'TRACKER_REVERSED'];
+
     public function __construct(private Http $http)
     {
     }
@@ -37,16 +43,13 @@ class SafepayGateway implements PaymentGateway
             'intent' => 'CYBERSOURCE',
             'mode' => 'payment',
             'currency' => $currency,
-            'amount' => (int) round((float) $amount * 100), // paisa, cents
+            'amount' => $this->minorUnits($amount),
             'include_fees' => false,
             'metadata' => ['source' => 'hosted', 'description' => $description],
         ]), 'data.tracker.token');
 
-        // Lets the payer open the checkout page; it expires after an hour.
-        $token = $this->string($this->call('POST', '/client/passport/v1/token'), 'data');
-
         return new Checkout($reference, $this->host(1) . '/embedded/?' . http_build_query([
-            'tbt' => $token,
+            'tbt' => $this->token(), // lets the payer open the page, for an hour
             'tracker' => $reference,
             'environment' => $this->config('environment'),
             'source' => 'hosted',
@@ -57,19 +60,73 @@ class SafepayGateway implements PaymentGateway
 
     public function status(string $reference): PaymentResult
     {
-        $response = $this->call('GET', '/reporter/api/v1/payments/' . rawurlencode($reference));
+        $payment = $this->payment($reference);
 
         return $this->result(
-            match ($this->string($response, 'data.tracker.state')) {
+            match ($payment['state']) {
                 // Part of the money back is still a paid theme.
                 'TRACKER_ENDED', 'TRACKER_PARTIAL_REFUND' => PaymentStatus::Paid,
                 'TRACKER_REFUNDED', 'TRACKER_VOIDED' => PaymentStatus::Refunded,
                 'TRACKER_CANCELLED', 'TRACKER_EXPIRED', 'TRACKER_REVERSED' => PaymentStatus::Failed,
                 default => PaymentStatus::Pending,
             },
-            data_get($response, 'data.tracker.purchase_totals.quote_amount.amount'),
-            data_get($response, 'data.tracker.purchase_totals.quote_amount.currency'),
+            data_get($payment, 'purchase_totals.quote_amount.amount'),
+            data_get($payment, 'purchase_totals.quote_amount.currency'),
         );
+    }
+
+    /**
+     * Safepay refunds a payment once it was sent for settlement (daily at 1 PM)
+     * and reverses it before that. The refund is tried first, and the reversal
+     * only when Safepay clearly refused it.
+     */
+    public function refund(string $reference, string $amount, string $currency): void
+    {
+        $payment = $this->payment($reference);
+        if (in_array($payment['state'], self::GIVEN_BACK, true)) {
+            return; // in the Safepay dashboard, or by an earlier try whose answer got lost
+        }
+        if ($payment['state'] === 'TRACKER_PARTIAL_REFUND') {
+            throw new RefundRefused('Part of this payment was already refunded at Safepay. Refund the rest in the Safepay dashboard, then press Refund here again.');
+        }
+        if ($payment['state'] !== 'TRACKER_ENDED') {
+            throw new RefundRefused("Safepay can't refund this payment: its state there is {$payment['state']}.");
+        }
+
+        $path = '/order/payments/v3/' . rawurlencode($reference);
+        $refused = $this->giveBack("{$path}/refund", ['currency' => $currency, 'amount' => $this->minorUnits($amount)]);
+        if ($refused === null) {
+            return;
+        }
+
+        $authorization = collect($payment['attempts'] ?? [])->pluck('authorization.token')->filter()->last();
+        $notReversed = $authorization
+            ? $this->giveBack("{$path}/reversal", ['authorization' => $authorization])
+            : 'no authorization was found for it';
+        if ($notReversed !== null) {
+            throw new RefundRefused("Safepay refused the refund ({$refused}) and the payment can't be reversed either ({$notReversed}). Nothing was changed. Cards can be refunded for 90 days, and a payment not yet sent for settlement can only be reversed: see it in the Safepay dashboard.");
+        }
+    }
+
+    /** @return string|null why Safepay refused, or null when the money went back */
+    private function giveBack(string $path, array $body): ?string
+    {
+        $unclear = "Safepay gave no clear answer, so the money may or may not have gone back. Press Refund again in a few minutes: the payment is checked first, so it is never refunded twice.";
+
+        try {
+            $state = data_get($this->call('POST', $path, $body, $this->token()), 'data.tracker.state');
+        } catch (RequestException $e) {
+            if ($e->response->clientError() && ! in_array($e->response->status(), [401, 403, 408, 429], true)) {
+                return implode('; ', array_filter((array) $e->response->json('status.errors'), 'is_string')) ?: "HTTP {$e->response->status()}";
+            }
+            report($e);
+            throw new RefundRefused($unclear);
+        } catch (ConnectionException $e) {
+            report($e);
+            throw new RefundRefused($unclear);
+        }
+
+        return in_array($state, self::GIVEN_BACK, true) ? null : throw new RefundRefused($unclear);
     }
 
     public function webhook(Request $request): GatewayEvent
@@ -97,7 +154,10 @@ class SafepayGateway implements PaymentGateway
                     $event['type'] === 'payment.succeeded' && ($data['state'] ?? null) === 'TRACKER_ENDED' => PaymentStatus::Paid,
                     // One attempt: the payer can try again on the same payment.
                     $event['type'] === 'payment.failed' => PaymentStatus::Failed,
-                    in_array($event['type'], ['payment.refunded', 'void.succeeded'], true) => PaymentStatus::Refunded,
+                    // In full; "void.succeeded" can also mean that a refund was undone.
+                    in_array($event['type'], ['payment.refunded', 'void.succeeded', 'authorization.reversed'], true)
+                        && in_array($data['state'] ?? null, self::GIVEN_BACK, true)
+                        && ($data['void_type'] ?? null) !== 'REFUND' => PaymentStatus::Refunded,
                     default => PaymentStatus::Pending,
                 },
                 $data['amount'] ?? null,
@@ -117,11 +177,34 @@ class SafepayGateway implements PaymentGateway
         );
     }
 
-    /** @throws \Illuminate\Http\Client\RequestException|\Illuminate\Http\Client\ConnectionException */
-    private function call(string $method, string $path, ?array $body = null): array
+    /** The payment as Safepay has it. Its docs show it both in "data" and in "data.tracker"; this reads either. */
+    private function payment(string $reference): array
+    {
+        $data = (array) ($this->call('GET', '/reporter/api/v1/payments/' . rawurlencode($reference))['data'] ?? []);
+        $payment = is_array($data['tracker'] ?? null) ? $data['tracker'] + $data : $data;
+        $this->string($payment, 'state');
+
+        return $payment;
+    }
+
+    private function minorUnits(string $amount): int
+    {
+        return (int) round((float) $amount * 100); // paisa, cents
+    }
+
+    private function token(): string
+    {
+        return $this->string($this->call('POST', '/client/passport/v1/token'), 'data');
+    }
+
+    /**
+     * @param string|null $token authenticates instead of the secret key, for refunds
+     * @throws RequestException|ConnectionException
+     */
+    private function call(string $method, string $path, ?array $body = null, ?string $token = null): array
     {
         return (array) $this->http->baseUrl($this->host(0))
-            ->withHeaders(['X-SFPY-MERCHANT-SECRET' => $this->config('secret_key')])
+            ->withHeaders($token ? ['Authorization' => "Bearer {$token}"] : ['X-SFPY-MERCHANT-SECRET' => $this->config('secret_key')])
             ->acceptJson()
             ->connectTimeout(5)
             ->timeout(20)

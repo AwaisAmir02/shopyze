@@ -31,6 +31,11 @@ class ThemeRegistry
     /** The store's theme; the default one if its theme no longer exists. */
     public function forStore(Tenant $tenant): Theme
     {
-        return $this->find($tenant->theme) ?? $this->themes[config('themes.default')];
+        return $this->find($tenant->theme) ?? $this->default();
+    }
+
+    public function default(): Theme
+    {
+        return $this->themes[config('themes.default')];
     }
 }

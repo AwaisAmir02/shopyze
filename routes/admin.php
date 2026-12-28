@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\SupportTicketController;
 use App\Http\Controllers\Admin\ThemeController;
+use App\Http\Controllers\Admin\ThemeSaleController;
 
 // Authentication routes
 Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -40,9 +41,12 @@ Route::middleware(['auth:admin'])->group(function () {
     // System Plan Management
     Route::resource('plans', PlanController::class)->except(['show']);
 
-    // Storefront theme prices
+    // Storefront themes: prices, sales, refunds and free grants
     Route::get('themes', [ThemeController::class, 'index'])->name('themes.index');
     Route::put('themes/{theme}', [ThemeController::class, 'update'])->name('themes.update');
+    Route::get('themes/sales', [ThemeSaleController::class, 'index'])->name('themes.sales');
+    Route::post('themes/purchases/{purchase}/refund', [ThemeSaleController::class, 'refund'])->name('themes.refund');
+    Route::post('themes/grant', [ThemeSaleController::class, 'grant'])->name('themes.grant');
 
     // Subscription Billing management
     Route::resource('subscriptions', SubscriptionController::class)->only(['index', 'edit', 'update']);

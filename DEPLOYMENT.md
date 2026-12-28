@@ -157,7 +157,7 @@ Once a custom domain is verified, it becomes the store's canonical host, used fo
 Until this is done, `PAYMENT_GATEWAY` is `fake`, which refuses to run in production: the Buy button answers with an error. Don't put a theme up for sale (Super-admin → Themes) before it.
 
 1. [ ] In the Safepay dashboard (sandbox first, then live), open **Developers → API** and copy the public key (`sec_...`) and the secret key.
-2. [ ] Under **Developers → Endpoints**, add `https://<CENTRAL_DOMAIN>/webhooks/payments/safepay` and subscribe it to the **2.0.0** events `payment.succeeded`, `payment.failed`, `payment.refunded` and `void.succeeded`. Copy its **shared secret**.
+2. [ ] Under **Developers → Endpoints**, add `https://<CENTRAL_DOMAIN>/webhooks/payments/safepay` and subscribe it to the **2.0.0** events `payment.succeeded`, `payment.failed`, `payment.refunded`, `void.succeeded` and `authorization.reversed`. Copy its **shared secret**.
 3. [ ] In `.env`: `PAYMENT_GATEWAY=safepay`, `SAFEPAY_ENVIRONMENT` (`sandbox` or `production`), `SAFEPAY_API_KEY`, `SAFEPAY_SECRET_KEY`, `SAFEPAY_WEBHOOK_SECRET`. Then `php artisan optimize:clear && php artisan optimize`.
 4. [ ] Buy a theme. The purchase must show **Paid** in the store's Purchase history, and `payment_events` must have a `payment.succeeded` row with a `processed_at`.
 

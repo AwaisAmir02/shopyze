@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use App\Exceptions\InvalidWebhook;
+use App\Exceptions\RefundRefused;
 use Illuminate\Http\Request;
 
 /** A payment provider. config/payments.php says which one is used. */
@@ -21,6 +22,14 @@ interface PaymentGateway
 
     /** What the gateway says now about a payment it started. */
     public function status(string $reference): PaymentResult;
+
+    /**
+     * Give a whole payment back. Returns once the gateway has confirmed it, and
+     * at once when the payment was given back before.
+     *
+     * @throws RefundRefused
+     */
+    public function refund(string $reference, string $amount, string $currency): void;
 
     /**
      * Read a webhook call, after checking that this gateway really sent it.

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Payments\PaymentStatus;
+use App\Support\Currency;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ class ThemePurchase extends Model
 {
     use BelongsToTenant;
 
-    /** The gateway of a free purchase: the store used the theme before it went on sale. */
+    /** The gateway of a free purchase: used before the theme went on sale, or given by the super admin. */
     public const GATEWAY_EXISTING = 'existing';
 
     protected $fillable = [
@@ -36,9 +37,19 @@ class ThemePurchase extends Model
         return in_array($this->status, [PaymentStatus::Pending, PaymentStatus::Failed], true);
     }
 
-    /** Not bought: the store already used the theme when it went on sale. */
+    /** Not bought: the store used the theme before it went on sale, or was given it. */
     public function isFree(): bool
     {
         return $this->gateway === self::GATEWAY_EXISTING;
+    }
+
+    public function isRefundable(): bool
+    {
+        return $this->status === PaymentStatus::Paid && ! $this->isFree();
+    }
+
+    public function formattedPrice(): string
+    {
+        return Currency::format($this->price_paid, $this->currency);
     }
 }
