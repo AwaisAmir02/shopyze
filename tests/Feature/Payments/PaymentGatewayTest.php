@@ -22,8 +22,8 @@ class PaymentGatewayTest extends TestCase
 
         $checkout = $gateway->checkout('2500.00', 'PKR', 'Bold theme', 'http://acme.localhost/back');
         $this->assertSame('http://acme.localhost/back', $checkout->url);
-        $this->assertSame(PaymentStatus::Paid, app(PaymentGateway::class)->status($checkout->reference));
-        $this->assertSame(PaymentStatus::Pending, $gateway->status('fake_unknown'));
+        $this->assertSame(PaymentStatus::Paid, app(PaymentGateway::class)->status($checkout->reference)->status);
+        $this->assertSame(PaymentStatus::Pending, $gateway->status('fake_unknown')->status);
     }
 
     public function test_the_fake_gateway_refuses_to_run_in_production(): void

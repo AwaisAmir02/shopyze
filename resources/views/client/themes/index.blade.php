@@ -8,6 +8,9 @@
     <link href="{!! $url !!}" rel="stylesheet">
 @endforeach
 <div class="space-y-6">
+    @if(session('info'))
+        <p class="p-4 bg-amber-50 border-l-4 border-amber-500 rounded-md text-sm font-medium text-amber-800">{{ session('info') }}</p>
+    @endif
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <a href="{{ route('client.appearance.edit') }}" class="text-xs font-semibold text-slate-500 hover:text-slate-800">&larr; Store Appearance</a>
@@ -39,8 +42,10 @@
                         <a href="{{ route('client.appearance.themes.preview', [$key, 'home']) }}" target="_blank" data-theme-preview="{{ $key }}" data-name="{{ $storeTheme->theme->name }}" @if($isCurrent || $listing) data-no-use @endif
                             class="flex-1 text-center px-4 py-2 text-sm font-semibold rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50">Preview</a>
                         @if($listing)
-                            {{-- Buying isn't possible yet; the theme can only be previewed. --}}
-                            <button type="button" disabled title="Buying themes is coming soon" class="flex-1 px-4 py-2 text-sm font-semibold rounded-lg bg-slate-100 text-slate-500 cursor-not-allowed">Buy for {{ $listing->formattedPrice() }}</button>
+                            <form action="{{ route('client.appearance.themes.buy', $key) }}" method="POST" class="flex-1" data-theme-buy="{{ $key }}">
+                                @csrf
+                                <button type="submit" class="w-full px-4 py-2 text-sm font-semibold rounded-lg bg-slate-900 hover:bg-slate-700 text-white">Buy for {{ $listing->formattedPrice() }}</button>
+                            </form>
                         @elseif(! $isCurrent)
                             <form action="{{ route('client.appearance.themes.update', $key) }}" method="POST" class="flex-1" data-theme-form="{{ $key }}">
                                 @csrf
@@ -53,6 +58,41 @@
             </div>
         @endforeach
     </div>
+
+    @if($purchases->isNotEmpty())
+        <section class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 space-y-4">
+            <h2 class="font-bold text-slate-900">Purchase history</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-600 whitespace-nowrap">
+                    <thead class="text-xs text-slate-500 uppercase tracking-wider border-b border-slate-100">
+                        <tr>
+                            <th class="py-3 pr-6 font-semibold">Theme</th>
+                            <th class="py-3 pr-6 font-semibold">Date</th>
+                            <th class="py-3 pr-6 font-semibold">Price</th>
+                            <th class="py-3 font-semibold">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach($purchases as $purchase)
+                            <tr>
+                                <td class="py-3 pr-6 font-semibold text-slate-900">{{ isset($themes[$purchase->theme_key]) ? $themes[$purchase->theme_key]->theme->name : $purchase->theme_key }}</td>
+                                <td class="py-3 pr-6">{{ $purchase->created_at->format('M d, Y H:i') }}</td>
+                                <td class="py-3 pr-6">{{ $purchase->isFree() ? 'Free' : \App\Support\Currency::format($purchase->price_paid, $purchase->currency) }}</td>
+                                <td class="py-3">
+                                    <span @class(['px-2.5 py-0.5 text-xs font-semibold rounded-full',
+                                        'bg-emerald-50 text-emerald-800' => $purchase->status->value === 'paid',
+                                        'bg-amber-50 text-amber-800' => $purchase->status->value === 'pending',
+                                        'bg-rose-50 text-rose-800' => $purchase->status->value === 'failed',
+                                        'bg-slate-100 text-slate-700' => $purchase->status->value === 'refunded',
+                                    ])>{{ $purchase->isFree() ? 'Yours' : ucfirst($purchase->status->value) }}</span>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
 </div>
 
 <dialog id="theme-preview" aria-label="Theme preview" class="m-0 w-screen h-dvh max-w-none max-h-none bg-slate-100">

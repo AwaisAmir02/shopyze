@@ -23,4 +23,10 @@ class ThemePurchase extends Model
         'price_paid' => 'decimal:2',
         'status' => PaymentStatus::class,
     ];
+
+    /** Not bought: the store already used the theme when it went on sale. */
+    public function isFree(): bool
+    {
+        return $this->gateway === self::GATEWAY_EXISTING;
+    }
 }

@@ -32,6 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 Route::group([], base_path('routes/web.php'));
             });
 
+            // Payment gateway webhooks: no session, no CSRF token
+            Route::domain($centralDomain)->group(base_path('routes/webhooks.php'));
+
             // Tenant store-admin portal (owner/staff)
             Route::middleware(['web', 'identify.tenant', 'check.subscription'])
                 ->prefix('admin')

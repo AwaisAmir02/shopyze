@@ -90,7 +90,7 @@ On shared hosting these are in hPanel → Advanced → PHP Configuration. SVG is
 * * * * * cd /path/to/app && php artisan queue:work --stop-when-empty --max-time=55 >> /dev/null 2>&1
 ```
 
-`schedule:run` drives the hourly `subscriptions:expire`. The `queue:work` line is not needed if `QUEUE_CONNECTION=sync`.
+`schedule:run` drives the hourly `subscriptions:expire`, and `themes:check-payments` every ten minutes, which asks the payment gateway about theme purchases still pending. The `queue:work` line is not needed if `QUEUE_CONNECTION=sync`.
 
 ## 5. Data check (one-off)
 
@@ -124,7 +124,7 @@ If this returns no rows, nothing to do.
 - [ ] Super-admin creates a test tenant → welcome email arrives → its `https://` link opens the store login → owner signs in → dashboard. No "Page Expired".
 - [ ] If "Page Expired" still appears: browser DevTools → Network → the failing `POST /admin/login`. Check the request URL scheme (`https`), whether the `shopyze-session` cookie was sent, and the response `Set-Cookie`.
 - [ ] "Forgot your password?" email arrives for the super-admin, a store admin and a customer.
-- [ ] `php artisan schedule:list` shows `subscriptions:expire`.
+- [ ] `php artisan schedule:list` shows `subscriptions:expire` and `themes:check-payments`.
 - [ ] `https://<a store>/robots.txt` lists `Disallow: /admin` etc. and ends with a `Sitemap:` line, and `https://<a store>/sitemap.xml` is XML. If robots.txt only says `User-agent: * / Disallow:`, the old static `public/robots.txt` is still on the server: delete it. It was removed from the repo, but an upload-based deploy won't remove it, and it shadows every store's own robots.txt.
 - [ ] A store's header category links point to `/category/<name>`, and an old `/?category=<id>` link redirects there.
 - [ ] A store's page source has `<link rel="canonical" href="https://…">` on its custom domain, if it has a verified one, otherwise on its subdomain. All sitemap URLs are on that same host.
@@ -154,6 +154,7 @@ Once a custom domain is verified, it becomes the store's canonical host, used fo
 
 ## Known limitations (not production features yet)
 
+- **Themes can't be sold yet.** The only payment gateway (`PAYMENT_GATEWAY=fake`) charges nobody and refuses to run in production, where the Buy button answers with an error. Don't put a theme up for sale (Super-admin → Themes) until a real gateway is configured.
 - **Payments are simulated** (signup, subscription renewal, storefront checkout marks orders paid). Needs a real gateway integration.
 - **Custom-domain hosting setup is manual** (section 7): the app verifies DNS ownership, but adding the domain to the hosting panel and getting SSL issued can't be automated on shared hosting.
 - Custom-domain ownership is checked **once**. Deleting the TXT record later does not deactivate a verified domain: remove the domain in the app instead.

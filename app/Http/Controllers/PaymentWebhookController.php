@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Exceptions\InvalidWebhook;
+use App\Services\Payments\PaymentGateways;
+use App\Services\Theme\ThemeCheckout;
+use Illuminate\Http\Request;
+
+/** Payment gateways report here, on the central host. */
+class PaymentWebhookController extends Controller
+{
+    public function __invoke(Request $request, PaymentGateways $gateways, ThemeCheckout $checkout, string $gateway)
+    {
+        abort_unless($gateways->accepts($gateway), 404);
+
+        try {
+            $event = $gateways->get($gateway)->webhook($request);
+        } catch (InvalidWebhook $e) {
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+
+        $checkout->handle($gateway, $event);
+
+        return response()->json(['received' => true]);
+    }
+}

@@ -100,6 +100,9 @@ Route::middleware(['auth:client'])->group(function () {
         Route::prefix('appearance/themes')->name('appearance.themes.')->controller(ThemeController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::put('{theme}', 'update')->name('update');
+            Route::post('{theme}/buy', 'buy')->middleware('throttle:20,1')->name('buy');
+            // Back from the payment gateway
+            Route::get('purchases/{purchase}/return', 'return')->whereNumber('purchase')->name('return');
             Route::get('{theme}/preview/{page}', 'preview')
                 ->whereIn('page', array_keys(\App\Services\Theme\ThemePreview::PAGES))->name('preview');
         });

@@ -50,4 +50,10 @@ dialog.addEventListener('click', (e) => {
         document.querySelector(`[data-theme-form="${theme.dataset.themePreview}"]`).requestSubmit();
     }
 });
+// A double click on Buy must not start two payments. Coming back with the Back button allows it again.
+const buyForms = document.querySelectorAll('[data-theme-buy]');
+const setBuying = (buying) => buyForms.forEach((form) => { form.querySelector('button').disabled = buying; });
+buyForms.forEach((form) => form.addEventListener('submit', () => setBuying(true)));
+window.addEventListener('pageshow', () => setBuying(false));
+
 dialog.addEventListener('close', () => frame.contentWindow.location.replace('about:blank'));

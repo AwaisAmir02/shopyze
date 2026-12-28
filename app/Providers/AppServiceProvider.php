@@ -30,12 +30,8 @@ class AppServiceProvider extends ServiceProvider
         // The storefront themes; config only, so one instance is enough.
         $this->app->singleton(\App\Services\Theme\ThemeRegistry::class);
 
-        // Who takes payments; an unknown name fails here rather than at the payer.
-        $this->app->bind(\App\Services\Payments\PaymentGateway::class, function ($app) {
-            $name = config('payments.gateway');
-
-            return $app->make(config("payments.gateways.{$name}") ?? throw new \RuntimeException("Unknown payment gateway \"{$name}\"."));
-        });
+        // The gateway that new payments go to (config/payments.php).
+        $this->app->bind(\App\Services\Payments\PaymentGateway::class, fn ($app) => $app->make(\App\Services\Payments\PaymentGateways::class)->current());
 
         // Resolved once per request (Octane-safe), shared by every storefront view.
         $this->app->scoped(\App\Services\Storefront\NavigationMenu::class);
