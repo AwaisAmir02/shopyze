@@ -1,6 +1,7 @@
 /*
- * The store admin's menu on small screens: a button opens and closes it.
- * From the md breakpoint up the menu is always there (layouts/client).
+ * The menu of the store admin and the super admin on small screens: a button
+ * opens and closes it. From the md breakpoint up the menu is always there
+ * (layouts/client, layouts/admin).
  */
 export function initClientMenu() {
     const toggle = document.querySelector('[data-menu-toggle]');
