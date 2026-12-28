@@ -1,24 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-slate-50">
+<html lang="en" class="h-full bg-slate-50"{{ $theme->attributes() }}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Store Unavailable - {{ $tenant->name }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    @foreach($theme->fontUrls() as $url)
-    <link href="{!! $url !!}" rel="stylesheet">
-    @endforeach
-    <style>
-        :root {
-            --accent-color: {{ $tenant->accent_color ?? '#4f46e5' }};
-            --accent-color-light: {{ $tenant->accent_color ?? '#4f46e5' }}15;
-        }
-        body { font-family: {{ $theme->fontFamily() }}; }
-        .bg-accent { background-color: var(--accent-color) !important; }
-        .bg-accent-light { background-color: var(--accent-color-light) !important; }
-        .text-accent { color: var(--accent-color) !important; }
-    </style>
+    @include('storefront.partials.theme-head')
+    @vite('resources/css/app.css')
 </head>
 <body class="h-full flex items-center justify-center text-slate-800 antialiased px-4">
 

@@ -5,7 +5,9 @@ namespace Tests\Feature\Theme;
 use App\Services\Theme\StoreTheme;
 use App\Services\Theme\Theme;
 use App\Services\Theme\ThemeRegistry;
+use Illuminate\Foundation\Vite;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\HtmlString;
 use Tests\Support\StoreTestCase;
 
 class ClassicThemeTest extends StoreTestCase
@@ -60,9 +62,22 @@ class ClassicThemeTest extends StoreTestCase
         }
     }
 
-    public function test_the_suspended_page_still_renders(): void
+    public function test_the_suspended_page_has_the_stores_theme_and_css(): void
     {
-        $this->tenant->update(['status' => 'suspended']);
-        $this->shop('/')->assertStatus(403)->assertSee('Plus Jakarta Sans', false);
+        $this->app->bind(Vite::class, fn () => new class extends Vite
+        {
+            public function __invoke($entrypoints, $buildDirectory = null)
+            {
+                return new HtmlString('[built: ' . implode(' ', (array) $entrypoints) . ']');
+            }
+        });
+        $this->tenant->update(['status' => 'suspended', 'theme' => 'boutique', 'button_color' => '#123456']);
+
+        $this->shop('/')->assertStatus(403)
+            ->assertSee('[built: resources/css/app.css]', false)
+            ->assertSee('data-theme="boutique"', false)
+            ->assertSee('--brand-button: #123456;', false)
+            ->assertSee('--theme-button-radius: 0px;', false)
+            ->assertSee('Lato', false);
     }
 }
