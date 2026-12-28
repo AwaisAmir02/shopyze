@@ -10,7 +10,7 @@
             <select name="section_type" id="section_type" onchange="showConfigBlock(this.value)"
                 class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm bg-white">
                 @foreach($types as $type)
-                    <option value="{{ $type }}" {{ $selectedType === $type ? 'selected' : '' }}>{{ \App\Models\StorefrontSection::TYPE_LABELS[$type] ?? str_replace('_', ' ', ucfirst($type)) }}</option>
+                    <option value="{{ $type }}" {{ $selectedType === $type ? 'selected' : '' }}>{{ app(\App\Services\Builder\BlockRegistry::class)->label($type) }}</option>
                 @endforeach
             </select>
         </div>

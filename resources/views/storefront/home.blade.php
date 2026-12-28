@@ -2,12 +2,8 @@
 
 @section('title', 'Welcome to ' . $tenant->name)
 
-@php($heroSection = collect($resolvedSections)->firstWhere('type', 'hero_slider'))
-
 @section('hero')
-    @if($heroSection)
-        <x-storefront.hero-slider :title="$heroSection['title']" :subtitle="$heroSection['subtitle']" :slides="$heroSection['data']['slides']" />
-    @endif
+    @include('storefront.sections.pinned', ['sections' => $resolvedSections])
 @endsection
 
 @section('content')

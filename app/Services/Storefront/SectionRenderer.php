@@ -2,23 +2,24 @@
 
 namespace App\Services\Storefront;
 
-use App\Models\Category;
-use App\Models\MenuItem;
 use App\Models\Product;
 use App\Models\StorefrontSection;
-use App\Models\Testimonial;
-use App\Support\RichText;
-use App\Support\VideoEmbed;
+use App\Services\Builder\BlockRegistry;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 
 /**
- * Turns StorefrontSection rows (homepage or page sections) into the data
- * their storefront Blade components render. The homepage and CMS pages both
- * go through here and through storefront/sections/list.blade.php, so a
- * section looks and behaves the same wherever it is placed.
+ * Turns StorefrontSection rows (homepage or page sections) into HTML, using
+ * each section type's Block (App\Services\Builder\Blocks). The homepage and
+ * CMS pages both go through here and through storefront/sections/list.blade.php,
+ * so a section looks and behaves the same wherever it is placed.
  */
 class SectionRenderer
 {
+    public function __construct(private BlockRegistry $blocks)
+    {
+    }
+
     /**
      * @param  Collection<int, StorefrontSection>  $sections  enabled sections, in order
      * @return list<array{type: string, title: ?string, subtitle: ?string, data: array}>
@@ -29,39 +30,15 @@ class SectionRenderer
     }
 
     /**
-     * Turn one section's type + config into the data its matching Blade
-     * component needs. Returns null for an unrecognized type (so a stray or
-     * legacy value never 500s the page) and for an empty text block.
+     * One section with the data its view needs. Null for an unrecognized type
+     * (so a stray or legacy value never 500s the page) and for a section with
+     * nothing to show.
      */
     public function resolve(StorefrontSection $section): ?array
     {
-        $config = $section->config ?? [];
+        $data = $this->blocks->find($section->section_type)?->resolve($section);
 
-        $data = match ($section->section_type) {
-            'hero_slider' => ['slides' => $config['slides'] ?? []],
-            'product_carousel' => ['products' => $this->carouselProducts($config)],
-            'category_showcase' => ['items' => $this->showcaseItems($config)],
-            'tabbed_product_group' => ['tabs' => $this->tabbedGroups($config)],
-            'testimonials' => ['testimonials' => Testimonial::latest()->take($config['limit'] ?? 6)->get()],
-            'image_gallery' => ['images' => $config['images'] ?? []],
-            // Sanitized on save too; again here so rows written by any other
-            // path (seeders, imports, older code) are safe to print raw.
-            'text_block' => RichText::isBlank($html = RichText::sanitize($config['html'] ?? '')) ? null : ['html' => $html],
-            'image_text' => $this->imageText($config, $section->title),
-            'video' => ($src = VideoEmbed::embedUrl($config)) ? ['src' => $src, 'provider' => $config['provider'], 'caption' => $config['caption'] ?? null] : null,
-            'divider' => [
-                'style' => ($config['style'] ?? 'line') === 'space' ? 'space' : 'line',
-                'size' => in_array($config['size'] ?? 'md', ['sm', 'md', 'lg'], true) ? $config['size'] ?? 'md' : 'md',
-            ],
-            'seo_block' => [],
-            default => null,
-        };
-
-        if ($data === null) {
-            return null;
-        }
-
-        return [
+        return $data === null ? null : [
             'type' => $section->section_type,
             'title' => $section->title,
             'subtitle' => $section->subtitle,
@@ -69,96 +46,23 @@ class SectionRenderer
         ];
     }
 
-    /** Null when there is nothing to show (no image, text or heading). */
-    private function imageText(array $config, ?string $title): ?array
+    /** Render one resolved section. $context: tenant and wishlistProductIds. */
+    public function html(array $resolved, array $context): HtmlString
     {
-        $html = RichText::sanitize($config['html'] ?? '');
-        $html = RichText::isBlank($html) ? '' : $html;
-        $image = (string) ($config['image_url'] ?? '');
-        $buttonUrl = (string) ($config['button_url'] ?? '');
-        $buttonLabel = (string) ($config['button_label'] ?? '');
+        $block = $this->blocks->find($resolved['type']);
 
-        if ($image === '' && $html === '' && ! $title) {
-            return null;
-        }
-
-        return [
-            'image_url' => $image,
-            'alt' => (string) ($config['alt'] ?? ''),
-            'html' => $html,
-            'image_position' => ($config['image_position'] ?? 'left') === 'right' ? 'right' : 'left',
-            // Re-checked here so a stored javascript: link can never render.
-            'button' => $buttonLabel !== '' && preg_match(MenuItem::URL_PATTERN, $buttonUrl)
-                ? ['label' => $buttonLabel, 'url' => $buttonUrl]
-                : null,
-        ];
+        return new HtmlString(view($block->view(), $block->props($resolved, $context))->render());
     }
 
-    private function carouselProducts(array $config)
+    /** The section shown full-width above the content (a hero), if any. */
+    public function pinned(array $resolvedSections): ?array
     {
-        $limit = (int) ($config['limit'] ?? 8);
-        $source = $config['source'] ?? 'new_arrivals';
-
-        $query = Product::where('status', 'active')->with(['images', 'category', 'variants']);
-
-        match ($source) {
-            'featured' => $query->where('is_featured', true),
-            'best_seller' => $query->withSum('orderItems as total_sold', 'qty')->orderByDesc('total_sold'),
-            'category' => $config['category_id'] ? $query->where('category_id', $config['category_id']) : null,
-            default => null,
-        };
-
-        if ($source !== 'best_seller') {
-            $query->orderBy('created_at', 'desc');
-        }
-
-        return $query->take($limit)->get();
+        return collect($resolvedSections)->first(fn ($section) => $this->isPinned($section));
     }
 
-    private function showcaseItems(array $config): array
+    public function isPinned(array $resolved): bool
     {
-        $items = [];
-
-        foreach ($config['items'] ?? [] as $item) {
-            $category = !empty($item['category_id']) ? Category::find($item['category_id']) : null;
-            if ($category) {
-                $items[] = [
-                    'category' => $category,
-                    'label' => $item['override_label'] ?? null,
-                    'image' => $item['override_image_url'] ?? null,
-                ];
-            }
-        }
-
-        return $items;
-    }
-
-    private function tabbedGroups(array $config): array
-    {
-        $tabs = [];
-
-        foreach ($config['tabs'] ?? [] as $tab) {
-            if (empty($tab['category_id'])) {
-                continue;
-            }
-
-            $products = Product::where('status', 'active')
-                ->where('category_id', $tab['category_id'])
-                ->with(['images', 'category', 'variants'])
-                ->orderBy('created_at', 'desc')
-                ->take((int) ($tab['limit'] ?? 8))
-                ->get();
-
-            $tabs[] = [
-                'label' => $tab['tab_label'] ?: 'Tab',
-                'category_id' => $tab['category_id'],
-                // "See more": the category's page, or all products if it was deleted.
-                'url' => Category::find($tab['category_id'])?->url() ?? route('storefront.catalog.index'),
-                'products' => $products,
-            ];
-        }
-
-        return $tabs;
+        return (bool) $this->blocks->find($resolved['type'])?->pinned();
     }
 
     /**

@@ -3,7 +3,6 @@
 {{-- Title, description, canonical and noindex for previews: Storefront\PageController via App\Services\Storefront\Seo. --}}
 
 @php
-    $heroSection = collect($resolvedSections)->firstWhere('type', 'hero_slider');
     $contactLine = collect([
         $tenant->contact_email ? '<a href="mailto:' . e($tenant->contact_email) . '" class="text-indigo-600 font-semibold hover:underline">' . e($tenant->contact_email) . '</a>' : null,
         $tenant->contact_phone ? e($tenant->contact_phone) : null,
@@ -11,9 +10,7 @@
 @endphp
 
 @section('hero')
-    @if($heroSection)
-        <x-storefront.hero-slider :title="$heroSection['title']" :subtitle="$heroSection['subtitle']" :slides="$heroSection['data']['slides']" />
-    @endif
+    @include('storefront.sections.pinned', ['sections' => $resolvedSections])
 @endsection
 
 @section('content')

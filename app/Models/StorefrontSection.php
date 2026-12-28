@@ -5,38 +5,13 @@ namespace App\Models;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * One block of the homepage or of a CMS page. section_type names its Block
+ * (App\Services\Builder\Blocks), which defines what config holds.
+ */
 class StorefrontSection extends Model
 {
     use BelongsToTenant;
-
-    public const TYPES = [
-        'hero_slider',
-        'product_carousel',
-        'category_showcase',
-        'tabbed_product_group',
-        'testimonials',
-        'image_gallery',
-        'text_block',
-        'image_text',
-        'video',
-        'divider',
-        'seo_block',
-    ];
-
-    /** Human labels for the type picker. */
-    public const TYPE_LABELS = [
-        'hero_slider' => 'Hero slider',
-        'product_carousel' => 'Product carousel',
-        'category_showcase' => 'Category showcase',
-        'tabbed_product_group' => 'Tabbed product group',
-        'testimonials' => 'Testimonials',
-        'image_gallery' => 'Image gallery',
-        'text_block' => 'Text (rich text)',
-        'image_text' => 'Image with text',
-        'video' => 'Video (YouTube / Vimeo)',
-        'divider' => 'Divider / spacer',
-        'seo_block' => 'SEO content block',
-    ];
 
     protected $fillable = [
         'tenant_id',
@@ -47,6 +22,7 @@ class StorefrontSection extends Model
         'is_enabled',
         'sort_order',
         'config',
+        'style',
     ];
 
     /** The CMS page this section belongs to; null = the homepage. */
@@ -59,6 +35,7 @@ class StorefrontSection extends Model
         'is_enabled' => 'boolean',
         'sort_order' => 'integer',
         'config' => 'array',
+        'style' => 'array',
     ];
 
     /**

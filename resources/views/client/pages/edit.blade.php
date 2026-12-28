@@ -52,7 +52,7 @@
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded uppercase tracking-wider">{{ \App\Models\StorefrontSection::TYPE_LABELS[$section->section_type] ?? $section->section_type }}</span>
+                            <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded uppercase tracking-wider">{{ app(\App\Services\Builder\BlockRegistry::class)->label($section->section_type) }}</span>
                             @unless($section->is_enabled)
                                 <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-slate-100 text-slate-500 border border-slate-200">Hidden</span>
                             @endunless

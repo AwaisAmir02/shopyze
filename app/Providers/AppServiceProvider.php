@@ -22,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
             \App\Services\Domains\DnsTxtRecordResolver::class,
         );
 
+        // The section types; stateless, so one instance is enough.
+        $this->app->singleton(\App\Services\Builder\BlockRegistry::class);
+
         // Resolved once per request (Octane-safe), shared by every storefront view.
         $this->app->scoped(\App\Services\Storefront\NavigationMenu::class);
 

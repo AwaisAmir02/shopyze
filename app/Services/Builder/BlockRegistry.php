@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Services\Builder;
+
+use App\Models\Page;
+use App\Services\Builder\Blocks\Block;
+
+/** The section types a store can use, in the order they are offered. */
+class BlockRegistry
+{
+    /** @var list<class-string<Block>> */
+    private const BLOCKS = [
+        Blocks\HeroSliderBlock::class,
+        Blocks\ProductCarouselBlock::class,
+        Blocks\CategoryShowcaseBlock::class,
+        Blocks\TabbedProductGroupBlock::class,
+        Blocks\TestimonialsBlock::class,
+        Blocks\ImageGalleryBlock::class,
+        Blocks\TextBlock::class,
+        Blocks\ImageTextBlock::class,
+        Blocks\VideoBlock::class,
+        Blocks\DividerBlock::class,
+        Blocks\SeoBlock::class,
+    ];
+
+    /** @var array<string, Block> */
+    private array $blocks = [];
+
+    public function __construct()
+    {
+        foreach (self::BLOCKS as $class) {
+            $block = new $class();
+            $this->blocks[$block->type()] = $block;
+        }
+    }
+
+    /** @return array<string, Block> type => block */
+    public function all(): array
+    {
+        return $this->blocks;
+    }
+
+    /** Null for a type that no longer exists, so a stray row never breaks a page. */
+    public function find(?string $type): ?Block
+    {
+        return $this->blocks[$type] ?? null;
+    }
+
+    /** @return array<string, Block> the blocks that can be added to this page (null = the homepage) */
+    public function allowedOn(?Page $page): array
+    {
+        return array_filter($this->blocks, fn (Block $block) => $block->allowedOn($page));
+    }
+
+    public function label(string $type): string
+    {
+        return $this->find($type)?->label() ?? str_replace('_', ' ', ucfirst($type));
+    }
+}
