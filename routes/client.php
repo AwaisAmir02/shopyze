@@ -106,7 +106,10 @@ Route::middleware(['auth:client'])->group(function () {
         Route::prefix('builder/{context}')->name('builder.')->controller(BuilderController::class)
             ->where(['context' => \App\Services\Builder\BuilderContext::PATTERN])
             ->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::get('canvas', 'canvas')->name('canvas');
                 Route::get('draft', 'draft')->name('draft');
+                Route::get('blocks/{uid}', 'editBlock')->name('blocks.edit');
                 Route::post('blocks', 'storeBlock')->name('blocks.store');
                 Route::patch('blocks/{uid}', 'updateBlock')->name('blocks.update');
                 Route::delete('blocks/{uid}', 'destroyBlock')->name('blocks.destroy');

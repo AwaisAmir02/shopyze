@@ -19,6 +19,11 @@ class DividerBlock extends Block
         return 'Divider / spacer';
     }
 
+    public function icon(): string
+    {
+        return 'M4 12h16';
+    }
+
     public function view(): string
     {
         return 'components.storefront.divider';
@@ -32,6 +37,14 @@ class DividerBlock extends Block
     public function defaults(): array
     {
         return ['style' => 'line', 'size' => 'md'];
+    }
+
+    public function presets(): array
+    {
+        return [
+            'default' => ['label' => 'Divider', 'config' => $this->defaults()],
+            'spacer' => ['label' => 'Spacer', 'config' => ['style' => 'space'] + $this->defaults()],
+        ];
     }
 
     public function fields(): array

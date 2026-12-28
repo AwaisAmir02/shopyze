@@ -17,6 +17,11 @@ class TextBlock extends Block
         return 'Text (rich text)';
     }
 
+    public function icon(): string
+    {
+        return 'M4 6h16M4 10h16M4 14h10M4 18h7';
+    }
+
     public function view(): string
     {
         return 'components.storefront.text-block';

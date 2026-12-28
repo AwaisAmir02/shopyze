@@ -19,6 +19,11 @@ class ImageTextBlock extends Block
         return 'Image with text';
     }
 
+    public function icon(): string
+    {
+        return 'M3 6h8v12H3zM14 8h7M14 12h7M14 16h4';
+    }
+
     public function view(): string
     {
         return 'components.storefront.image-text';

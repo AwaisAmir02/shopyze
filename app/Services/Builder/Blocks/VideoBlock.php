@@ -17,6 +17,11 @@ class VideoBlock extends Block
         return 'Video (YouTube / Vimeo)';
     }
 
+    public function icon(): string
+    {
+        return 'M4 5h16v14H4zM10 9l5 3-5 3z';
+    }
+
     public function view(): string
     {
         return 'components.storefront.video-embed';

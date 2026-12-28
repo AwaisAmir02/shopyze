@@ -23,6 +23,11 @@ class TabbedProductGroupBlock extends Block
         return 'Tabbed product group';
     }
 
+    public function icon(): string
+    {
+        return 'M3 9h18v11H3zM3 9V4h6v5M9 4h6v5';
+    }
+
     public function view(): string
     {
         return 'components.storefront.tabbed-product-group';

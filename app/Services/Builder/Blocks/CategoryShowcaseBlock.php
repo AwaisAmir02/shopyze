@@ -23,6 +23,11 @@ class CategoryShowcaseBlock extends Block
         return 'Category showcase';
     }
 
+    public function icon(): string
+    {
+        return 'M4 6h16M4 12h16M4 18h7';
+    }
+
     public function view(): string
     {
         return 'components.storefront.category-showcase';

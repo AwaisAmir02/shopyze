@@ -4,21 +4,60 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\BuilderDraft;
+use App\Models\Category;
 use App\Services\Builder\BlockRegistry;
 use App\Services\Builder\BuilderContext;
+use App\Services\Builder\Canvas;
 use App\Services\Builder\DraftManager;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * The page builder's API for one page: {context} is "home" or "page:<id>".
+ * The page builder for one page: {context} is "home" or "page:<id>".
  * Each change answers with the draft's new state, and must send the revision
  * it was made on (409 when that is out of date).
  */
 class BuilderController extends Controller
 {
-    public function __construct(private DraftManager $drafts, private BlockRegistry $blocks)
+    public function __construct(
+        private DraftManager $drafts,
+        private BlockRegistry $blocks,
+        private Canvas $canvas,
+    ) {
+    }
+
+    /** The editor. */
+    public function show(string $context): View
     {
+        $context = BuilderContext::fromKey($context);
+
+        return view('client.builder.show', [
+            'context' => $context,
+            'blocks' => $this->blocks->allowedOn($context->page),
+            'state' => $this->stateData($context, $this->drafts->open($context)),
+        ]);
+    }
+
+    /** The draft as a storefront page, shown in the editor's iframe. */
+    public function canvas(string $context): View
+    {
+        $context = BuilderContext::fromKey($context);
+
+        return $this->canvas->page($context, $this->drafts->open($context));
+    }
+
+    /** The settings form of one block. */
+    public function editBlock(string $context, string $uid): View
+    {
+        $block = $this->drafts->open(BuilderContext::fromKey($context))->block($uid);
+        abort_unless((bool) $block, 404);
+
+        return view('client.builder.panel', [
+            'block' => $block,
+            'type' => $this->blocks->find($block['type']),
+            'categories' => Category::orderBy('name')->get(['id', 'name']),
+        ]);
     }
 
     /** The draft, created from the live page if there is none yet. */
@@ -35,10 +74,11 @@ class BuilderController extends Controller
         $data = $request->validate([
             'type' => 'required|string',
             'before' => 'nullable|string',
+            'preset' => 'nullable|string',
         ]);
-        [$draft, $uid] = $this->drafts->add($context, $this->revision($request), $data['type'], $data['before'] ?? null);
+        [$draft, $uid] = $this->drafts->add($context, $this->revision($request), $data['type'], $data['before'] ?? null, $data['preset'] ?? 'default');
 
-        return $this->state($context, $draft, ['uid' => $uid], 201);
+        return $this->state($context, $draft, ['uid' => $uid, 'html' => $this->canvas->block($draft, $uid)], 201);
     }
 
     /** Autosave of one block: any of title, subtitle, is_enabled and config. */
@@ -58,7 +98,9 @@ class BuilderController extends Controller
             $values['is_enabled'] = $request->boolean('is_enabled');
         }
 
-        return $this->state($context, $this->drafts->update($context, $this->revision($request), $uid, $values));
+        $draft = $this->drafts->update($context, $this->revision($request), $uid, $values);
+
+        return $this->state($context, $draft, ['html' => $this->canvas->block($draft, $uid)]);
     }
 
     public function destroyBlock(Request $request, string $context, string $uid): JsonResponse
@@ -105,7 +147,12 @@ class BuilderController extends Controller
 
     private function state(BuilderContext $context, BuilderDraft $draft, array $extra = [], int $status = 200): JsonResponse
     {
-        return response()->json($extra + [
+        return response()->json($extra + $this->stateData($context, $draft), $status);
+    }
+
+    private function stateData(BuilderContext $context, BuilderDraft $draft): array
+    {
+        return [
             'revision' => $draft->revision,
             'has_changes' => $this->drafts->hasChanges($draft),
             'live_changed' => $this->drafts->liveChanged($context, $draft),
@@ -119,6 +166,6 @@ class BuilderController extends Controller
                 'is_enabled' => $block['is_enabled'],
                 'pinned' => (bool) $this->blocks->find($block['type'])?->pinned(),
             ], $draft->blocks),
-        ], $status);
+        ];
     }
 }

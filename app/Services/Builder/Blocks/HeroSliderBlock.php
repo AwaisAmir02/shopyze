@@ -24,6 +24,11 @@ class HeroSliderBlock extends Block
         return 'Hero slider';
     }
 
+    public function icon(): string
+    {
+        return 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4';
+    }
+
     public function view(): string
     {
         return 'components.storefront.hero-slider';

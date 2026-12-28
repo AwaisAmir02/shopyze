@@ -23,7 +23,12 @@ class ProductCarouselBlock extends Block
 
     public function label(): string
     {
-        return 'Product carousel';
+        return 'Product grid';
+    }
+
+    public function icon(): string
+    {
+        return 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
     }
 
     public function view(): string

@@ -17,6 +17,11 @@ class SeoBlock extends Block
         return 'SEO content block';
     }
 
+    public function icon(): string
+    {
+        return 'M21 21l-5-5m2-5a7 7 0 11-14 0 7 7 0 0114 0z';
+    }
+
     public function view(): string
     {
         return 'components.storefront.seo-block';

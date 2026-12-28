@@ -18,6 +18,11 @@ class TestimonialsBlock extends Block
         return 'Testimonials';
     }
 
+    public function icon(): string
+    {
+        return 'M8 10h8M8 14h4M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z';
+    }
+
     public function view(): string
     {
         return 'components.storefront.testimonials-carousel';

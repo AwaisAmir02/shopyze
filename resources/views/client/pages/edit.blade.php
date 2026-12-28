@@ -33,7 +33,10 @@
                 <h2 class="text-base font-bold text-slate-900">Content</h2>
                 <p class="text-xs text-slate-500">The page shows these sections in order. Drag rows or use the arrows; the order saves automatically.</p>
             </div>
-            <a href="{{ route('client.appearance.sections.create', ['page' => $page->id]) }}" class="shrink-0 inline-flex items-center px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg">+ Add Section</a>
+            <div class="shrink-0 flex items-center gap-2">
+                <a href="{{ route('client.builder.show', \App\Services\Builder\BuilderContext::forPage($page)->key) }}" class="inline-flex items-center px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg">Open page builder</a>
+                <a href="{{ route('client.appearance.sections.create', ['page' => $page->id]) }}" class="inline-flex items-center px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg">+ Add Section</a>
+            </div>
         </div>
 
         <div class="divide-y divide-slate-100" data-sortable data-reorder-url="{{ route('client.appearance.sections.reorder') }}" data-reorder-extra='@json(['page_id' => $page->id])'>

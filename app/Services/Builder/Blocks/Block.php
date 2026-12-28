@@ -29,10 +29,23 @@ abstract class Block
      */
     abstract public function resolve(StorefrontSection $section): ?array;
 
+    /** Outline icon for the builder's palette: the path data of a 24x24 SVG. */
+    abstract public function icon(): string;
+
     /** Config of a newly added block. */
     public function defaults(): array
     {
         return [];
+    }
+
+    /**
+     * What the palette offers for this type: usually just the block itself.
+     *
+     * @return array<string, array{label: string, config: array}>
+     */
+    public function presets(): array
+    {
+        return ['default' => ['label' => $this->label(), 'config' => $this->defaults()]];
     }
 
     /**

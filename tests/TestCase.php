@@ -2,7 +2,10 @@
 
 namespace Tests;
 
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
@@ -22,5 +25,18 @@ abstract class TestCase extends BaseTestCase
         }
 
         return $app;
+    }
+
+    /**
+     * With TEST_REUSE_SCHEMA=1, skip rebuilding the tables: each test runs in
+     * a transaction, so they are still clean. For quick repeat runs only; run
+     * once without it after changing a migration.
+     */
+    protected function beforeRefreshingDatabase()
+    {
+        if (getenv('TEST_REUSE_SCHEMA') && Schema::hasTable('migrations')
+            && DB::table('migrations')->count() === count(glob(database_path('migrations/*.php'))) && DB::table('tenants')->doesntExist()) {
+            RefreshDatabaseState::$migrated = true;
+        }
     }
 }

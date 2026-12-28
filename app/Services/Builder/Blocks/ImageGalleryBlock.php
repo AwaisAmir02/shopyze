@@ -21,6 +21,11 @@ class ImageGalleryBlock extends Block
         return 'Image gallery';
     }
 
+    public function icon(): string
+    {
+        return 'M4 8h12v12H4zM8 8V4h12v12h-4';
+    }
+
     public function view(): string
     {
         return 'components.storefront.image-gallery';

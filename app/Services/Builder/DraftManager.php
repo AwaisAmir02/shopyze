@@ -70,13 +70,14 @@ class DraftManager
      *
      * @return array{0: BuilderDraft, 1: string} the draft and the new block's uid
      */
-    public function add(BuilderContext $context, int $revision, string $type, ?string $before = null): array
+    public function add(BuilderContext $context, int $revision, string $type, ?string $before = null, string $preset = 'default'): array
     {
         $block = $this->registry->allowedOn($context->page)[$type]
             ?? throw ValidationException::withMessages(['type' => 'This block can’t be added to this page.']);
+        $config = $block->presets()[$preset]['config'] ?? $block->defaults();
         $uid = 'n' . Str::lower(Str::random(12));
 
-        $draft = $this->change($context, $revision, function (array $blocks) use ($block, $uid, $before) {
+        $draft = $this->change($context, $revision, function (array $blocks) use ($block, $config, $uid, $before) {
             if (count($blocks) >= self::MAX_BLOCKS) {
                 throw ValidationException::withMessages(['type' => 'A page can have at most ' . self::MAX_BLOCKS . ' blocks.']);
             }
@@ -92,7 +93,7 @@ class DraftManager
                 'title' => null,
                 'subtitle' => null,
                 'is_enabled' => true,
-                'config' => $block->defaults(),
+                'config' => $config,
                 'style' => null,
             ]]);
 
