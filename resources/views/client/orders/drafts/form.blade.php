@@ -5,15 +5,7 @@
 @php
     $input = 'mt-1 block w-full px-3 py-2 border border-field rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-accent-deep';
     // After a mistake the page comes back with what was typed.
-    $lines = array_map([\App\Http\Controllers\Client\DraftOrderController::class, 'formLine'], array_values($draft->cart));
-    $typed = old('lines');
-    if (is_array($typed)) {
-        try {
-            $lines = array_map([\App\Http\Controllers\Client\DraftOrderController::class, 'formLine'], array_values(\App\Services\Orders\OrderForm::cart($typed)));
-        } catch (\Throwable) {
-            // A line that can't be read is left out with the others: the message says what is wrong.
-        }
-    }
+    $lines = \App\Services\Orders\OrderForm::typedLines(old('lines')) ?? array_map(\App\Services\Orders\OrderForm::line(...), array_values($draft->cart));
     $method = old('_token') ? old('shipping_method_id') : $draft->shipping_method_id;
 @endphp
 

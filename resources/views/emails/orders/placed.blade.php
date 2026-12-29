@@ -6,7 +6,7 @@
 <body style="margin:0; padding:0; background:#f4f5f1; font-family: -apple-system, Segoe UI, Arial, sans-serif; color:#1c211d;">
     <div style="max-width:560px; margin:0 auto; padding:32px 24px;">
         <h1 style="font-size:20px; margin:0 0 4px;">{{ $tenant->name }}</h1>
-        <p style="font-size:13px; color:#5c655e; margin:0 0 24px;">{{ empty($invoice) ? 'Order confirmation' : 'Invoice' }}</p>
+        <p style="font-size:13px; color:#5c655e; margin:0 0 24px;">{{ ! empty($invoice) ? 'Invoice' : ($order->source === \App\Models\Order::IN_PERSON ? 'Receipt' : 'Order confirmation') }}</p>
 
         <div style="background:#ffffff; border:1px solid #e3e5df; border-radius:12px; padding:24px;">
             <h2 style="font-size:16px; margin:0 0 4px;">{{ empty($invoice) ? 'Thanks for your order' : 'Here is your order' }}, {{ $order->customer?->name ?? 'valued customer' }}!</h2>
@@ -32,7 +32,9 @@
                 @if($order->coupon_discount > 0)
                     <tr><td style="padding:2px 0; color:#5c655e;">Discount</td><td style="padding:2px 0; text-align:right;">-{{ $order->money($order->coupon_discount) }}</td></tr>
                 @endif
+                @if($order->source !== \App\Models\Order::IN_PERSON)
                 <tr><td style="padding:2px 0; color:#5c655e;">Shipping ({{ $order->shipping_method ?? 'Standard' }})</td><td style="padding:2px 0; text-align:right;">{{ $order->money($order->shipping_cost) }}</td></tr>
+                @endif
                 <tr><td style="padding:2px 0; color:#5c655e;">Tax</td><td style="padding:2px 0; text-align:right;">{{ $order->money($order->tax_cost) }}</td></tr>
                 <tr><td style="padding:8px 0 0; font-weight:bold; border-top:1px solid #eceee7;">Total</td><td style="padding:8px 0 0; text-align:right; font-weight:bold; border-top:1px solid #eceee7;">{{ $order->money($order->total) }}</td></tr>
                 @if($order->gift_card_amount > 0)
@@ -48,10 +50,12 @@
             @endif
         </div>
 
+        @if($order->source !== \App\Models\Order::IN_PERSON)
         <div style="background:#ffffff; border:1px solid #e3e5df; border-radius:12px; padding:24px; margin-top:16px; font-size:13px;">
             <h2 style="font-size:14px; margin:0 0 8px;">{{ $order->shipping_method === \App\Models\Order::PICKUP ? 'For' : 'Delivering to' }}</h2>
             {!! nl2br(e($order->shipping_address)) !!}
         </div>
+        @endif
 
         <p style="font-size:11px; color:#9aa398; margin-top:24px;">This is an automated confirmation from {{ $tenant->name }}.</p>
     </div>

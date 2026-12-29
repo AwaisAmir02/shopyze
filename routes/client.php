@@ -18,6 +18,7 @@ use App\Http\Controllers\Client\DashboardController;
 use App\Http\Controllers\Client\ProductController;
 use App\Http\Controllers\Client\CategoryController;
 use App\Http\Controllers\Client\DraftOrderController;
+use App\Http\Controllers\Client\InPersonSaleController;
 use App\Http\Controllers\Client\OrderController;
 use App\Http\Controllers\Client\OrderReturnController;
 use App\Http\Controllers\Client\CouponController;
@@ -81,6 +82,8 @@ Route::middleware(['auth:client'])->group(function () {
         Route::get('orders/products', [DraftOrderController::class, 'products'])->name('orders.products');
         Route::get('orders/customers', [DraftOrderController::class, 'customers'])->name('orders.customers');
         Route::post('orders/quote', [DraftOrderController::class, 'quote'])->name('orders.quote');
+        Route::get('orders/in-person', [InPersonSaleController::class, 'create'])->name('orders.in-person');
+        Route::post('orders/in-person', [InPersonSaleController::class, 'store'])->name('orders.in-person.store');
         Route::resource('orders/drafts', DraftOrderController::class)->except('show')->names('orders.drafts');
 
         Route::post('orders/{order}/returns', [OrderReturnController::class, 'store'])->name('orders.returns.store');

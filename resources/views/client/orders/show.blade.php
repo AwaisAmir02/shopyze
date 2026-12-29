@@ -14,7 +14,9 @@
             <h1 class="text-2xl font-bold text-ink">Order #{{ $order->order_number }}</h1>
             <p class="text-sm text-muted">Placed on {{ $order->created_at->format('F d, Y \a\t h:i A') }}{{ $order->source === 'online' ? '' : ' · ' . (\App\Models\Order::SOURCES[$order->source] ?? $order->source) }}</p>
         </div>
+        @if($order->source !== \App\Models\Order::IN_PERSON)
         <a href="{{ route('client.orders.packing-slip', $order) }}" target="_blank" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface text-center">Packing slip</a>
+        @endif
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -60,10 +62,12 @@
                             <span>-{{ $order->money($order->coupon_discount) }}</span>
                         </div>
                     @endif
+                    @if($order->source !== \App\Models\Order::IN_PERSON)
                     <div class="flex justify-between">
                         <span>Shipping ({{ $order->shipping_method ?? 'Standard' }}):</span>
                         <span class="font-medium text-ink">{{ $order->money($order->shipping_cost) }}</span>
                     </div>
+                    @endif
                     <div class="flex justify-between">
                         <span>Tax:</span>
                         <span class="font-medium text-ink">{{ $order->money($order->tax_cost) }}</span>
@@ -95,7 +99,7 @@
 
             <!-- Shipping Address -->
             <div class="bg-white border border-line rounded-2xl p-6 space-y-4">
-                <h3 class="font-bold text-ink">Delivery Address</h3>
+                <h3 class="font-bold text-ink">{{ $order->source === \App\Models\Order::IN_PERSON ? 'Sold in person to' : 'Delivery Address' }}</h3>
                 <div class="text-sm text-muted leading-relaxed bg-surface p-4 rounded-xl border border-line font-mono">
                     {!! nl2br(e($order->shipping_address)) !!}
                 </div>
@@ -112,6 +116,9 @@
                     <h3 class="font-bold text-ink">Payment</h3>
                     @include('client.orders.payment-status')
                 </div>
+                @if($order->payment_method)
+                    <p class="text-sm text-muted mt-3">{{ \App\Models\Order::PAYMENT_METHODS[$order->payment_method] ?? $order->payment_method }}, at the counter.</p>
+                @endif
                 @if($order->payment_status !== 'paid' && $order->status !== 'cancelled')
                     <p class="text-sm text-muted mt-3">Collect <strong class="text-ink">{{ $order->money($order->amountDue()) }}</strong> {{ $order->shipping_method === \App\Models\Order::PICKUP ? 'in cash' : 'in cash on delivery' }}, then mark the order as paid.</p>
                     <form action="{{ route('client.orders.paid', $order) }}" method="POST" class="mt-4">
@@ -179,7 +186,7 @@
                     @if($order->customer && auth('client')->user()->mayUse('customers'))
                         <a href="{{ route('client.customers.show', $order->customer) }}" class="block font-semibold text-accent-text hover:text-ink">{{ $order->customer->name }}</a>
                     @else
-                        <span class="block font-semibold text-ink">{{ $order->customer?->name ?? 'Guest Customer' }}</span>
+                        <span class="block font-semibold text-ink">{{ $order->customer?->name ?? ($order->source === \App\Models\Order::IN_PERSON ? 'Walk-in customer' : 'Guest Customer') }}</span>
                     @endif
                     <span class="block text-xs text-muted mt-0.5">{{ $order->customer ? $order->customer->email : 'No email listed' }}</span>
                 </div>

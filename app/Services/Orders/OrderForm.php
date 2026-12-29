@@ -46,6 +46,26 @@ final class OrderForm
         return $cart;
     }
 
+    /** A line of a bag as resources/js/order-form.js wants it. */
+    public static function line(array $line): array
+    {
+        return ['label' => $line['name'] . ($line['variant_name'] ? " ({$line['variant_name']})" : ''), 'price' => round((float) $line['price'], 2)]
+            + array_intersect_key($line, array_flip(['product_id', 'variant_id', 'qty', 'image']));
+    }
+
+    /** What was typed when the form comes back with a mistake; null when nothing was, or it can't be read. */
+    public static function typedLines(mixed $lines): ?array
+    {
+        if (! is_array($lines) || validator(['lines' => $lines], array_filter(self::RULES, fn ($key) => str_starts_with($key, 'lines'), ARRAY_FILTER_USE_KEY))->fails()) {
+            return null;
+        }
+        try {
+            return array_map(self::line(...), array_values(self::cart($lines)));
+        } catch (ValidationException) {
+            return null;
+        }
+    }
+
     /** @param list<array{label: string, available: int, wanted: int}> $short from OrderWriter::lockStock() */
     public static function refuseShort(array $short): void
     {

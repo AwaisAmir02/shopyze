@@ -1,4 +1,4 @@
-{{-- The products of an order that the store writes (resources/js/order-form.js). $lines: DraftOrderController::formLine() of each. --}}
+{{-- The products of an order that the store writes (resources/js/order-form.js). $lines: OrderForm::line() of each. --}}
 <div class="bg-white border border-line rounded-2xl p-6 space-y-4">
     <h2 class="font-bold text-ink">Products</h2>
     <div data-find-product data-lookup="{{ route('client.orders.products', [], false) }}" class="relative">

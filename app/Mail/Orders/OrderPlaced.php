@@ -27,7 +27,7 @@ class OrderPlaced extends Mailable implements ShouldQueue
     {
         return new Envelope(
             from: new Address($this->tenant->contact_email ?: config('mail.from.address'), $this->tenant->name),
-            subject: "Order Confirmed - {$this->order->order_number}",
+            subject: ($this->order->source === Order::IN_PERSON ? 'Your receipt' : 'Order Confirmed') . " - {$this->order->order_number}",
         );
     }
 

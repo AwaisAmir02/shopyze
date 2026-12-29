@@ -19,7 +19,12 @@ class Order extends Model
     protected $hidden = ['internal_note'];
 
     /** Where an order came from => how the admin calls it. */
-    public const SOURCES = ['online' => 'Online store', 'draft' => 'Created by you'];
+    public const SOURCES = ['online' => 'Online store', 'draft' => 'Created by you', self::IN_PERSON => 'In person'];
+
+    /** Sold over the counter. */
+    public const IN_PERSON = 'in_person';
+
+    public const PAYMENT_METHODS = ['cash' => 'In cash', 'card' => 'By card'];
 
     /** The shipping method of an order that isn't sent. */
     public const PICKUP = 'Pickup';
@@ -47,6 +52,7 @@ class Order extends Model
         'refunded_amount',
         'gift_card_refunded',
         'payment_status',
+        'payment_method',
         'shipping_address',
         'tracking_number',
         'internal_note',

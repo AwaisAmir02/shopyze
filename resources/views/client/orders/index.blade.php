@@ -12,6 +12,7 @@
         <div class="flex flex-wrap gap-2">
         <a href="{{ route('client.orders.drafts.index') }}" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface">Drafts{{ $drafts ? " ({$drafts})" : '' }}</a>
         <a href="{{ route('client.orders.export', $filters) }}" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface">{{ $filters ? 'Export these orders (CSV)' : 'Export CSV' }}</a>
+        <a href="{{ route('client.orders.in-person') }}" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface">Record a sale</a>
         <a href="{{ route('client.orders.drafts.create') }}" class="px-4 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-lg">Create order</a>
         </div>
     </div>
@@ -96,8 +97,8 @@
                                 @if($o->source !== 'online')<span class="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-surface text-ink border border-line">{{ \App\Models\Order::SOURCES[$o->source] ?? $o->source }}</span>@endif
                             </td>
                             <td class="px-6 py-4">
-                                <span class="font-medium text-ink">{{ $o->customer ? $o->customer->name : 'Guest Customer' }}</span>
-                                <span class="block text-xs text-muted mt-0.5">{{ $o->customer ? $o->customer->email : 'N/A' }}</span>
+                                <span class="font-medium text-ink">{{ $o->customer ? $o->customer->name : ($o->source === \App\Models\Order::IN_PERSON ? strtok($o->shipping_address, "\n") : 'Guest Customer') }}</span>
+                                <span class="block text-xs text-muted mt-0.5">{{ $o->customer ? $o->customer->email : ($o->source === \App\Models\Order::IN_PERSON ? $o->phone() : 'N/A') }}</span>
                             </td>
                             <td class="px-6 py-4 font-bold text-ink whitespace-nowrap">{{ $o->money($o->total) }}</td>
                             <td class="px-6 py-4">
