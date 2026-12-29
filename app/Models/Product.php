@@ -74,6 +74,21 @@ class Product extends Model
         return $this->created_at && $this->created_at->gt(now()->subDays(7));
     }
 
+    /**
+     * How many a shopper can buy. A product with variants is sold only as one
+     * of them, so its stock is theirs and its own stock_qty doesn't count.
+     */
+    public function availableStock(): int
+    {
+        return (int) ($this->variants->isNotEmpty() ? $this->variants->sum('stock_qty') : $this->stock_qty);
+    }
+
+    /** The most one bag line can hold: a line is a single variant. */
+    public function maxPerLine(): int
+    {
+        return (int) ($this->variants->isNotEmpty() ? $this->variants->max('stock_qty') : $this->stock_qty);
+    }
+
     public function hasDiscount(): bool
     {
         return $this->compare_at_price !== null && $this->compare_at_price > $this->price;

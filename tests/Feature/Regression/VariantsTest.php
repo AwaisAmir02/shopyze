@@ -38,6 +38,27 @@ class VariantsTest extends StoreTestCase
         $this->save(['variant_names' => ['Color'], 'variant_values' => ['red'], 'variant_types' => ['color']])->assertSessionHasErrors('variant_values.0');
     }
 
+    public function test_stock_is_the_variants_stock_when_there_are_variants(): void
+    {
+        $product = Product::first();
+        $see = fn (string $schema, string $badge, bool $canBuy) => $this->shop("/product/{$product->slug}")->assertOk()
+            ->assertSee("https://schema.org/{$schema}", false)->assertSee($badge)
+            ->{$canBuy ? 'assertSee' : 'assertDontSee'}('Add to Shopping Bag');
+
+        $product->update(['stock_qty' => 0]);
+        $see('OutOfStock', 'Out of Stock', false);
+
+        $large = $product->variants()->create(['name' => 'Size', 'value' => 'Large', 'price_adjustment' => 0, 'stock_qty' => 9]);
+        $small = $product->variants()->create(['name' => 'Size', 'value' => 'Small', 'price_adjustment' => 0, 'stock_qty' => 4]);
+        $see('InStock', 'In Stock (13 available)', true)->assertSee('max="9"', false);
+
+        $product->update(['stock_qty' => 50]);
+        $large->update(['stock_qty' => 0]);
+        $see('InStock', 'Only 4 left', true);
+        $small->update(['stock_qty' => 0]);
+        $see('OutOfStock', 'Out of Stock', false);
+    }
+
     public function test_variant_images(): void
     {
         $row = ['variant_ids' => [''], 'variant_names' => ['Size'], 'variant_values' => ['L'], 'variant_types' => ['text']];

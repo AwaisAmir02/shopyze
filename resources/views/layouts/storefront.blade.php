@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 @include('storefront.partials.seo-head')
+@if(app('tenant')->favicon_path)
+    <link rel="icon" href="{{ app('tenant')->favicon_path }}">
+@endif
     @stack('head')
     @include('storefront.partials.theme-head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])

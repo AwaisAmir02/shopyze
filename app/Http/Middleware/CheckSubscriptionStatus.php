@@ -8,6 +8,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CheckSubscriptionStatus
 {
+    /** How long search engines are asked to wait before trying a paused store again: a day. */
+    private const RETRY_AFTER_SECONDS = 86400;
+
     /**
      * Handle an incoming request.
      */
@@ -38,6 +41,15 @@ class CheckSubscriptionStatus
 
                     return redirect()->route('client.billing')
                         ->with('error', 'Your store is not active right now. Contact us to choose a plan and switch it back on.');
+                }
+
+                // Search engines read a 403 here as "this store has no robots.txt
+                // or sitemap"; a 503 says it is only unavailable for now.
+                if ($request->routeIs('storefront.robots', 'storefront.sitemap')) {
+                    return response("This store is temporarily unavailable.\n", 503, [
+                        'Content-Type' => 'text/plain; charset=UTF-8',
+                        'Retry-After' => self::RETRY_AFTER_SECONDS,
+                    ]);
                 }
 
                 // Customer storefront paths

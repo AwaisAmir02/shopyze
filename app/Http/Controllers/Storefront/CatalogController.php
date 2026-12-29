@@ -233,7 +233,7 @@ class CatalogController extends Controller
                 'url' => $this->seo->url('/product/' . $product->slug),
                 'price' => number_format((float) $product->price, 2, '.', ''),
                 'priceCurrency' => \App\Support\Currency::current(),
-                'availability' => $product->stock_qty > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+                'availability' => $product->availableStock() > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
                 'itemCondition' => 'https://schema.org/NewCondition',
             ],
         ], fn ($v) => $v !== null));

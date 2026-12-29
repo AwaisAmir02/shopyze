@@ -187,10 +187,11 @@ class ProductController extends Controller
         ]);
 
         DB::transaction(function() use ($request, $product) {
+            // The slug stays as it was: it is the product's public address, and
+            // changing it would break every link and search result pointing there.
             $product->update([
                 'category_id' => $request->category_id,
                 'name' => $request->name,
-                'slug' => $this->uniqueSlug($request->name, $product->id),
                 'description' => $request->description,
                 'price' => $request->price,
                 'sku' => $request->sku,
@@ -319,16 +320,14 @@ class ProductController extends Controller
      * storefront looks products up by slug, so two same-named products used
      * to share one URL and the second could never be opened.
      */
-    private function uniqueSlug(string $name, ?int $ignoreId = null): string
+    private function uniqueSlug(string $name): string
     {
         $base = Str::slug($name) ?: 'product';
         $slug = $base;
         $n = 2;
 
         // Product queries are tenant-scoped by BelongsToTenant.
-        while (Product::where('slug', $slug)
-            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
-            ->exists()) {
+        while (Product::where('slug', $slug)->exists()) {
             $slug = $base . '-' . $n++;
         }
 

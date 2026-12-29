@@ -57,14 +57,15 @@
                 <p class="text-xs text-slate-400 font-mono">SKU: {{ $product->sku ?? 'N/A' }}</p>
 
                 <!-- Stock Badges -->
+                @php $stock = $product->availableStock(); @endphp
                 <div class="flex items-center gap-2 py-1">
-                    @if($product->stock_qty > 10)
+                    @if($stock > 10)
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-250">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> In Stock ({{ $product->stock_qty }} available)
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> In Stock ({{ $stock }} available)
                         </span>
-                    @elseif($product->stock_qty > 0)
+                    @elseif($stock > 0)
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-700 text-xs font-bold rounded-full border border-amber-250">
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Low Stock (Only {{ $product->stock_qty }} left!)
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Low Stock (Only {{ $stock }} left!)
                         </span>
                     @else
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 text-rose-700 text-xs font-bold rounded-full border border-rose-250">
@@ -130,11 +131,11 @@
                 <div class="grid grid-cols-3 gap-4 items-end">
                     <div class="col-span-1">
                         <label for="qty" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Quantity</label>
-                        <input type="number" name="qty" id="qty" min="1" value="1" max="{{ $product->stock_qty }}" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="number" name="qty" id="qty" min="1" value="1" max="{{ $product->maxPerLine() }}" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
 
                     <div class="col-span-2">
-                        @if($product->stock_qty > 0)
+                        @if($stock > 0)
                             <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all flex items-center justify-center gap-2">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
                                 Add to Shopping Bag

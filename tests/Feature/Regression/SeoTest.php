@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Regression;
 
+use App\Models\Product;
 use Tests\Support\StoreTestCase;
 
 class SeoTest extends StoreTestCase
@@ -31,5 +32,37 @@ class SeoTest extends StoreTestCase
         }
         $this->assertStringNotContainsString('lookbook', $xml);
         $this->shop('/robots.txt')->assertOk()->assertSee('Disallow: /admin')->assertSee('Sitemap: http://acme.localhost/sitemap.xml');
+    }
+
+    public function test_a_paused_store_tells_search_engines_to_come_back(): void
+    {
+        $this->tenant->update(['status' => 'suspended']);
+        foreach (['/robots.txt', '/sitemap.xml'] as $path) {
+            $this->shop($path)->assertStatus(503)->assertHeader('Retry-After', '86400');
+        }
+        $this->shop('/')->assertForbidden();
+
+        $this->tenant->update(['status' => 'active']);
+        $this->tenant->subscriptions()->update(['status' => 'expired']);
+        $this->shop('/robots.txt')->assertStatus(503);
+    }
+
+    public function test_the_stores_favicon_is_in_the_head_when_set(): void
+    {
+        $this->shop('/')->assertOk()->assertDontSee('rel="icon"', false);
+        $this->tenant->update(['favicon_path' => $this->upload('icon.png')]);
+        foreach (['/', '/product/classic-sport-sneaker', '/pages/about'] as $path) {
+            $this->shop($path)->assertOk()->assertSee('<link rel="icon" href="' . $this->upload('icon.png') . '">', false);
+        }
+    }
+
+    public function test_renaming_a_product_keeps_its_address(): void
+    {
+        $product = Product::where('slug', 'classic-sport-sneaker')->first();
+        $this->asOwner()->put($this->url("admin/products/{$product->id}"), [
+            'name' => 'Trail Runner', 'price' => 59.99, 'sku' => $product->sku, 'stock_qty' => 5,
+            'category_id' => $product->category_id, 'status' => 'active',
+        ])->assertSessionHasNoErrors();
+        $this->shop('/product/classic-sport-sneaker')->assertOk()->assertSee('Trail Runner');
     }
 }
