@@ -84,6 +84,10 @@ class RedirectsTest extends StoreTestCase
             $this->add('/c', $to)->assertSessionHasErrors('to');
         }
         $this->add('/b', '/a')->assertSessionHasErrors('to'); // a -> b -> a
+        $this->add('/café', '/cafe')->assertSessionHasErrors('to'); // the same address to the database
+        $this->add('/é', '/f')->assertSessionHasNoErrors();
+        $this->add('/f', '/e')->assertSessionHasErrors('to');
+        SeoRedirect::where('from_path', '/é')->delete();
         $this->assertSame(1, SeoRedirect::count());
     }
 

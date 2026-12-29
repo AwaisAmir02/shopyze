@@ -8,6 +8,7 @@ use App\Plugins\StorePlugins;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Old addresses of the current store that lead to new ones (301). They are
@@ -73,7 +74,7 @@ class Redirects
     {
         $seen = [];
         while (($path = StorePath::normalize($to)) !== null && ! isset($seen[$path])) {
-            if (mb_strtolower($path) === mb_strtolower($from)) {
+            if ($this->isSameAddress($path, $from)) {
                 return true;
             }
             $seen[$path] = true;
@@ -81,5 +82,11 @@ class Redirects
         }
 
         return false;
+    }
+
+    /** As the database compares addresses when it looks a redirect up: "/Café" is "/cafe" there. */
+    private function isSameAddress(string $a, string $b): bool
+    {
+        return (bool) DB::scalar('select ? = ?', [$a, $b]);
     }
 }
