@@ -98,6 +98,16 @@ class DraftOrderTest extends StoreTestCase
         $this->get($this->url('admin/orders/drafts/' . DraftOrder::sole()->id . '/edit'))->assertOk();
     }
 
+    public function test_a_delivery_option_that_is_gone_has_to_be_chosen_again(): void
+    {
+        $this->save()->assertSessionHasNoErrors();
+        $draft = DraftOrder::sole();
+        ShippingMethod::query()->delete();
+        $this->get($this->url("admin/orders/drafts/{$draft->id}/edit"))->assertSee('No longer offered');
+        $this->put($this->url("admin/orders/drafts/{$draft->id}"), $this->data(['shipping_method_id' => 0, 'then' => 'paid']))->assertSessionHasErrors('shipping_method_id');
+        $this->assertSame(0, Order::count());
+    }
+
     public function test_what_can_not_be_an_order_is_refused(): void
     {
         [$other] = $this->makeStore('other');

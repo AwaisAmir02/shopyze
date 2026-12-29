@@ -69,7 +69,7 @@ class DraftOrderController extends Controller
             'shipping_method_id' => ['nullable', TenantRule::exists('shipping_methods')],
             'note' => 'nullable|string|max:5000',
             'then' => 'nullable|in:invoice,paid',
-        ], OrderForm::MESSAGES + ['address.required_with' => 'Enter the delivery address, or choose that the customer collects the order.']);
+        ], OrderForm::MESSAGES + ['shipping_method_id.exists' => 'Choose how the order is delivered.', 'address.required_with' => 'Enter the delivery address, or choose that the customer collects the order.']);
 
         $cart = OrderForm::cart($data['lines']);
         $totals = self::totals($cart, $data);

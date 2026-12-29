@@ -55,6 +55,7 @@
             <div>
                 <label for="shipping_method_id" class="block text-sm font-semibold text-ink">Delivery</label>
                 <select name="shipping_method_id" id="shipping_method_id" class="{{ $input }}">
+                    @if($method && ! $shippingMethods->contains('id', $method))<option value="0" selected>No longer offered. Choose again…</option>@endif
                     @foreach($shippingMethods as $option)
                         <option value="{{ $option->id }}" @selected((int) $method === $option->id)>{{ $option->name }} (@money($option->cost))</option>
                     @endforeach
