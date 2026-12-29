@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Http\Controllers\Client\Concerns\ListsRecords;
 use App\Http\Controllers\Controller;
 use App\Support\TenantRule;
 use App\Models\Product;
@@ -18,19 +19,70 @@ use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
+    use ListsRecords;
+
+    /** Columns the list can be sorted by: name in the address => column. */
+    private const SORTS = ['name' => 'name', 'price' => 'price', 'stock' => 'stock_qty', 'added' => 'created_at'];
+
     public const MAX_IMAGES = 20;
     public const MAX_VARIANT_IMAGES = 10;
 
     /**
      * Display a listing of store products.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $products = Product::with(['category', 'images'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(15);
+        $search = $this->filterText($request, 'search');
+        $status = $this->filterText($request, 'status');
+        $category = (int) $this->filterText($request, 'category');
 
-        return view('client.products.index', compact('products'));
+        $query = Product::with(['category', 'images'])
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', $this->contains($search))->orWhere('sku', 'like', $this->contains($search))))
+            ->when(in_array($status, ['active', 'inactive'], true), fn ($q) => $q->where('status', $status))
+            // A category with those below it.
+            ->when($category, fn ($q) => $q->whereIn('category_id', Category::where('id', $category)->orWhere('parent_id', $category)->pluck('id')));
+
+        return view('client.products.index', [
+            'products' => $this->applySort($query, $request, self::SORTS, '-added')->paginate(15)->withQueryString(),
+            'categories' => Category::with('parent:id,name')->orderBy('name')->get(['id', 'name', 'parent_id']),
+            'filtered' => $search !== '' || $status !== '' || $category > 0,
+        ]);
+    }
+
+    /** One action for the products ticked in the list. */
+    public function bulk(Request $request)
+    {
+        $request->validate([
+            'action' => 'required|in:activate,deactivate,delete',
+            'ids' => 'required|array|max:100',
+            'ids.*' => 'integer',
+        ], ['ids.required' => 'Tick at least one product.']);
+        $products = Product::whereIn('id', $request->input('ids'))->get();
+        $count = fn (int $n) => $n . ' ' . Str::plural('product', $n);
+
+        if ($request->input('action') !== 'delete') {
+            $status = $request->input('action') === 'activate' ? 'active' : 'inactive';
+            $changed = $products->where('status', '!=', $status)->each(fn ($product) => $product->update(['status' => $status]))->count();
+            if ($changed) {
+                ActivityLog::log('product.updated', "Set {$count($changed)} to {$status}");
+            }
+
+            return back()->with('success', "{$count($products->count())} set to {$status}.");
+        }
+
+        $products->each(fn ($product) => $this->authorizeClient('delete', $product));
+        $ordered = OrderItem::whereIn('product_id', $products->modelKeys())->distinct()->pluck('product_id')->all();
+        [$kept, $free] = $products->partition(fn ($product) => in_array($product->id, $ordered));
+        foreach ($free as $product) {
+            $product->delete();
+            ActivityLog::log('product.deleted', "Deleted product \"{$product->name}\"");
+        }
+
+        $back = $free->isEmpty() ? back() : back()->with('success', "{$count($free->count())} removed from catalog.");
+
+        return $kept->isEmpty() ? $back : $back->with('error', $count($kept->count())
+            . " can't be deleted because of past orders: " . $kept->pluck('name')->take(5)->join(', ') . ($kept->count() > 5 ? '…' : '')
+            . '. Set them to Inactive to hide them from your storefront instead.');
     }
 
     /**
@@ -126,7 +178,7 @@ class ProductController extends Controller
         // with a clear message and point the merchant at deactivation instead.
         $orderCount = OrderItem::where('product_id', $product->id)->distinct('order_id')->count('order_id');
         if ($orderCount > 0) {
-            return redirect()->route('client.products.index')->with('error',
+            return back(fallback: route('client.products.index'))->with('error',
                 "\"{$product->name}\" can't be deleted because it appears in {$orderCount} "
                 . \Illuminate\Support\Str::plural('order', $orderCount)
                 . '. Set its status to Inactive to hide it from your storefront instead.');
@@ -137,7 +189,7 @@ class ProductController extends Controller
 
         ActivityLog::log('product.deleted', "Deleted product \"{$productName}\"");
 
-        return redirect()->route('client.products.index')->with('success', 'Product removed from catalog.');
+        return back(fallback: route('client.products.index'))->with('success', 'Product removed from catalog.');
     }
 
     /** Checks the product form. $product is the one being edited. */

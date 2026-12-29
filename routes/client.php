@@ -39,6 +39,7 @@ Route::middleware(['auth:client'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     // Product Listing & Inventory
+    Route::post('products/bulk', [ProductController::class, 'bulk'])->name('products.bulk');
     Route::resource('products', ProductController::class)->except(['show']);
 
     // Category Hierarchy

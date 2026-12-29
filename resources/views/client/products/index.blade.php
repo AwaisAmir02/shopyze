@@ -16,16 +16,46 @@
         </a>
     </div>
 
+    <form action="{{ route('client.products.index') }}" method="GET" class="bg-white p-4 border border-line rounded-2xl flex flex-col sm:flex-row sm:flex-wrap gap-3">
+        @if(is_string(request('sort')))<input type="hidden" name="sort" value="{{ request('sort') }}">@endif
+        <input type="search" name="search" aria-label="Search products" placeholder="Search by name or SKU…" value="{{ is_string(request('search')) ? request('search') : '' }}"
+            class="flex-1 min-w-48 px-3 py-2 border border-field rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-deep">
+        <select name="category" aria-label="Category" class="sm:w-52 px-3 py-2 border border-field rounded-lg text-sm bg-white">
+            <option value="">All categories</option>
+            @foreach($categories as $c)
+                <option value="{{ $c->id }}" @selected(request('category') == $c->id)>{{ $c->parent ? $c->parent->name . ' › ' : '' }}{{ $c->name }}</option>
+            @endforeach
+        </select>
+        <select name="status" aria-label="Status" class="sm:w-40 px-3 py-2 border border-field rounded-lg text-sm bg-white">
+            <option value="">All statuses</option>
+            <option value="active" @selected(request('status') === 'active')>Active</option>
+            <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
+        </select>
+        <button type="submit" class="px-4 py-2 bg-ink hover:bg-ink-soft text-white text-sm font-bold rounded-xl">Apply</button>
+        @if($filtered)
+            <a href="{{ route('client.products.index') }}" class="px-4 py-2 border border-line text-ink text-sm font-semibold rounded-lg hover:bg-surface text-center">Reset</a>
+        @endif
+    </form>
+
+    <x-portal.bulk-bar :action="route('client.products.bulk')">
+        <button type="submit" name="action" value="activate" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-semibold">Set active</button>
+        <button type="submit" name="action" value="deactivate" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-semibold">Set inactive</button>
+        @if(auth('client')->user()->hasRole('Owner'))
+            <button type="submit" name="action" value="delete" data-confirm="Delete the {count} selected products? This can't be undone." class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 rounded-lg text-xs font-semibold">Delete</button>
+        @endif
+    </x-portal.bulk-bar>
+
     <!-- Table Card -->
     <div class="bg-white border border-line rounded-2xl overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-line">
                 <thead class="bg-surface">
                     <tr class="text-left text-xs font-semibold text-muted">
-                        <th class="px-6 py-4">Product details</th>
+                        <th class="pl-6 py-4 w-4"><input type="checkbox" data-bulk-all aria-label="Select all products on this page" class="w-4 h-4 align-middle accent-accent-deep"></th>
+                        <x-portal.sort-th by="name" default="-added">Product details</x-portal.sort-th>
                         <th class="px-6 py-4">SKU</th>
-                        <th class="px-6 py-4">Price</th>
-                        <th class="px-6 py-4">Stock</th>
+                        <x-portal.sort-th by="price" default="-added">Price</x-portal.sort-th>
+                        <x-portal.sort-th by="stock" default="-added">Stock</x-portal.sort-th>
                         <th class="px-6 py-4">Status</th>
                         <th class="px-6 py-4 text-right">Actions</th>
                     </tr>
@@ -33,9 +63,10 @@
                 <tbody class="divide-y divide-line text-sm text-ink">
                     @forelse($products as $p)
                         <tr class="hover:bg-surface transition-colors">
+                            <td class="pl-6 py-4"><input type="checkbox" name="ids[]" value="{{ $p->id }}" form="bulk" data-bulk-item aria-label="Select {{ $p->name }}" class="w-4 h-4 align-middle accent-accent-deep"></td>
                             <td class="px-6 py-4 flex items-center gap-3">
                                 @if($p->images->first())
-                                    <img src="{{ $p->images->first()->path }}" alt="{{ $p->name }}" class="w-12 h-12 object-cover rounded-lg border border-line">
+                                    <img src="{{ $p->images->first()->path }}" alt="{{ $p->name }}" class="w-12 h-12 shrink-0 object-cover rounded-lg border border-line">
                                 @else
                                     <span class="w-12 h-12 bg-surface rounded-lg flex items-center justify-center text-muted">N/A</span>
                                 @endif
@@ -80,7 +111,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-muted">No products created in store yet.</td>
+                            <td colspan="7" class="px-6 py-12 text-center text-muted">{{ $filtered ? 'No products match these filters.' : 'No products created in store yet.' }}</td>
                         </tr>
                     @endforelse
                 </tbody>
