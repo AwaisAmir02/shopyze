@@ -1,0 +1,91 @@
+{{-- Every field of the product form. $product is null for a new product. --}}
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <!-- Name -->
+                <div class="sm:col-span-2">
+                    <label for="name" class="block text-sm font-semibold text-ink">Product Name</label>
+                    <input type="text" name="name" id="name" required placeholder="e.g. Vintage Leather Jacket" value="{{ old('name', $product?->name) }}"
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
+                </div>
+
+                <!-- Category -->
+                <div>
+                    <label for="category_id" class="block text-sm font-semibold text-ink">Category</label>
+                    <select name="category_id" id="category_id" required
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm bg-white">
+                        @unless($product)<option value="">Choose Category</option>@endunless
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat->id }}" {{ old('category_id', $product?->category_id) == $cat->id ? 'selected' : '' }}>
+                                {{ $cat->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Status -->
+                <div>
+                    <label for="status" class="block text-sm font-semibold text-ink">Visibility Status</label>
+                    <select name="status" id="status" required
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm bg-white">
+                        <option value="active" {{ old('status', $product?->status) === 'active' ? 'selected' : '' }}>Active (Visible on storefront)</option>
+                        <option value="inactive" {{ old('status', $product?->status) === 'inactive' ? 'selected' : '' }}>Inactive (Hidden)</option>
+                    </select>
+                </div>
+
+                <!-- Price -->
+                <div>
+                    <label for="price" class="block text-sm font-semibold text-ink">Price ({{ \App\Support\Currency::current() }})</label>
+                    <input type="number" step="0.01" min="0" name="price" id="price" required value="{{ old('price', $product?->price) }}"
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
+                </div>
+
+                <!-- Price before the sale -->
+                <div>
+                    <label for="compare_at_price" class="block text-sm font-semibold text-ink">Compare-at price ({{ \App\Support\Currency::current() }}) <span class="font-normal text-muted">(optional)</span></label>
+                    <input type="number" step="0.01" min="0" name="compare_at_price" id="compare_at_price" value="{{ old('compare_at_price', $product?->compare_at_price) }}" placeholder="Leave empty when not on sale" aria-describedby="compare-help"
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
+                    <p id="compare-help" class="mt-1 text-xs text-muted">For a sale: the old, higher price. Shoppers see it crossed out next to the price.</p>
+                </div>
+
+                <!-- SKU -->
+                <div>
+                    <label for="sku" class="block text-sm font-semibold text-ink">SKU Code</label>
+                    <input type="text" name="sku" id="sku" required value="{{ old('sku', $product?->sku) }}"
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
+                </div>
+
+                <!-- Stock Qty -->
+                <div>
+                    <label for="stock_qty" class="block text-sm font-semibold text-ink">Stock Quantity</label>
+                    <input type="number" name="stock_qty" id="stock_qty" required value="{{ old('stock_qty', $product->stock_qty ?? 10) }}"
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
+                </div>
+
+                <!-- Featured -->
+                <div class="sm:self-end sm:pb-2">
+                    <input type="hidden" name="is_featured" value="0">
+                    <label class="flex items-start gap-2.5 text-sm font-semibold text-ink">
+                        <input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $product?->is_featured)) class="mt-0.5 h-4 w-4">
+                        <span>Featured product <span class="block text-xs font-normal text-muted">Shown in product grids set to “Featured”.</span></span>
+                    </label>
+                </div>
+
+                <!-- Images -->
+                @include('client.products._images', ['images' => $product?->images->pluck('path')->all() ?? []])
+
+                <!-- Description -->
+                <div class="sm:col-span-2">
+                    <label for="description" class="block text-sm font-semibold text-ink">Product Description</label>
+                    <textarea name="description" id="description" rows="4"
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">{{ old('description', $product?->description) }}</textarea>
+                </div>
+            </div>
+
+            <!-- Product Variants -->
+            <div class="pt-6 border-t border-line space-y-4">
+                <div>
+                    <h3 class="text-base font-bold text-ink">Product Variants (optional)</h3>
+                    <p class="text-xs text-muted">Configure options like size or color with pricing adjustments.</p>
+                </div>
+
+                @include('client.products._variants', ['variants' => $product->variants ?? []])
+            </div>

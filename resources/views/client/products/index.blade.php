@@ -41,11 +41,14 @@
                                 @endif
                                 <div>
                                     <span class="font-semibold text-ink block">{{ $p->name }}</span>
-                                    <span class="text-xs text-muted block mt-0.5">{{ $p->category->name ?? 'Uncategorized' }}</span>
+                                    <span class="text-xs text-muted block mt-0.5">{{ $p->category->name ?? 'Uncategorized' }}@if($p->is_featured) · <span class="font-semibold text-accent-text">Featured</span>@endif</span>
                                 </div>
                             </td>
                             <td class="px-6 py-4 font-mono text-xs whitespace-nowrap text-muted">{{ $p->sku }}</td>
-                            <td class="px-6 py-4 font-bold text-ink whitespace-nowrap">@money($p->price)</td>
+                            <td class="px-6 py-4 font-bold text-ink whitespace-nowrap">
+                                @money($p->price)
+                                @if($p->hasDiscount())<span class="block text-xs font-normal text-muted line-through">@money($p->compare_at_price)</span>@endif
+                            </td>
                             <td class="px-6 py-4">
                                 @if($p->stock_qty <= 5)
                                     <span class="text-rose-600 font-bold">{{ $p->stock_qty }} left</span>

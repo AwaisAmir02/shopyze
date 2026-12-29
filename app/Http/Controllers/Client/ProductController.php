@@ -55,62 +55,11 @@ class ProductController extends Controller
                 ->with('error', "Your current subscription plan ({$plan->name}) limits you to a maximum of {$plan->max_products} products. Please contact Super Admin to upgrade.");
         }
 
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            // Unique within this store only (DB index is (tenant_id, sku)).
-            'sku' => ['required', 'string', 'max:255', TenantRule::unique('products', 'sku')],
-            'stock_qty' => 'required|integer|min:0',
-            'category_id' => ['required', TenantRule::exists('categories')],
-            'status' => 'required|in:active,inactive',
-            // One per image, plus the form's always-sent blank entry.
-            'image_urls' => 'nullable|array|max:' . (self::MAX_IMAGES + 1),
-            'image_urls.*' => MediaLibrary::urlRules(),
-            // Variants
-            'variant_names' => 'nullable|array',
-            'variant_values' => 'nullable|array',
-            'variant_prices' => 'nullable|array',
-            'variant_stocks' => 'nullable|array',
-            'variant_ids' => 'nullable|array',
-            'variant_types' => 'nullable|array',
-            'variant_types.*' => ['nullable', Rule::in(ProductVariant::TYPES)],
-            // Each row's images: one field, one path per line (rows are positional arrays).
-            'variant_images' => 'nullable|array',
-            'variant_images.*' => ['nullable', 'string', function ($attribute, $value, $fail) {
-                $paths = $this->linesOf($value);
-                if (count($paths) > self::MAX_VARIANT_IMAGES) {
-                    $fail('A variant can have at most ' . self::MAX_VARIANT_IMAGES . ' images.');
-                }
-                foreach ($paths as $path) {
-                    if (strlen($path) > 2048 || ! MediaLibrary::isAcceptableImageUrl($path)) {
-                        $fail('Variant images must be chosen from the media library or be full https:// addresses.');
-
-                        return;
-                    }
-                }
-            }],
-            'variant_values.*' => [function ($attribute, $value, $fail) use ($request) {
-                $index = (int) substr($attribute, strlen('variant_values.'));
-                if ($request->input("variant_types.$index") === ProductVariant::TYPE_COLOR
-                    && ! preg_match('/^#[0-9a-fA-F]{6}$/', trim((string) $value))) {
-                    $fail('A color option needs a color like #ff0000.');
-                }
-            }],
-        ]);
+        $this->validateForm($request);
 
         $product = DB::transaction(function() use ($request) {
             // 2. Create Product
-            $product = Product::create([
-                'category_id' => $request->category_id,
-                'name' => $request->name,
-                'slug' => $this->uniqueSlug($request->name),
-                'description' => $request->description,
-                'price' => $request->price,
-                'sku' => $request->sku,
-                'stock_qty' => $request->stock_qty,
-                'status' => $request->status,
-            ]);
+            $product = Product::create(['slug' => $this->uniqueSlug($request->name)] + $this->attributes($request));
 
             // 3. Create Product Images (a placeholder if none were given)
             $this->saveImages($product, $this->imagePaths($request) ?: [
@@ -143,61 +92,12 @@ class ProductController extends Controller
      */
     public function update(Request $request, Product $product)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'sku' => ['required', 'string', 'max:255', TenantRule::unique('products', 'sku')->ignore($product->id)],
-            'stock_qty' => 'required|integer|min:0',
-            'category_id' => ['required', TenantRule::exists('categories')],
-            'status' => 'required|in:active,inactive',
-            // One per image, plus the form's always-sent blank entry.
-            'image_urls' => 'nullable|array|max:' . (self::MAX_IMAGES + 1),
-            'image_urls.*' => MediaLibrary::urlRules(),
-            // Variants
-            'variant_names' => 'nullable|array',
-            'variant_values' => 'nullable|array',
-            'variant_prices' => 'nullable|array',
-            'variant_stocks' => 'nullable|array',
-            'variant_ids' => 'nullable|array',
-            'variant_types' => 'nullable|array',
-            'variant_types.*' => ['nullable', Rule::in(ProductVariant::TYPES)],
-            // Each row's images: one field, one path per line (rows are positional arrays).
-            'variant_images' => 'nullable|array',
-            'variant_images.*' => ['nullable', 'string', function ($attribute, $value, $fail) {
-                $paths = $this->linesOf($value);
-                if (count($paths) > self::MAX_VARIANT_IMAGES) {
-                    $fail('A variant can have at most ' . self::MAX_VARIANT_IMAGES . ' images.');
-                }
-                foreach ($paths as $path) {
-                    if (strlen($path) > 2048 || ! MediaLibrary::isAcceptableImageUrl($path)) {
-                        $fail('Variant images must be chosen from the media library or be full https:// addresses.');
-
-                        return;
-                    }
-                }
-            }],
-            'variant_values.*' => [function ($attribute, $value, $fail) use ($request) {
-                $index = (int) substr($attribute, strlen('variant_values.'));
-                if ($request->input("variant_types.$index") === ProductVariant::TYPE_COLOR
-                    && ! preg_match('/^#[0-9a-fA-F]{6}$/', trim((string) $value))) {
-                    $fail('A color option needs a color like #ff0000.');
-                }
-            }],
-        ]);
+        $this->validateForm($request, $product);
 
         DB::transaction(function() use ($request, $product) {
             // The slug stays as it was: it is the product's public address, and
             // changing it would break every link and search result pointing there.
-            $product->update([
-                'category_id' => $request->category_id,
-                'name' => $request->name,
-                'description' => $request->description,
-                'price' => $request->price,
-                'sku' => $request->sku,
-                'stock_qty' => $request->stock_qty,
-                'status' => $request->status,
-            ]);
+            $product->update($this->attributes($request));
 
             // Replace the images with the submitted list (untouched if not sent)
             if ($request->has('image_urls')) {
@@ -238,6 +138,64 @@ class ProductController extends Controller
         ActivityLog::log('product.deleted', "Deleted product \"{$productName}\"");
 
         return redirect()->route('client.products.index')->with('success', 'Product removed from catalog.');
+    }
+
+    /** Checks the product form. $product is the one being edited. */
+    private function validateForm(Request $request, ?Product $product = null): void
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'price' => 'required|numeric|min:0|max:99999999.99',
+            // The price before a sale; the storefront shows it crossed out.
+            'compare_at_price' => 'nullable|numeric|gt:price|max:99999999.99',
+            'is_featured' => 'nullable|boolean',
+            // Unique within this store only (DB index is (tenant_id, sku)).
+            'sku' => ['required', 'string', 'max:255', TenantRule::unique('products', 'sku')->ignore($product?->id)],
+            'stock_qty' => 'required|integer|min:0',
+            'category_id' => ['required', TenantRule::exists('categories')],
+            'status' => 'required|in:active,inactive',
+            // One per image, plus the form's always-sent blank entry.
+            'image_urls' => 'nullable|array|max:' . (self::MAX_IMAGES + 1),
+            'image_urls.*' => MediaLibrary::urlRules(),
+            // Variants
+            'variant_names' => 'nullable|array',
+            'variant_values' => 'nullable|array',
+            'variant_prices' => 'nullable|array',
+            'variant_stocks' => 'nullable|array',
+            'variant_ids' => 'nullable|array',
+            'variant_types' => 'nullable|array',
+            'variant_types.*' => ['nullable', Rule::in(ProductVariant::TYPES)],
+            // Each row's images: one field, one path per line (rows are positional arrays).
+            'variant_images' => 'nullable|array',
+            'variant_images.*' => ['nullable', 'string', function ($attribute, $value, $fail) {
+                $paths = $this->linesOf($value);
+                if (count($paths) > self::MAX_VARIANT_IMAGES) {
+                    $fail('A variant can have at most ' . self::MAX_VARIANT_IMAGES . ' images.');
+                }
+                foreach ($paths as $path) {
+                    if (strlen($path) > 2048 || ! MediaLibrary::isAcceptableImageUrl($path)) {
+                        $fail('Variant images must be chosen from the media library or be full https:// addresses.');
+
+                        return;
+                    }
+                }
+            }],
+            'variant_values.*' => [function ($attribute, $value, $fail) use ($request) {
+                $index = (int) substr($attribute, strlen('variant_values.'));
+                if ($request->input("variant_types.$index") === ProductVariant::TYPE_COLOR
+                    && ! preg_match('/^#[0-9a-fA-F]{6}$/', trim((string) $value))) {
+                    $fail('A color option needs a color like #ff0000.');
+                }
+            }],
+        ], ['compare_at_price.gt' => 'The compare-at price is the price before the sale, so it must be higher than the price.']);
+    }
+
+    /** The product's own columns from the form (not its address, images or variants). */
+    private function attributes(Request $request): array
+    {
+        return $request->only(['category_id', 'name', 'description', 'price', 'compare_at_price', 'sku', 'stock_qty', 'status'])
+            + ($request->has('is_featured') ? ['is_featured' => $request->boolean('is_featured')] : []);
     }
 
     /**

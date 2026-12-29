@@ -77,6 +77,10 @@
                 <!-- Price and dynamic calculator -->
                 <div class="pt-2 border-t border-slate-100 flex items-baseline gap-2">
                     <span class="text-3xl font-black text-slate-950">{{ \App\Support\Currency::prefix() }}<span id="final-price">{{ number_format($product->price, 2) }}</span></span>
+                    @if($product->hasDiscount())
+                        <span class="text-lg text-slate-400 line-through"><span class="sr-only">Was </span>{{ \App\Support\Currency::prefix() }}<span id="compare-price">{{ number_format($product->compare_at_price, 2) }}</span></span>
+                        <span class="px-2 py-0.5 bg-rose-500 text-white text-xs font-bold rounded-md">Sale</span>
+                    @endif
                     <span id="adjustment-label" class="text-xs font-medium text-slate-400 hidden">Adjusted Price</span>
                 </div>
 
@@ -272,7 +276,10 @@
         const total = basePrice + adjustment;
         
         finalPriceElement.textContent = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        
+        @if($product->hasDiscount())
+        // The option changes the old price by as much as the new one.
+        document.getElementById('compare-price').textContent = ({{ $product->compare_at_price }} + adjustment).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        @endif
         if (adjustment !== 0) {
             adjustmentLabel.classList.remove('hidden');
         } else {

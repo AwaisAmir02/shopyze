@@ -9,7 +9,7 @@
         'name' => 'image_urls[]',
         'placeholder' => 'Choose from the library or paste https://…',
         'class' => 'min-w-0 flex-1',
-        'inputClass' => 'px-3.5 py-2 border border-line rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm',
+        'inputClass' => 'px-3.5 py-2 border border-field rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm',
     ];
 @endphp
 <div class="sm:col-span-2" data-product-images data-upload-url="{{ route('client.media.store') }}">
