@@ -41,6 +41,11 @@
             @endif
         </div>
 
+        <div style="background:#ffffff; border:1px solid #e3e5df; border-radius:12px; padding:24px; margin-top:16px; font-size:13px;">
+            <h2 style="font-size:14px; margin:0 0 8px;">Delivering to</h2>
+            {!! nl2br(e($order->shipping_address)) !!}
+        </div>
+
         <p style="font-size:11px; color:#9aa398; margin-top:24px;">This is an automated confirmation from {{ $tenant->name }}.</p>
     </div>
 </body>

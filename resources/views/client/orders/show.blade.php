@@ -78,7 +78,7 @@
             <div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 space-y-4">
                 <h3 class="font-bold text-slate-900">Delivery Address</h3>
                 <div class="text-sm text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100 font-mono">
-                    {{ $order->shipping_address }}
+                    {!! nl2br(e($order->shipping_address)) !!}
                 </div>
             </div>
         </div>

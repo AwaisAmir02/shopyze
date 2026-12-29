@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Support\Currency;
 use App\Support\TenantRule;
 use App\Exceptions\InsufficientStock;
 use App\Models\Product;
@@ -32,34 +33,64 @@ class CheckoutController extends Controller
             return redirect()->route('storefront.cart.index')->with('error', 'Your shopping bag is empty.');
         }
 
+        $couponSession = session()->get('coupon', null);
+        $shippingMethods = ShippingMethod::all();
+        $country = old('country_code', 'US');
+        $totals = $this->totals($cart, $shippingMethods->firstWhere('id', old('shipping_method_id')) ?? $shippingMethods->first(), is_string($country) && strlen($country) === 2 ? strtoupper($country) : null);
+
+        return view('storefront.checkout.index', compact(
+            'cart',
+            'couponSession',
+            'shippingMethods',
+            'totals'
+        ));
+    }
+
+    /** What the order would cost with this delivery method and country, for the checkout page's live total. */
+    public function total(Request $request)
+    {
+        $data = $request->validate([
+            'country_code' => 'required|string|size:2',
+            'shipping_method_id' => ['required', TenantRule::exists('shipping_methods')],
+        ]);
+        $cart = session()->get('cart', []);
+        abort_if(count($cart) === 0, 409, 'Your shopping bag is empty.');
+
+        $totals = $this->totals($cart, ShippingMethod::findOrFail($data['shipping_method_id']), strtoupper($data['country_code']));
+
+        return response()->json(array_map(fn ($amount) => Currency::format($amount), $totals));
+    }
+
+    /**
+     * What a cart costs: the one calculation behind both the total shown at
+     * checkout and the order itself. Tax is on the goods after the coupon, not on delivery.
+     * Without a delivery method or a country the parts that depend on it are null.
+     *
+     * @return array{subtotal: float, discount: float, shipping: ?float, tax: ?float, total: ?float}
+     */
+    private function totals(array $cart, ?ShippingMethod $method, ?string $country): array
+    {
         $subtotal = 0;
-        foreach($cart as $item) {
+        foreach ($cart as $item) {
             $subtotal += $item['price'] * $item['qty'];
         }
 
-        // Apply discount coupon if exists in session
-        $couponSession = session()->get('coupon', null);
-        $couponDiscount = 0;
-        if ($couponSession) {
-            if ($couponSession['discount_type'] === 'percentage') {
-                $couponDiscount = ($subtotal * ($couponSession['value'] / 100));
-            } else {
-                $couponDiscount = $couponSession['value'];
-            }
-            $couponDiscount = min($couponDiscount, $subtotal); // Coupon cannot exceed subtotal
+        $discount = 0;
+        if ($coupon = session()->get('coupon')) {
+            $discount = $coupon['discount_type'] === 'percentage' ? $subtotal * ($coupon['value'] / 100) : $coupon['value'];
+            $discount = min($discount, $subtotal); // Coupon cannot exceed subtotal
         }
+        $taxable = max(0, $subtotal - $discount);
 
-        $shippingMethods = ShippingMethod::all();
-        $taxSettings = TaxSetting::all();
+        $shipping = $method?->cost;
+        $tax = null;
+        if ($country !== null) {
+            $rate = TaxSetting::where('country_code', $country)->where('is_active', true)->first()?->rate_percentage ?? 0;
+            $tax = $taxable * ($rate / 100);
+        }
+        $total = $shipping === null || $tax === null ? null : $taxable + $shipping + $tax;
 
-        return view('storefront.checkout.index', compact(
-            'cart', 
-            'subtotal', 
-            'couponSession', 
-            'couponDiscount',
-            'shippingMethods',
-            'taxSettings'
-        ));
+        return compact('subtotal', 'discount', 'shipping', 'tax', 'total');
     }
 
     /**
@@ -115,6 +146,7 @@ class CheckoutController extends Controller
         $request->validate([
             'email' => 'required|email|max:255',
             'name' => 'required|string|max:255',
+            'phone' => 'required|string|max:30',
             'address' => 'required|string',
             'country_code' => 'required|string|size:2',
             'shipping_method_id' => ['required', TenantRule::exists('shipping_methods')],
@@ -127,39 +159,15 @@ class CheckoutController extends Controller
             return redirect()->route('storefront.cart.index')->with('error', 'Your shopping bag is empty.');
         }
 
-        // Calculate totals
-        $subtotal = 0;
-        foreach($cart as $item) {
-            $subtotal += $item['price'] * $item['qty'];
-        }
-
-        // 1. Coupon Discount
         $couponSession = session()->get('coupon', null);
-        $couponDiscount = 0;
-        if ($couponSession) {
-            if ($couponSession['discount_type'] === 'percentage') {
-                $couponDiscount = ($subtotal * ($couponSession['value'] / 100));
-            } else {
-                $couponDiscount = $couponSession['value'];
-            }
-            $couponDiscount = min($couponDiscount, $subtotal);
-        }
-
-        // 2. Shipping Cost
         $shippingMethod = ShippingMethod::findOrFail($request->shipping_method_id);
-        $shippingCost = $shippingMethod->cost;
-
-        // 3. Tax Cost
-        $taxRule = TaxSetting::where('country_code', strtoupper($request->country_code))
-            ->where('is_active', true)
-            ->first();
-        $taxRate = $taxRule ? $taxRule->rate_percentage : 0;
-        
-        $taxableAmount = max(0, $subtotal - $couponDiscount);
-        $taxCost = $taxableAmount * ($taxRate / 100);
-
-        // 4. Final Grand Total
-        $total = $taxableAmount + $shippingCost + $taxCost;
+        [
+            'subtotal' => $subtotal,
+            'discount' => $couponDiscount,
+            'shipping' => $shippingCost,
+            'tax' => $taxCost,
+            'total' => $total,
+        ] = $this->totals($cart, $shippingMethod, strtoupper($request->country_code));
 
         $accountNote = null;
         $newAccountWithPassword = false;
@@ -206,10 +214,10 @@ class CheckoutController extends Controller
                     'shipping_cost' => $shippingCost,
                     'tax_cost' => $taxCost,
                     'total' => $total,
-                    'currency_code' => \App\Support\Currency::current(),
+                    'currency_code' => Currency::current(),
                     'status' => 'pending',
                     'payment_status' => 'pending',
-                    'shipping_address' => "{$request->name}\n{$request->address}\n" . strtoupper($request->country_code),
+                    'shipping_address' => "{$request->name}\n{$request->address}\n" . strtoupper($request->country_code) . "\nPhone: {$request->phone}",
                 ]);
 
                 // Create Order Items and update product stock

@@ -65,13 +65,19 @@
                                 class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                         </div>
                         <div class="sm:col-span-2">
+                            <label for="phone" class="block text-xs font-semibold text-slate-600 mb-1">Phone Number</label>
+                            <input type="tel" name="phone" id="phone" required maxlength="30" autocomplete="tel" value="{{ old('phone') }}"
+                                class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <span class="text-[10px] text-slate-400 mt-1 block">So the courier can reach you about your delivery.</span>
+                        </div>
+                        <div class="sm:col-span-2">
                             <label for="address" class="block text-xs font-semibold text-slate-600 mb-1">Street Address</label>
                             <input type="text" name="address" id="address" required placeholder="123 Shop Lane, Apt 4B" value="{{ old('address') }}"
                                 class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                         </div>
                         <div>
                             <label for="country_code" class="block text-xs font-semibold text-slate-600 mb-1">Country ISO Code (2 Letters)</label>
-                            <input type="text" name="country_code" id="country_code" required placeholder="US" max="2" value="{{ old('country_code', 'US') }}"
+                            <input type="text" name="country_code" id="country_code" required placeholder="US" maxlength="2" value="{{ old('country_code', 'US') }}"
                                 class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs uppercase text-center font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                             <span class="text-[10px] text-slate-400 mt-1 block">Taxes calculated dynamically based on Country ISO (e.g. US, AU).</span>
                         </div>
@@ -84,7 +90,7 @@
                     <div class="space-y-3">
                         @forelse($shippingMethods as $method)
                             <label class="flex items-center gap-3 p-4 bg-slate-50 border border-slate-200 rounded-2xl cursor-pointer hover:border-indigo-500 transition-colors">
-                                <input type="radio" name="shipping_method_id" value="{{ $method->id }}" required {{ $loop->first ? 'checked' : '' }}
+                                <input type="radio" name="shipping_method_id" value="{{ $method->id }}" required @checked($loop->first || old('shipping_method_id') == $method->id)
                                     class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-slate-350">
                                 <div class="flex-1 flex items-center justify-between text-xs">
                                     <div>
@@ -106,7 +112,13 @@
 
                     <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs">
                         <span class="font-bold text-slate-800 block">Cash on Delivery</span>
-                        <p class="text-slate-500 mt-1">Pay in cash when your order arrives. We show you the exact amount, with delivery and any tax, as soon as you place the order.</p>
+                        <p class="text-slate-500 mt-1">Pay in cash when your order arrives.</p>
+                        {{-- Also here: on phones the order summary comes after the button. --}}
+                        <div class="flex justify-between text-sm font-black text-slate-900 border-t border-slate-200 mt-3 pt-3">
+                            <span>Total to Pay:</span>
+                            <span data-total="total">{{ $totals['total'] === null ? '-' : \App\Support\Currency::format($totals['total']) }}</span>
+                        </div>
+                        <p data-total-note class="text-slate-500 mt-1" @if($totals['total'] !== null) hidden @endif>Choose a delivery option and enter your 2-letter country code to see the total.</p>
                     </div>
 
                     <div class="pt-4">
@@ -168,25 +180,85 @@
                 <div class="border-t border-slate-150 pt-4 space-y-2.5 text-xs text-slate-650">
                     <div class="flex justify-between">
                         <span>Subtotal:</span>
-                        <span class="font-bold text-slate-950">@money($subtotal)</span>
+                        <span class="font-bold text-slate-950"><span data-total="subtotal">@money($totals['subtotal'])</span></span>
                     </div>
-                    @if($couponDiscount > 0)
+                    @if($totals['discount'] > 0)
                         <div class="flex justify-between text-emerald-600 font-bold">
                             <span>Coupon Discount:</span>
-                            <span>-@money($couponDiscount)</span>
+                            <span>-<span data-total="discount">@money($totals['discount'])</span></span>
                         </div>
                     @endif
                     <div class="flex justify-between">
-                        <span>Regional Taxes:</span>
-                        <span class="font-bold text-slate-950">Calculated on checkout</span>
+                        <span>Delivery:</span>
+                        <span class="font-bold text-slate-950" data-total="shipping">{{ $totals['shipping'] === null ? '-' : \App\Support\Currency::format($totals['shipping']) }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Tax:</span>
+                        <span class="font-bold text-slate-950" data-total="tax">{{ $totals['tax'] === null ? '-' : \App\Support\Currency::format($totals['tax']) }}</span>
                     </div>
                     <div class="flex justify-between text-sm font-black text-slate-900 border-t border-slate-100 pt-3">
-                        <span>Estimated Total:</span>
-                        <span class="text-indigo-650" id="total-display">@money(max(0, $subtotal - $couponDiscount))*</span>
+                        <span>Total:</span>
+                        <span class="text-indigo-650" data-total="total" aria-live="polite">{{ $totals['total'] === null ? '-' : \App\Support\Currency::format($totals['total']) }}</span>
                     </div>
+                    <p data-total-note class="text-[10px] text-slate-500" @if($totals['total'] !== null) hidden @endif>Choose a delivery option and enter your 2-letter country code to see the total.</p>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+    // The total for the chosen delivery option and country, as the server will charge it.
+    (function() {
+        var form = document.getElementById('checkout-form');
+        var notes = document.querySelectorAll('[data-total-note]');
+        var url = @json(route('storefront.checkout.total', [], false));
+        var hint = notes[0].textContent;
+        var latest = 0, timer;
+
+        function put(key, text) {
+            document.querySelectorAll('[data-total="' + key + '"]').forEach(function(el) { el.textContent = text; });
+        }
+
+        function show(totals, message) {
+            ['shipping', 'tax', 'total'].forEach(function(key) { put(key, totals ? totals[key] : '-'); });
+            notes.forEach(function(note) {
+                note.textContent = message || '';
+                note.hidden = !message;
+            });
+        }
+
+        function update() {
+            var request = ++latest; // an older answer must not replace a newer one
+            var method = form.querySelector('[name="shipping_method_id"]:checked');
+            var country = form.country_code.value.trim();
+            clearTimeout(timer);
+            if (!method || country.length !== 2) return show(null, hint);
+
+            show(null, 'Calculating the total...');
+            timer = setTimeout(function() {
+                var query = new URLSearchParams({ shipping_method_id: method.value, country_code: country });
+                fetch(url + '?' + query, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function(response) { return response.ok ? response.json() : Promise.reject(); })
+                    .then(function(totals) {
+                        if (request !== latest) return;
+                        show(totals);
+                        put('subtotal', totals.subtotal);
+                        put('discount', totals.discount);
+                    })
+                    .catch(function() {
+                        if (request === latest) show(null, 'The total could not be loaded. Reload the page to see it before you order.');
+                    });
+            }, 150);
+        }
+
+        form.addEventListener('change', function(e) { if (e.target.name === 'shipping_method_id') update(); });
+        form.country_code.addEventListener('input', update);
+        // After Back or a reload the browser may put back an earlier choice.
+        window.addEventListener('pageshow', function(e) {
+            var method = form.querySelector('[name="shipping_method_id"]:checked');
+            if (e.persisted || (method && !method.defaultChecked) || form.country_code.value !== form.country_code.defaultValue) update();
+        });
+    })();
+</script>
 @endsection

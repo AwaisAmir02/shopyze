@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ShippingMethod;
+use App\Models\TaxSetting;
 use Illuminate\Support\Facades\Mail;
 use Tests\Support\StoreTestCase;
 
@@ -44,7 +45,7 @@ class CashOnDeliveryTest extends StoreTestCase
         }
 
         $this->withSession(['cart' => $cart])->post($this->url('checkout/place'), [
-            'email' => 'sana@shopper.test', 'name' => 'Sana', 'address' => 'Mall Road', 'country_code' => 'ZZ', 'shipping_method_id' => $method->id,
+            'email' => 'sana@shopper.test', 'name' => 'Sana', 'phone' => '0300 1234567', 'address' => 'Mall Road', 'country_code' => 'ZZ', 'shipping_method_id' => $method->id,
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         $order = Order::sole();
@@ -52,7 +53,10 @@ class CashOnDeliveryTest extends StoreTestCase
         $this->assertSame(3, $product->fresh()->stock_qty);
         $total = $order->money($order->total);
         $this->get($this->url("checkout/confirmation/{$order->order_number}"))->assertOk()
-            ->assertSee('To Pay on Delivery:')->assertSee($total)->assertDontSee('Amount Charged')->assertDontSee('Amount Paid:');
+            ->assertSee('Phone: 0300 1234567')->assertSee('To Pay on Delivery:')->assertSee($total)->assertDontSee('Amount Charged')->assertDontSee('Amount Paid:');
+        $this->asOwner()->get($this->url("admin/orders/{$order->id}"))->assertSee('Phone: 0300 1234567');
+        $this->get($this->url('admin/orders?search=1234567'))->assertSee($order->order_number);
+        Mail::assertQueued(OrderPlaced::class, fn ($mail) => str_contains($mail->render(), 'Phone: 0300 1234567'));
         Mail::assertQueued(OrderPlaced::class, fn ($mail) => str_contains($mail->render(), 'Cash on Delivery: please have <strong>' . e($total)));
     }
 
@@ -98,5 +102,79 @@ class CashOnDeliveryTest extends StoreTestCase
         app()->instance('tenant', $other);
         $this->actingAs($owner, 'client')->patch($this->url("admin/orders/{$order->id}/paid", 'other'))->assertNotFound();
         $this->assertSame('pending', Order::withoutGlobalScopes()->find($order->id)->payment_status);
+    }
+
+    public function test_a_phone_number_is_required(): void
+    {
+        $cart = $this->cart(20, 1);
+        $data = ['email' => 'sana@shopper.test', 'name' => 'Sana', 'address' => 'Mall Road', 'country_code' => 'PK', 'shipping_method_id' => ShippingMethod::firstOrFail()->id];
+        foreach ([[], ['phone' => ' '], ['phone' => str_repeat('1', 31)]] as $phone) {
+            $this->withSession(['cart' => $cart])->post($this->url('checkout/place'), $data + $phone)->assertSessionHasErrors('phone');
+        }
+        $this->assertSame(0, Order::count());
+    }
+
+    /** The preview and the placed order must agree to the cent. */
+    public function test_the_total_shown_before_ordering_is_the_total_of_the_order(): void
+    {
+        TaxSetting::query()->delete();
+        TaxSetting::create(['name' => 'GST', 'country_code' => 'PK', 'rate_percentage' => 17.25, 'is_active' => true]);
+        TaxSetting::create(['name' => 'Off', 'country_code' => 'AU', 'rate_percentage' => 10, 'is_active' => false]);
+        $this->cart(1, 1);
+        $cheap = ShippingMethod::firstOrFail();
+        $fast = ShippingMethod::create(['name' => 'Fast', 'cost' => 12.35, 'estimated_days' => '1 day']);
+
+        foreach ([[19.99, 3], [0.35, 1], [1234.45, 2]] as [$price, $qty]) {
+            foreach ([null, ['percentage', 12.5], ['fixed', 7.45], ['fixed', 5000]] as $coupon) {
+                foreach ([['pk', $fast], ['AU', $cheap]] as [$country, $method]) {
+                    $session = ['cart' => $this->cart($price, $qty), 'coupon' => $coupon ? ['coupon_id' => 0, 'code' => 'X', 'discount_type' => $coupon[0], 'value' => $coupon[1]] : null];
+                    $shown = $this->withSession($session)->getJson($this->url("checkout/total?country_code={$country}&shipping_method_id={$method->id}"))->assertOk()->json();
+                    $this->withSession($session)->post($this->url('checkout/place'), [
+                        'email' => 'sana@shopper.test', 'name' => 'Sana', 'phone' => '0300', 'address' => 'Mall Road', 'country_code' => $country, 'shipping_method_id' => $method->id,
+                    ])->assertSessionHasNoErrors();
+
+                    $order = Order::sole();
+                    $placed = array_map($order->money(...), ['subtotal' => $order->subtotal, 'discount' => $order->coupon_discount, 'shipping' => $order->shipping_cost, 'tax' => $order->tax_cost, 'total' => $order->total]);
+                    $this->assertSame($placed, $shown, json_encode([$price, $qty, $coupon, $country]));
+                    $order->delete();
+                }
+            }
+        }
+    }
+
+    public function test_the_checkout_page_starts_with_the_total_for_the_first_delivery_option(): void
+    {
+        TaxSetting::query()->delete();
+        TaxSetting::create(['name' => 'Tax', 'country_code' => 'US', 'rate_percentage' => 10, 'is_active' => true]);
+        ShippingMethod::query()->delete();
+
+        $this->withSession(['cart' => $this->cart(20, 2)])->get($this->url('checkout'))->assertOk()
+            ->assertSeeInOrder(['Subtotal:', '$40.00', 'Delivery:', '$5.00', 'Tax:', '$4.00', 'Total:', '$49.00'])->assertDontSee('Estimated Total');
+    }
+
+    public function test_the_total_needs_a_bag_a_country_and_the_stores_own_delivery_option(): void
+    {
+        $cart = $this->cart(20, 1);
+        $method = ShippingMethod::firstOrFail();
+        $total = fn (string $country, int $id) => $this->getJson($this->url("checkout/total?country_code={$country}&shipping_method_id={$id}"));
+        $total('PK', $method->id)->assertStatus(409);
+
+        [$other] = $this->makeStore('other');
+        $theirs = ShippingMethod::create(['name' => 'Theirs', 'cost' => 1, 'estimated_days' => '1']);
+        \Illuminate\Support\Facades\DB::table('shipping_methods')->where('id', $theirs->id)->update(['tenant_id' => $other->id]);
+        app()->instance('tenant', $this->tenant);
+        $this->withSession(['cart' => $cart]);
+        $total('P', $method->id)->assertJsonValidationErrors('country_code');
+        $total('PK', $theirs->id)->assertJsonValidationErrors('shipping_method_id');
+        $total('PK', $method->id)->assertOk();
+    }
+
+    private function cart(float $price, int $qty): array
+    {
+        ShippingMethod::firstOrCreate(['name' => 'Standard'], ['cost' => 5, 'estimated_days' => '3 days']);
+        $product = Product::doesntHave('variants')->firstOrFail();
+        $product->update(['stock_qty' => 50]);
+
+        return ['a' => ['product_id' => $product->id, 'variant_id' => null, 'name' => $product->name, 'variant_name' => null, 'price' => $price, 'qty' => $qty, 'image' => '/x.png']];
     }
 }

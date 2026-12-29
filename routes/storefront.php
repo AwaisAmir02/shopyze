@@ -26,6 +26,7 @@ Route::post('/cart/remove', [CartController::class, 'remove'])->name('cart.remov
 
 // Checkout Routes
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+Route::get('/checkout/total', [CheckoutController::class, 'total'])->name('checkout.total');
 Route::post('/checkout/coupon', [CheckoutController::class, 'applyCoupon'])->name('checkout.coupon');
 Route::post('/checkout/coupon/remove', [CheckoutController::class, 'removeCoupon'])->name('checkout.coupon.remove');
 Route::post('/checkout/place', [CheckoutController::class, 'placeOrder'])->name('checkout.place');
