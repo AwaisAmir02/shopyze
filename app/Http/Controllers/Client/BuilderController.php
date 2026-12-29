@@ -34,7 +34,7 @@ class BuilderController extends Controller
 
         return view('client.builder.show', [
             'context' => $context,
-            'blocks' => $this->blocks->allowedOn($context->page),
+            'blocks' => $this->blocks->allowedIn($context),
             'state' => $this->stateData($context, $this->drafts->open($context)),
             'select' => $request->query('block'),
         ]);
@@ -186,6 +186,7 @@ class BuilderController extends Controller
                 'title' => $block['title'],
                 'is_enabled' => $block['is_enabled'],
                 'pinned' => (bool) $this->blocks->find($block['type'])?->pinned(),
+                'single' => (bool) $this->blocks->find($block['type'])?->single(),
             ], $draft->blocks),
         ];
     }

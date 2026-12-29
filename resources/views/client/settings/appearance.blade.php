@@ -171,6 +171,7 @@
 
     <!-- ===================== HEADER & NAVIGATION ===================== -->
     <div id="tab-header" class="appearance-tab-panel space-y-6 hidden">
+        @include('client.partials.region-note', ['region' => 'header'])
         <form action="{{ route('client.appearance.update') }}" method="POST" class="space-y-6">
             @csrf
             @method('PUT')
@@ -211,6 +212,7 @@
 
     <!-- ===================== OFFER STRIP ===================== -->
     <div id="tab-offer" class="appearance-tab-panel space-y-6 hidden">
+        @include('client.partials.region-note', ['region' => 'header'])
         <form action="{{ route('client.appearance.update') }}" method="POST" class="space-y-6">
             @csrf
             @method('PUT')
@@ -360,6 +362,7 @@
 
     <!-- ===================== FOOTER & SOCIAL ===================== -->
     <div id="tab-footer" class="appearance-tab-panel space-y-6 hidden">
+        @include('client.partials.region-note', ['region' => 'footer'])
         <form action="{{ route('client.appearance.update') }}" method="POST" class="space-y-6">
             @csrf
             @method('PUT')

@@ -120,7 +120,7 @@ class MediaLibrary
             ->where(fn ($q) => $q->where('config', 'like', $like($url))->orWhere('config', 'like', $like($jsonUrl)))
             ->get()
             ->each(function ($s) use (&$uses) {
-                $uses[] = ($s->page ? "Page “{$s->page->title}”" : 'Homepage') . ' section' . ($s->title ? " “{$s->title}”" : " ({$s->section_type})");
+                $uses[] = ($s->page ? "Page “{$s->page->title}”" : BuilderContext::forSection($s)->name()) . ' section' . ($s->title ? " “{$s->title}”" : " ({$s->section_type})");
             });
 
         BuilderDraft::where(fn ($q) => $q->where('blocks', 'like', $like($url))->orWhere('blocks', 'like', $like($jsonUrl)))

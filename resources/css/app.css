@@ -119,3 +119,15 @@ main:has(.block-styled[data-width="full"]) { container-type: inline-size; }
 
 @media (max-width: 47.99rem) { .block-styled[data-hide-on="phone"] { display: none; } }
 @media (min-width: 48rem) { .block-styled[data-hide-on="computer"] { display: none; } }
+
+/* Parts of a header or footer arranged in the page builder. Their colors are
+   on elements of their own, which a part's background and text color replace;
+   menus that open, counters and icons with a color of their own keep theirs. */
+:is(body > :is(header, footer), body > :is(header, footer) > [data-builder-block]) > .block-styled:not([data-radius]) { border-radius: 0; }
+:is(body > :is(header, footer), body > :is(header, footer) > [data-builder-block]) > .block-styled[data-bg]:not([data-padding]) { padding-inline: 0; }
+:is(body > :is(header, footer), body > :is(header, footer) > [data-builder-block]) > .block-styled[data-bg]:not([data-padding], [data-padding-top]) { padding-top: 0; }
+:is(body > :is(header, footer), body > :is(header, footer) > [data-builder-block]) > .block-styled[data-bg]:not([data-padding], [data-padding-bottom]) { padding-bottom: 0; }
+:is(body > :is(header, footer), body > :is(header, footer) > [data-builder-block]) > .block-styled[data-width="full"] { margin-inline: 0; }
+:is(body > :is(header, footer), body > :is(header, footer) > [data-builder-block]) > .block-styled[data-bg] > :is(.bg-slate-900, .bg-white, .bg-brand-primary, [class*="bg-slate-50"]) { background-color: transparent !important; }
+:is(body > :is(header, footer), body > :is(header, footer) > [data-builder-block]) > .block-styled[data-text] :is(a, p, span, h4, li, summary, button, div):not(.absolute.bg-white, .absolute.bg-white *, .bg-accent, .bg-accent *, [class*="bg-rose-"], .rounded.border, form *, .cms-content *, [data-section] *) { color: var(--block-text) !important; }
+:is(body > :is(header, footer), body > :is(header, footer) > [data-builder-block]) > .block-styled[data-text] nav a:is(.text-accent, :hover):not(.absolute.bg-white *) { text-decoration: underline; text-underline-offset: 4px; }

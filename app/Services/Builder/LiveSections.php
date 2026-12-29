@@ -3,6 +3,7 @@
 namespace App\Services\Builder;
 
 use App\Models\StorefrontSection;
+use App\Services\Builder\Blocks\Regions\RegionBlock;
 use Illuminate\Support\Arr;
 
 /** Converts between live storefront_sections rows and draft blocks. */
@@ -12,9 +13,13 @@ class LiveSections
     {
     }
 
-    /** The live sections as blocks. */
+    /** The live sections as blocks; for a header or footer that was never arranged, the standard one. */
     public function blocks(BuilderContext $context): array
     {
+        if ($context->region !== null && $context->sections()->doesntExist()) {
+            return $this->standard($context);
+        }
+
         return $this->pinnedFirst($context->sections()->get()->map($this->toBlock(...))->all());
     }
 
@@ -30,6 +35,13 @@ class LiveSections
     public function replace(BuilderContext $context, array $blocks, bool $restoreIds = false): array
     {
         $existing = $context->sections()->lockForUpdate()->get()->keyBy('id');
+        $new = array_map(fn ($block) => ['id' => null] + $block, $blocks);
+        if ($context->region !== null && $this->fingerprint($new) === $this->fingerprint($this->standard($context))) {
+            // Back to the standard header or footer, which has no rows.
+            StorefrontSection::whereKey($existing->keys()->all())->delete();
+
+            return $new;
+        }
         $kept = [];
 
         foreach ($blocks as $order => $block) {
@@ -47,7 +59,7 @@ class LiveSections
                 if ($section) {
                     $section->update($values);
                 } else {
-                    $section = new StorefrontSection($values + ['page_id' => $context->page?->id]);
+                    $section = new StorefrontSection($values + ['page_id' => $context->page?->id, 'region' => $context->region]);
                     if ($restoreIds && $block['id'] && ! StorefrontSection::withoutGlobalScopes()->whereKey($block['id'])->exists()) {
                         $section->id = $block['id'];
                     }
@@ -98,6 +110,23 @@ class LiveSections
     public static function uid(StorefrontSection $section): string
     {
         return 's' . $section->id;
+    }
+
+    /** The parts of the standard header or footer, as the layout shows them without any rows. */
+    private function standard(BuilderContext $context): array
+    {
+        $parts = array_filter($this->registry->allowedIn($context), fn ($block) => $block instanceof RegionBlock);
+
+        return array_values(array_map(fn (RegionBlock $block) => [
+            'uid' => 'd-' . $block->type(),
+            'id' => null,
+            'type' => $block->type(),
+            'title' => null,
+            'subtitle' => null,
+            'is_enabled' => $block->shownByDefault(),
+            'config' => $block->defaults(),
+            'style' => null,
+        ], $parts));
     }
 
     private function toBlock(StorefrontSection $section): array

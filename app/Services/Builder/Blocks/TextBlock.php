@@ -47,6 +47,11 @@ class TextBlock extends Block
         return ['html' => RichText::sanitize($config['html'] ?? '')];
     }
 
+    public function allowedIn(?string $region): bool
+    {
+        return true;
+    }
+
     public function resolve(StorefrontSection $section): ?array
     {
         // Sanitized on save too; again here so rows written by any other

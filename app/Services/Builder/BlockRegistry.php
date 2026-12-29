@@ -10,6 +10,12 @@ class BlockRegistry
 {
     /** @var list<class-string<Block>> */
     private const BLOCKS = [
+        Blocks\Regions\AnnouncementBlock::class,
+        Blocks\Regions\HeaderMainBlock::class,
+        Blocks\Regions\HeaderMenuBlock::class,
+        Blocks\Regions\OfferStripBlock::class,
+        Blocks\Regions\FooterMainBlock::class,
+        Blocks\Regions\FooterBottomBlock::class,
         Blocks\HeroSliderBlock::class,
         Blocks\ProductCarouselBlock::class,
         Blocks\CategoryShowcaseBlock::class,
@@ -52,7 +58,14 @@ class BlockRegistry
     /** @return array<string, Block> the blocks that can be added to this page (null = the homepage) */
     public function allowedOn(?Page $page): array
     {
-        return array_filter($this->blocks, fn (Block $block) => $block->allowedOn($page));
+        return array_filter($this->blocks, fn (Block $block) => $block->allowedIn(null) && $block->allowedOn($page));
+    }
+
+    /** @return array<string, Block> the blocks that can be added to what is being built */
+    public function allowedIn(BuilderContext $context): array
+    {
+        return $context->region === null ? $this->allowedOn($context->page)
+            : array_filter($this->blocks, fn (Block $block) => $block->allowedIn($context->region));
     }
 
     /** @return array<string, Block> those of allowedOn() that the section form can edit */

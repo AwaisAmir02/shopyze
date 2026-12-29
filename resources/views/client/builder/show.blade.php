@@ -5,7 +5,11 @@
 --}}
 @php
     $baseUrl = route('client.builder.show', $context->key);
-    $backUrl = $context->page ? route('client.pages.edit', $context->page) : route('client.appearance.sections.index');
+    $backUrl = match (true) {
+        $context->page !== null => route('client.pages.edit', $context->page),
+        $context->region !== null => route('client.appearance.edit') . '#' . $context->region,
+        default => route('client.appearance.sections.index'),
+    };
     $viewUrl = $context->page ? route('storefront.page', $context->page->slug) : route('storefront.catalog.index');
 @endphp
 <!DOCTYPE html>
@@ -19,10 +23,15 @@
     @vite(['resources/css/portal.css', 'resources/js/app.js', 'resources/js/editor.js', 'resources/js/builder/index.js'])
 </head>
 <body class="h-full overflow-hidden bg-surface text-ink font-sans">
-<div id="builder" class="h-full flex flex-col" data-base-url="{{ $baseUrl }}" data-state="{{ json_encode($state) }}" data-view="canvas" @if($select) data-select="{{ $select }}" @endif>
+<div id="builder" class="h-full flex flex-col" data-context="{{ $context->key }}" data-base-url="{{ $baseUrl }}" data-state="{{ json_encode($state) }}" data-view="canvas" @if($select) data-select="{{ $select }}" @endif>
     <header class="shrink-0 bg-white border-b border-line px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2">
         <a href="{{ $backUrl }}" class="text-xs font-semibold text-muted hover:text-ink">&larr; Back</a>
         <h1 class="text-sm font-bold text-ink truncate max-w-48">{{ $context->name() }}</h1>
+        <nav aria-label="Other parts of the store" class="flex gap-3 text-xs font-semibold">
+            @foreach(['home' => 'Homepage'] + \App\Services\Builder\BuilderContext::REGIONS as $key => $label)
+                @unless($key === $context->key)<a href="{{ route('client.builder.show', $key) }}" class="text-accent-text hover:text-ink">{{ $label }}</a>@endunless
+            @endforeach
+        </nav>
         <p data-status role="status" class="text-xs text-muted mr-auto"></p>
 
         <div class="flex gap-1" role="group" aria-label="History">
@@ -55,7 +64,7 @@
 
     <div class="flex-1 min-h-0 flex">
         <aside data-pane="blocks" class="hidden lg:block w-full lg:w-56 shrink-0 bg-white border-r border-line overflow-y-auto p-4">
-            <h2 class="text-xs font-bold text-muted">On this page</h2>
+            <h2 class="text-xs font-bold text-muted">{{ $context->region ? "In the {$context->region}" : 'On this page' }}</h2>
             <p class="text-xs text-muted mt-1 mb-2">Click a section to edit it, drag it to move it.</p>
             <div data-outline-list class="-mx-1 mb-4 pb-4 border-b border-line space-y-0.5"></div>
             <h2 class="text-xs font-bold text-muted">Blocks</h2>
@@ -63,7 +72,7 @@
             <div class="grid grid-cols-2 gap-2">
                 @foreach($blocks as $type => $block)
                     @foreach($block->presets() as $preset => $option)
-                        <button type="button" draggable="true" data-add-block="{{ $type }}" data-preset="{{ $preset }}" @if($block->pinned()) data-pinned @endif
+                        <button type="button" draggable="true" data-add-block="{{ $type }}" data-preset="{{ $preset }}" @if($block->pinned()) data-pinned @endif @if($block->single()) data-single @endif
                             class="flex flex-col items-center gap-1.5 p-2.5 rounded-lg border border-line bg-white hover:border-accent-deep hover:bg-accent-soft text-[11px] font-semibold text-muted text-center leading-tight cursor-grab disabled:opacity-40 disabled:cursor-not-allowed">
                             <svg class="w-5 h-5 text-muted" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $block->icon() }}"/></svg>
                             {{ $option['label'] }}

@@ -42,3 +42,9 @@ iframe { pointer-events: none; }
 [data-builder-block] > .block-styled[data-hide-on] { display: block; }
 @media (max-width: 47.99rem) { [data-builder-block] > .block-styled[data-hide-on="phone"] { opacity: 0.35; } }
 @media (min-width: 48rem) { [data-builder-block] > .block-styled[data-hide-on="computer"] { opacity: 0.35; } }
+
+/* Building the header or footer: the rest of the page is only there for the look of it. */
+body:has(> :is(header, footer) [data-builder-end]) > main { opacity: 0.4; }
+:is(header, footer) > [data-builder-end] { margin: 0.75rem; padding: 0.75rem; }
+:is(header, footer) > [data-builder-block]::after { inset: 0; border-radius: 0; }
+:is(header, footer) > [data-builder-block]::before { top: 0; bottom: auto; left: 0; border-radius: 0 0 8px 0; }

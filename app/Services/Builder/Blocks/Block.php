@@ -105,6 +105,24 @@ abstract class Block
         return true;
     }
 
+    /** Whether the block can be used in a page (null), the header or the footer. */
+    public function allowedIn(?string $region): bool
+    {
+        return $region === null;
+    }
+
+    /** At most one of these in a page, header or footer. */
+    public function single(): bool
+    {
+        return $this->pinned();
+    }
+
+    /** Can't be hidden or removed. */
+    public function essential(): bool
+    {
+        return false;
+    }
+
     /** Pinned blocks render full-width above the page content, not in the list. */
     public function pinned(): bool
     {

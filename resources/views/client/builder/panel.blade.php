@@ -10,11 +10,15 @@
             <button type="button" data-block-action="up" class="px-2 py-1 rounded border border-line hover:bg-surface disabled:opacity-40" title="Move up" aria-label="Move up">↑</button>
             <button type="button" data-block-action="down" class="px-2 py-1 rounded border border-line hover:bg-surface disabled:opacity-40" title="Move down" aria-label="Move down">↓</button>
         @endunless
+        @unless($type?->essential())
         <button type="button" data-block-action="toggle" class="px-2 py-1 rounded border border-line hover:bg-surface">{{ $block['is_enabled'] ? 'Hide' : 'Show' }}</button>
-        @if($type && ! $type->pinned())
+        @endunless
+        @if($type && ! $type->single())
             <button type="button" data-block-action="duplicate" class="px-2 py-1 rounded border border-line hover:bg-surface">Duplicate</button>
         @endif
+        @unless($type?->essential())
         <button type="button" data-block-action="delete" class="ml-auto px-2 py-1 rounded text-rose-600 hover:bg-rose-50">Delete</button>
+        @endunless
     </div>
 </div>
 

@@ -127,14 +127,12 @@ class Checkup
 
     public static function placeOf(StorefrontSection $section): string
     {
-        return $section->page->title ?? 'Homepage';
+        return BuilderContext::forSection($section)->name();
     }
 
     public static function builderUrl(StorefrontSection $section): string
     {
-        $context = $section->page ? BuilderContext::forPage($section->page) : BuilderContext::fromKey('home');
-
-        return route('client.builder.show', $context->key);
+        return route('client.builder.show', BuilderContext::forSection($section)->key);
     }
 
     private static function name(Model $subject): string

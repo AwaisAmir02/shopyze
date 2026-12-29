@@ -6,7 +6,8 @@ use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One block of the homepage or of a CMS page. section_type names its Block
+ * One block of the homepage, of a CMS page, or of the store's header or footer
+ * (region). section_type names its Block
  * (App\Services\Builder\Blocks), which defines what config holds.
  */
 class StorefrontSection extends Model
@@ -16,6 +17,7 @@ class StorefrontSection extends Model
     protected $fillable = [
         'tenant_id',
         'page_id',
+        'region',
         'section_type',
         'title',
         'subtitle',
@@ -25,10 +27,16 @@ class StorefrontSection extends Model
         'style',
     ];
 
-    /** The CMS page this section belongs to; null = the homepage. */
+    /** The CMS page this section belongs to; null = the homepage, header or footer. */
     public function page(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Page::class);
+    }
+
+    /** The homepage's sections: in no page, header or footer. */
+    public function scopeOnHomepage($query): void
+    {
+        $query->whereNull('page_id')->whereNull('region');
     }
 
     protected $casts = [

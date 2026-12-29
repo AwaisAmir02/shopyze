@@ -29,7 +29,7 @@ class StorefrontSectionController extends Controller
      */
     public function index()
     {
-        $sections = StorefrontSection::whereNull('page_id')->orderBy('sort_order')->get();
+        $sections = StorefrontSection::onHomepage()->orderBy('sort_order')->get();
         return view('client.appearance.sections.index', compact('sections'));
     }
 
@@ -54,7 +54,7 @@ class StorefrontSectionController extends Controller
 
         $this->validateSection($request, $page);
 
-        $nextOrder = (int) (StorefrontSection::where('page_id', $page?->id)->max('sort_order') ?? -1) + 1;
+        $nextOrder = (int) (StorefrontSection::where('page_id', $page?->id)->whereNull('region')->max('sort_order') ?? -1) + 1;
 
         $section = StorefrontSection::create([
             'page_id' => $page?->id,
@@ -76,7 +76,7 @@ class StorefrontSectionController extends Controller
      */
     public function edit(StorefrontSection $section)
     {
-        if ($this->blocks->find($section->section_type)?->hasForm() === false) {
+        if ($section->region || $this->blocks->find($section->section_type)?->hasForm() === false) {
             return $this->toBuilder($section);
         }
 
@@ -91,7 +91,7 @@ class StorefrontSectionController extends Controller
      */
     public function update(Request $request, StorefrontSection $section)
     {
-        if ($this->blocks->find($section->section_type)?->hasForm() === false) {
+        if ($section->region || $this->blocks->find($section->section_type)?->hasForm() === false) {
             return $this->toBuilder($section);
         }
 
@@ -117,6 +117,10 @@ class StorefrontSectionController extends Controller
      */
     public function destroy(StorefrontSection $section)
     {
+        if ($section->region) {
+            return $this->toBuilder($section);
+        }
+
         $title = $section->title;
         $page = $section->page;
         $section->delete();
@@ -141,7 +145,7 @@ class StorefrontSectionController extends Controller
         // Every id must belong to the one list being reordered (the homepage,
         // or the given page), so a reorder can't move sections between lists.
         $inList = StorefrontSection::whereIn('id', $request->input('order'))
-            ->where('page_id', $request->filled('page_id') ? $request->integer('page_id') : null)
+            ->where('page_id', $request->filled('page_id') ? $request->integer('page_id') : null)->whereNull('region')
             ->count();
         if ($inList !== count($request->input('order'))) {
             abort(422, 'Those sections are not all in the same list.');
@@ -169,9 +173,7 @@ class StorefrontSectionController extends Controller
     /** For blocks that only the page builder can edit. */
     private function toBuilder(StorefrontSection $section)
     {
-        $context = $section->page ? BuilderContext::forPage($section->page)->key : BuilderContext::HOME;
-
-        return redirect()->route('client.builder.show', ['context' => $context, 'block' => LiveSections::uid($section)]);
+        return redirect()->route('client.builder.show', ['context' => BuilderContext::forSection($section)->key, 'block' => LiveSections::uid($section)]);
     }
 
     private function backToList(?Page $page, string $message)

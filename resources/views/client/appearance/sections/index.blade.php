@@ -9,7 +9,10 @@
             <h1 class="text-2xl font-bold text-ink">Homepage Sections</h1>
             <p class="text-sm text-muted">Control what appears on your storefront homepage, and in what order. Drag rows or use the arrows; the order saves automatically.</p>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2">
+            @foreach(\App\Services\Builder\BuilderContext::REGIONS as $region => $label)
+                <a href="{{ route('client.builder.show', $region) }}" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface">{{ $label }}</a>
+            @endforeach
             <a href="{{ route('client.builder.show', \App\Services\Builder\BuilderContext::HOME) }}" class="inline-flex items-center justify-center px-4 py-2 bg-ink hover:bg-ink-soft text-white text-sm font-bold rounded-xl transition-colors">Open page builder</a>
             <a href="{{ route('client.appearance.sections.create') }}" class="inline-flex items-center justify-center px-4 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl transition-colors">
                 <svg class="w-5 h-5 mr-2 -ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>

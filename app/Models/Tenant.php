@@ -162,7 +162,7 @@ class Tenant extends Model
     public function storefrontSections(): HasMany
     {
         // Homepage sections only; a CMS page's sections carry its page_id.
-        return $this->hasMany(StorefrontSection::class)->whereNull('page_id')->orderBy('sort_order');
+        return $this->hasMany(StorefrontSection::class)->onHomepage()->orderBy('sort_order');
     }
 
     public function testimonials(): HasMany

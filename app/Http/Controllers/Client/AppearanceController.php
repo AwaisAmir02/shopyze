@@ -20,7 +20,7 @@ class AppearanceController extends Controller
     public function edit()
     {
         $tenant = app('tenant');
-        $sections = StorefrontSection::whereNull('page_id')->orderBy('sort_order')->get();
+        $sections = StorefrontSection::onHomepage()->orderBy('sort_order')->get();
         $testimonials = Testimonial::with('product')->latest()->take(5)->get();
 
         return view('client.settings.appearance', compact('tenant', 'sections', 'testimonials'));

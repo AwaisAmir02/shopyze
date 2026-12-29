@@ -87,6 +87,11 @@ class ButtonBlock extends Block
         ];
     }
 
+    public function allowedIn(?string $region): bool
+    {
+        return true;
+    }
+
     public function resolve(StorefrontSection $section): ?array
     {
         $data = $this->normalize($section->config ?? []);

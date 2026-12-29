@@ -55,9 +55,15 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Blade::directive('money', fn (string $expression) => "<?php echo e(\\App\\Support\\Currency::format({$expression})); ?>");
 
         // The store's menus: header (also the menu drawer) and footer (empty: the standard columns).
-        View::composer('layouts.storefront', function ($view) {
+        View::composer(['layouts.storefront', 'storefront.header.menu', 'storefront.footer.main'], function ($view) {
             $menu = fn (string $location) => app()->bound('tenant') ? app(\App\Services\Storefront\NavigationMenu::class)->items($location) : [];
             $view->with('headerMenu', $menu(\App\Models\Menu::LOCATION_HEADER))->with('footerMenu', $menu(\App\Models\Menu::LOCATION_FOOTER));
+        });
+
+        // A header or footer arranged in the page builder; empty: the standard one.
+        View::composer('layouts.storefront', function ($view) {
+            $regions = app()->bound('tenant') ? app(\App\Services\Storefront\SectionRenderer::class)->regions() : [];
+            $view->with('headerSections', $regions['header'] ?? [])->with('footerSections', $regions['footer'] ?? []);
         });
 
         // The store's theme, for the pages that write its colors and fonts.

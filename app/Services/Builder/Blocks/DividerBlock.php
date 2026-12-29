@@ -77,6 +77,11 @@ class DividerBlock extends Block
         ];
     }
 
+    public function allowedIn(?string $region): bool
+    {
+        return true;
+    }
+
     public function resolve(StorefrontSection $section): ?array
     {
         return $this->normalize($section->config ?? []);

@@ -113,6 +113,11 @@ class ColumnsBlock extends Block
         return ['columns' => $columns];
     }
 
+    public function allowedIn(?string $region): bool
+    {
+        return true;
+    }
+
     public function resolve(StorefrontSection $section): ?array
     {
         $data = $this->normalize($section->config ?? []);

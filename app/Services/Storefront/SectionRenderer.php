@@ -5,6 +5,7 @@ namespace App\Services\Storefront;
 use App\Models\Product;
 use App\Models\StorefrontSection;
 use App\Services\Builder\BlockRegistry;
+use App\Services\Builder\Blocks\Regions\RegionBlock;
 use App\Services\Builder\BlockStyle;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
@@ -30,6 +31,13 @@ class SectionRenderer
         return $sections->map(fn ($section) => $this->resolve($section))->filter()->values()->all();
     }
 
+    /** @return array<string, list<array>> "header" and "footer" => resolved sections, if the owner arranged them */
+    public function regions(): array
+    {
+        return StorefrontSection::whereNotNull('region')->where('is_enabled', true)->orderBy('sort_order')->orderBy('id')->get()
+            ->groupBy('region')->map(fn ($sections) => $this->resolveMany($sections))->all();
+    }
+
     /**
      * One section with the data its view needs. Null for an unrecognized type
      * (so a stray or legacy value never 500s the page) and for a section with
@@ -48,12 +56,16 @@ class SectionRenderer
         ];
     }
 
-    /** Render one resolved section. $context: tenant and wishlistProductIds. */
+    /** Render one resolved section. $context: tenant, wishlistProductIds, and region when it is in the header or footer. */
     public function html(array $resolved, array $context): HtmlString
     {
         $block = $this->blocks->find($resolved['type']);
 
         $html = new HtmlString(view($block->view(), $block->props($resolved, $context))->render());
+        if (isset($context['region']) && ! $block instanceof RegionBlock) {
+            // The header and footer are as wide as the screen; the page's own width is up to each part.
+            $html = new HtmlString("<div class=\"max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4\">{$html}</div>");
+        }
 
         return BlockStyle::apply($block, $resolved['style'] ?? null, $html);
     }

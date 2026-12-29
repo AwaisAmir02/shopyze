@@ -18,7 +18,7 @@ const api = new DraftApi(root.dataset.baseUrl, state, (next) => {
     state = next;
     render();
 });
-const canvas = new Canvas($('[data-canvas]'), { select, move, add, step, load: selectLinked });
+const canvas = new Canvas($('[data-canvas]'), { select, move, add, step, load: () => { showFooter(); selectLinked(); } });
 const panel = new Panel($('[data-panel]'), $('[data-panel-empty]'), { change, action });
 const outline = new Outline($('[data-outline-list]'), {
     select: (uid) => { canvas.reveal(uid); select(uid); },
@@ -35,7 +35,8 @@ function render() {
 
     const hasPinned = state.blocks.some((b) => b.pinned);
     $$('[data-add-block]').forEach((button) => {
-        button.disabled = stopped || ('pinned' in button.dataset && hasPinned);
+        button.disabled = stopped || ('pinned' in button.dataset && hasPinned)
+            || ('single' in button.dataset && state.blocks.some((b) => b.type === button.dataset.addBlock));
         button.draggable = !button.disabled;
     });
 
@@ -122,6 +123,13 @@ async function select(uid) {
     if (!mayLeavePanel()) return;
     await openPanel(uid);
     show('panel');
+}
+
+/** The footer is at the end of the page: start there. */
+function showFooter() {
+    if (root.dataset.context !== 'footer') return;
+    root.dataset.context = '';
+    canvas.end.scrollIntoView({ block: 'end' });
 }
 
 /** Open the block the page was linked to (?block=...), once. */

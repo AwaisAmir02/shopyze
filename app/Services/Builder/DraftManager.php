@@ -78,15 +78,16 @@ class DraftManager
      */
     public function add(BuilderContext $context, int $revision, string $type, ?string $before = null, string $preset = 'default'): array
     {
-        $block = $this->registry->allowedOn($context->page)[$type]
+        $block = $this->registry->allowedIn($context)[$type]
             ?? throw ValidationException::withMessages(['type' => 'This block can’t be added to this page.']);
         $config = $block->presets()[$preset]['config'] ?? $block->defaults();
         $uid = 'n' . Str::lower(Str::random(12));
 
         $draft = $this->change($context, $revision, function (array $blocks) use ($block, $config, $uid, $before) {
             $this->requireRoom($blocks);
-            if ($block->pinned() && collect($blocks)->contains(fn ($b) => $this->registry->find($b['type'])?->pinned())) {
-                throw ValidationException::withMessages(['type' => "This page already has a {$this->lower($block)}. Edit that one instead."]);
+            if ($block->single() && collect($blocks)->contains(fn ($b) => $b['type'] === $block->type()
+                || ($block->pinned() && $this->registry->find($b['type'])?->pinned()))) {
+                throw ValidationException::withMessages(['type' => "There is already one of these ({$this->lower($block)}). Edit that one instead."]);
             }
 
             $index = array_search($before, array_column($blocks, 'uid'), true);
@@ -119,8 +120,8 @@ class DraftManager
         $draft = $this->change($context, $revision, function (array $blocks) use ($uid, $copy) {
             $this->requireRoom($blocks);
             $index = $this->indexOf($blocks, $uid);
-            if ($this->registry->find($blocks[$index]['type'])?->pinned()) {
-                throw ValidationException::withMessages(['type' => 'A page has only one of these.']);
+            if ($this->registry->find($blocks[$index]['type'])?->single()) {
+                throw ValidationException::withMessages(['type' => 'There can be only one of these.']);
             }
             array_splice($blocks, $index + 1, 0, [['uid' => $copy, 'id' => null] + $blocks[$index]]);
 
@@ -161,6 +162,10 @@ class DraftManager
                 abort_unless((bool) $block, 422, 'This block can’t be edited.');
             }
 
+            if (($values['is_enabled'] ?? true) === false) {
+                $this->mayGo($blocks[$index]);
+            }
+
             $errors = [];
             if (array_key_exists('config', $values)) {
                 $errors += $this->errors('config', $this->validator->forDraft($block, $values['config'] ?? []));
@@ -188,7 +193,9 @@ class DraftManager
     public function remove(BuilderContext $context, int $revision, string $uid): BuilderDraft
     {
         return $this->change($context, $revision, function (array $blocks) use ($uid) {
-            unset($blocks[$this->indexOf($blocks, $uid)]);
+            $index = $this->indexOf($blocks, $uid);
+            $this->mayGo($blocks[$index]);
+            unset($blocks[$index]);
 
             return array_values($blocks);
         });
@@ -324,6 +331,14 @@ class DraftManager
     {
         if ($this->live->fingerprint($before) !== $this->live->fingerprint($draft->blocks)) {
             $this->history->push($draft, $before, $mergeKey);
+        }
+    }
+
+    private function mayGo(array $block): void
+    {
+        $type = $this->registry->find($block['type']);
+        if ($type?->essential()) {
+            throw ValidationException::withMessages(['type' => "Your store needs this part ({$this->lower($type)}). You can move and change it."]);
         }
     }
 
