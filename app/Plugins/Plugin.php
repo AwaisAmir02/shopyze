@@ -3,6 +3,7 @@
 namespace App\Plugins;
 
 use App\Services\Storefront\Seo;
+use App\Services\Storefront\ShopEvent;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,7 +49,7 @@ abstract class Plugin
 
     /**
      * The Blade view added to the <head> of every storefront page while the
-     * plugin is on, or null. It receives $settings.
+     * plugin is on, or null. It receives $plugin and $settings.
      */
     public function headView(): ?string
     {
@@ -101,6 +102,19 @@ abstract class Plugin
      * 404 page. Null leaves it to the next plugin.
      */
     public function notFound(Request $request): ?Response
+    {
+        return null;
+    }
+
+    /**
+     * A shopper added something to the cart, or placed an order. It has
+     * already gone through, and nothing done here can stop it.
+     *
+     * What this returns, if anything, goes to the plugin's own script on the
+     * page (see headView()), as the "detail" of the event "plugin:<key>" on
+     * document. The shopper can read it.
+     */
+    public function shopEvent(ShopEvent $event): ?array
     {
         return null;
     }

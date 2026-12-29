@@ -485,6 +485,10 @@
                     .then(function(data) {
                         renderCart(data);
                         openCartDrawer();
+                        // For the scripts of the store's plugins (Plugin::shopEvent).
+                        for (var plugin in data.plugin_events) {
+                            document.dispatchEvent(new CustomEvent('plugin:' + plugin, { detail: data.plugin_events[plugin] }));
+                        }
                     });
             });
 

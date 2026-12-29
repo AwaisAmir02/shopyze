@@ -16,6 +16,7 @@
 
     <h2>Shoppers</h2>
     <p>Each store on GetShopyze is run by an independent merchant. What shoppers give to a store, such as their name, email, phone number, delivery address and orders, is collected by that merchant. We store and process it for them. Shoppers pay the store in cash on delivery, so we ask them for no card or bank details.</p>
+    <p>A merchant can connect their store to Meta, Google or TikTok to measure their ads. On such a store those services use cookies, and we tell them which pages are visited, what is added to the cart and what is ordered, but not the shopper's name, email, phone number or address. What they collect themselves depends on the merchant's settings there and on their own privacy policies.</p>
 
     <h2 id="payments">Payments</h2>
     <p>When a store owner buys a theme or a plugin, the payment is made on the page of Safepay, our payment provider. You enter your card or account details there, not on GetShopyze, and we never receive your full card number. Safepay handles those details under its own privacy policy.</p>
@@ -31,7 +32,7 @@
     <p>We do not sell personal information. We share it only with the companies that help us run the service, such as Safepay and our hosting and email providers, or when the law requires it.</p>
 
     <h2>Cookies</h2>
-    <p>We use essential cookies to keep you signed in and to protect forms from misuse. We do not use advertising cookies.</p>
+    <p>We use essential cookies to keep you signed in and to protect forms from misuse. We do not use advertising cookies. A store that measures its ads does, as described under Shoppers.</p>
 
     <h2>Keeping and deleting information</h2>
     <p>We keep a store's information while the store is active or paused, and afterwards for as long as the law requires. You can ask us to show, correct or delete your personal information at any time. If you are a shopper, please ask the store you bought from first.</p>

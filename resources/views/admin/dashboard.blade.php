@@ -20,7 +20,7 @@
             <div>
                 <p class="text-sm font-medium text-slate-400">Total Revenue</p>
                 @foreach($stats['total_revenue'] as $currency => $amount)
-                    <h3 class="text-2xl font-bold text-slate-900 mt-1">{{ \App\Support\Currency::format($amount, $currency) }}</h3>
+                    <h3 class="{{ count($stats['total_revenue']) > 1 ? 'text-base' : 'text-2xl' }} font-bold text-slate-900 mt-1 whitespace-nowrap">{{ \App\Support\Currency::format($amount, $currency) }}</h3>
                 @endforeach
                 <p class="text-xs text-slate-500 mt-1">Plans, themes and plugins</p>
             </div>

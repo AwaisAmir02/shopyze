@@ -15,6 +15,8 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Mail\Orders\OrderPlaced;
+use App\Plugins\StorePlugins;
+use App\Services\Storefront\ShopEvent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -141,7 +143,7 @@ class CheckoutController extends Controller
      * Place the order. It is paid in cash on delivery, so it starts unpaid
      * and the store marks it paid when the money arrives.
      */
-    public function placeOrder(Request $request)
+    public function placeOrder(Request $request, StorePlugins $plugins)
     {
         $request->validate([
             'email' => 'required|email|max:255',
@@ -272,7 +274,9 @@ class CheckoutController extends Controller
         $redirect = redirect()->route('storefront.checkout.confirmation', $order->order_number)
             ->with('success', $newAccountWithPassword
                 ? 'Order placed successfully! Your account has been created and you are signed in.'
-                : 'Order placed successfully!');
+                : 'Order placed successfully!')
+            // For the next page only: opening the confirmation again is not another order.
+            ->with('plugin_events', $plugins->tell(fn () => ShopEvent::orderPlaced($order)));
 
         return $accountNote ? $redirect->with('error', $accountNote) : $redirect;
     }

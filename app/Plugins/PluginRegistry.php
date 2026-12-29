@@ -8,6 +8,7 @@ class PluginRegistry
     /** @var list<class-string<Plugin>> */
     private const PLUGINS = [
         SeoTools\SeoToolsPlugin::class,
+        AdTracking\AdTrackingPlugin::class,
     ];
 
     /** @var array<string, Plugin> */

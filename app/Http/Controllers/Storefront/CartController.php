@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Support\TenantRule;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Plugins\StorePlugins;
+use App\Services\Storefront\ShopEvent;
 use Illuminate\Http\Request;
 
 class CartController extends Controller
@@ -32,7 +34,7 @@ class CartController extends Controller
     /**
      * Add product/variant to session cart.
      */
-    public function add(Request $request)
+    public function add(Request $request, StorePlugins $plugins)
     {
         $request->validate([
             'product_id' => ['required', TenantRule::exists('products')],
@@ -92,12 +94,13 @@ class CartController extends Controller
         }
 
         session()->put('cart', $cart);
+        $events = $plugins->tell(fn () => ShopEvent::addedToCart($product, $variant, (int) $qty, $price));
 
         if ($this->wantsJson($request)) {
-            return response()->json($this->cartSummary());
+            return response()->json($this->cartSummary() + ($events ? ['plugin_events' => $events] : []));
         }
 
-        return redirect()->route('storefront.cart.index')->with('success', 'Product added to shopping bag.');
+        return redirect()->route('storefront.cart.index')->with('success', 'Product added to shopping bag.')->with('plugin_events', $events);
     }
 
     /**

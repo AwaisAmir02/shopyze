@@ -19,7 +19,7 @@
                 $listing = $locked[$plugin->key()] ?? null;
             @endphp
             <div class="p-6 space-y-4">
-                <div class="flex items-start gap-4">
+                <div class="flex items-start gap-4 {{ $listing ? 'flex-col sm:flex-row' : '' }}">
                     <div class="flex-1 min-w-0">
                         <h2 class="text-base font-bold text-slate-900">{{ $plugin->name() }}</h2>
                         <p class="text-sm text-slate-500">{{ $plugin->description() }}</p>

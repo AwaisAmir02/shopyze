@@ -5,8 +5,10 @@ namespace App\Plugins;
 use App\Exceptions\PluginNotPurchased;
 use App\Models\Tenant;
 use App\Models\TenantPlugin;
+use App\Services\Storefront\ShopEvent;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Which plugins the current store has on, and their settings. A store's rows
@@ -43,6 +45,30 @@ class StorePlugins
         }
 
         return false;
+    }
+
+    /**
+     * Tell the plugins that are on what a shopper just did. One that fails is
+     * reported, and never gets in the shopper's way.
+     *
+     * @param callable(): ShopEvent $event made only when a plugin is on
+     * @return array<string, array> what they have for their scripts in the browser, by plugin key
+     */
+    public function tell(callable $event): array
+    {
+        if (! $plugins = $this->on()) {
+            return [];
+        }
+
+        try {
+            $event = $event();
+        } catch (Throwable $e) {
+            report($e);
+
+            return [];
+        }
+
+        return array_filter(array_map(fn (Plugin $plugin) => rescue(fn () => $plugin->shopEvent($event)), $plugins));
     }
 
     /** The plugin's settings, whether it is on or off. */
