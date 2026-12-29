@@ -14,17 +14,23 @@
         ]],
         'selling' => ['Selling', [
             ['orders', 'Orders that stay organised', 'Every order is in one list with the customer, the total and where it stands.', ['Cash on delivery: mark an order as paid when you have the money', 'Search by order number, customer or phone, filter by status, payment or date', 'Tracking numbers, packing slips and a CSV export', 'An email to the shopper when an order is placed or its status changes', 'Stock is checked again at checkout, so two shoppers can\'t buy the last one'], 'The orders list in the store dashboard, with customers, totals and statuses'],
-            ['coupons', 'Coupons for every occasion', 'Make a code, choose a percentage or a fixed amount, and set when it starts and ends.', ['Percentage or fixed discount', 'Start and end dates', 'Shoppers enter the code at checkout'], 'The coupons screen, with three discount codes and their dates'],
-            ['shipping', 'Delivery and tax on your terms', 'Offer the delivery options you really have and charge the tax rate you need.', ['As many delivery methods as you like, each with its price and time', 'Tax rates by country', 'Prices in US dollars or Pakistani rupees'], 'The shipping settings, with two delivery methods and their prices'],
+            ['coupons', 'Coupons for every occasion', 'Make a code, choose what it gives, and set when it starts and ends.', ['A percentage, a fixed amount, free delivery, or buy some and get some', 'For the whole store or only some products', 'Start and end dates', 'Shoppers enter the code at checkout'], 'The coupons screen, with three discount codes and their dates'],
+            ['shipping', 'Delivery and tax on your terms', 'Offer the delivery options you really have and charge the tax rate you need.', ['As many delivery methods as you like, each with its price and time', 'Tax rates by country', 'Show prices in other currencies, at rates you set'], 'The shipping settings, with two delivery methods and their prices'],
         ]],
         'content' => ['Blog and SEO', [
             ['blog-post', 'Write, publish, get found', 'A blog and pages with a simple editor. The technical side of search is already done.', ['A sitemap that updates itself', 'Product prices and stock in a form search engines understand', 'A title, picture and text ready for when a link is shared', 'SEO Tools, a plugin that is free on every plan: search previews, redirects, broken links and a checkup'], 'The blog post editor, with title, address, excerpt and formatting tools'],
         ]],
     ];
     $more = [
+        'Appointments' => 'Sell a service, set your opening hours, and let shoppers book a free time on their own.',
+        'Email campaigns' => 'Write to all your customers or a group of them. Every email has an unsubscribe link.',
+        'Gift cards' => 'Make codes with credit that shoppers use at checkout, in one go or bit by bit.',
+        'Abandoned checkouts' => 'See who left at checkout and send them a link back to their bag.',
+        'Orders you write yourself' => 'Take an order by phone, or record a sale at your counter. Stock and totals stay right.',
+        'Returns and refunds' => 'Shoppers ask from their account. You approve, note the refund and put items back in stock.',
         'Media library' => 'Upload a photo once and use it on products, pages and posts. You can see where each photo is used.',
         'Sales at a glance' => 'Revenue, orders and top products for the days you choose, next to the days before.',
-        'Work with a team' => 'Invite staff to help with products, orders and the blog. Only you can change the design, plugins and staff.',
+        'Work with a team' => 'Invite staff to help with products, orders and the blog. You choose what each person can open.',
         'Fit the theme to you' => 'Choose text sizes, button shapes and the page width. Each theme remembers its own.',
         'Customer accounts' => 'Shoppers can sign up, see their orders and keep a wishlist.',
         'Search, filters and sorting' => 'Shoppers can search your catalog and narrow it by price.',

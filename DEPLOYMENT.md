@@ -91,6 +91,14 @@ php artisan up                 # LAST
 - **Staff invitations** are queued emails, like the order emails: they need the mail settings (section 1) and the cron worker (section 4). The owner can also copy the invitation link from Store admin → Staff.
 - **Header and footer in the page builder.** A store has rows for them (`storefront_sections.region`) only after its owner publishes a change. Rolling back `000014` deletes those rows, and the store shows the standard header and footer again.
 
+**Phase 14 migrations** (`2026_12_29_000015` to `000022` and `2026_12_30_000001` to `000003`) only add columns and tables, except `2026_12_30_000002`, which removes one foreign key. Existing stores look the same after them. New since then:
+
+- **Staff keep access to everything they had**, and also get the new screens. An owner narrows it per person under Store admin → Staff.
+- **Email campaigns** (Store admin → Campaigns) go out through the queue, one email per customer: they need the mail settings (section 1) and the cron worker (section 4). A store can start three in 24 hours. All stores share one mail account, so check how many emails per hour and day your mail host allows before you promote this feature.
+- **Reminders for abandoned checkouts** are sent by the store, not on their own. The data is deleted after 90 days (`checkouts:prune`).
+- **The shopper's currency by country** works only when the site is behind Cloudflare with IP Geolocation on (it reads the `CF-IPCountry` header). Without it shoppers choose the currency themselves. Orders are always in the store's own currency.
+- **Bookings** use the store's time zone (Store admin → Bookings → Opening hours). Until the owner saves it, it is guessed from the store's currency.
+
 **`storage:link` is required.** Uploaded logos, banners and favicons are saved under `storage/app/public/uploads/<store id>/` and served from `/storage/...`. That URL only works through the `public/storage` link. The link is gitignored, so it is never part of a deploy and must be created on the server once:
 
 - Check: `ls -la public/storage` should show `storage -> .../storage/app/public`.
@@ -121,7 +129,7 @@ Without the link, every uploaded image returns 404, while images given as URLs k
 
 On shared hosting these are in hPanel → Advanced → PHP Configuration. SVG is deliberately not accepted, because an SVG can carry script.
 
-**Store currency.** The migration gives every existing store the currency USD ($), which is what all storefronts showed before, and records USD on every existing order. A store owner changes it under Store admin → Settings → Currency (USD or PKR). Changing it does not convert prices: the owner re-enters prices in the new currency. Orders keep the currency they were placed in. To offer another currency, add one line to `App\Support\Currency::CURRENCIES`.
+**Store currency.** The migration gives every existing store the currency USD ($), which is what all storefronts showed before, and records USD on every existing order. A store owner changes it under Store admin → Settings → Currency. Changing it does not convert prices: the owner re-enters prices in the new currency. Orders keep the currency they were placed in. To offer another currency, add one line to `App\Support\Currency::CURRENCIES`.
 
 **Category URLs.** Category pages moved from `/?category=<id>` to `/category/<slug>`. The migration gives every existing category a slug made from its name and unique within its store, so "Shoes" becomes `shoes`, and a second "Shoes" in the same store becomes `shoes-2`. Old `/?category=<id>` links, such as bookmarks and search results, return a permanent (301) redirect to the new URL, so nothing breaks on deploy. Owners can edit a category's URL under Store admin → Categories. Renaming a category keeps its URL. Changing the URL itself breaks links to the old one, as with pages.
 
@@ -132,7 +140,7 @@ On shared hosting these are in hPanel → Advanced → PHP Configuration. SVG is
 * * * * * cd /path/to/app && php artisan queue:work --stop-when-empty --max-time=55 >> /dev/null 2>&1
 ```
 
-`schedule:run` drives the hourly `subscriptions:expire`, and `payments:check` every ten minutes, which asks the payment gateway about purchases of themes and plugins still pending. Once a day (04:00 UTC) `payments:check --paid` asks about the paid ones of the last 100 days, to find refunds made in the gateway's dashboard whose webhook never arrived. The `queue:work` line is not needed if `QUEUE_CONNECTION=sync`.
+`schedule:run` drives the hourly `subscriptions:expire`, and `payments:check` every ten minutes, which asks the payment gateway about purchases of themes and plugins still pending. Once a day (04:00 UTC) `payments:check --paid` asks about the paid ones of the last 100 days, to find refunds made in the gateway's dashboard whose webhook never arrived. At 03:30 UTC `checkouts:prune` deletes abandoned checkouts older than 90 days. The `queue:work` line is not needed if `QUEUE_CONNECTION=sync`.
 
 ## 5. Data check (one-off)
 
@@ -168,7 +176,7 @@ If this returns no rows, nothing to do.
 - [ ] Super-admin creates a test tenant → welcome email arrives → its `https://` link opens the store login → owner signs in → dashboard. No "Page Expired".
 - [ ] If "Page Expired" still appears: browser DevTools → Network → the failing `POST /admin/login`. Check the request URL scheme (`https`), whether the `shopyze-session` cookie was sent, and the response `Set-Cookie`.
 - [ ] "Forgot your password?" email arrives for the super-admin, a store admin and a customer.
-- [ ] `php artisan schedule:list` shows `subscriptions:expire`, `payments:check` and `payments:check --paid`.
+- [ ] `php artisan schedule:list` shows `subscriptions:expire`, `checkouts:prune`, `payments:check` and `payments:check --paid`.
 - [ ] `https://<a store>/robots.txt` lists `Disallow: /admin` etc. and ends with a `Sitemap:` line, and `https://<a store>/sitemap.xml` is XML. If robots.txt only says `User-agent: * / Disallow:`, the old static `public/robots.txt` is still on the server: delete it. It was removed from the repo, but an upload-based deploy won't remove it, and it shadows every store's own robots.txt.
 - [ ] A store's header category links point to `/category/<name>`, and an old `/?category=<id>` link redirects there.
 - [ ] A store's page source has `<link rel="canonical" href="https://…">` on its custom domain, if it has a verified one, otherwise on its subdomain. All sitemap URLs are on that same host.
@@ -210,7 +218,8 @@ Until this is done, `PAYMENT_GATEWAY` is `fake`, which refuses to run in product
 ## Known limitations (not production features yet)
 
 - **Plans can't be paid online yet.** Signup starts a free trial (length: Super admin → Plans). When it ends the store pauses and its owner is told to contact you: once they have paid, open Super admin → Subscriptions → Manage, choose Paid plan, Active and the new expiry date, and fill in the payment received. It then shows on Invoices and in the dashboard's revenue.
-- **Shoppers can only pay in cash on delivery.** Orders start as "Payment pending" and the store marks them paid (Orders → Details → Mark as Paid). Orders placed before this change were marked paid by the old simulated checkout.
+- **Shoppers can only pay in cash**: on delivery, on pickup, or at their appointment. For a sale at the counter the store can note that it was paid by card, on its own card machine; nothing is charged by the app. Refunds are written down, and the store hands the money back itself. Orders start as "Payment pending" and the store marks them paid (Orders → Details → Mark as Paid). Orders placed before this change were marked paid by the old simulated checkout.
+- **Appointments** can't be moved (cancel the order and book again), and no reminder is sent before them.
 - **Custom-domain hosting setup is manual** (section 7): the app verifies DNS ownership, but adding the domain to the hosting panel and getting SSL issued can't be automated on shared hosting.
 - Custom-domain ownership is checked **once**. Deleting the TXT record later does not deactivate a verified domain: remove the domain in the app instead.
 - Store pages start with sensible **default text** that owners can now edit (Store admin → Pages). The platform's own Privacy/Terms pages are still fixed text; have both reviewed.
