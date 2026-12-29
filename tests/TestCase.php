@@ -24,17 +24,20 @@ abstract class TestCase extends BaseTestCase
             throw new RuntimeException("Tests must not run on the \"{$database}\" database.");
         }
 
+        $this->reuseSchema();
+
         return $app;
     }
 
     /**
      * With TEST_REUSE_SCHEMA=1, skip rebuilding the tables: each test runs in
      * a transaction, so they are still clean. For quick repeat runs only; run
-     * once without it after changing a migration.
+     * once without it after changing a migration. Not beforeRefreshingDatabase():
+     * the empty one of the RefreshDatabase trait would win in the test classes.
      */
-    protected function beforeRefreshingDatabase()
+    private function reuseSchema(): void
     {
-        if (getenv('TEST_REUSE_SCHEMA') && Schema::hasTable('migrations')
+        if (! RefreshDatabaseState::$migrated && getenv('TEST_REUSE_SCHEMA') && Schema::hasTable('migrations')
             && DB::table('migrations')->count() === count(glob(database_path('migrations/*.php'))) && DB::table('tenants')->doesntExist()) {
             RefreshDatabaseState::$migrated = true;
         }
