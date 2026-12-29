@@ -99,7 +99,7 @@ class ThemeCheckoutTest extends StoreTestCase
         $this->assertCount(0, $logs());
         $this->asOwner()->get($this->returnUrl($purchase));
         $this->webhook($purchase)->assertOk();
-        $this->artisan('themes:check-payments');
+        $this->artisan('payments:check');
         $log = $logs()->sole();
         $this->assertSame(
             ['acme bought the Bold theme for Rs 2,500.00', $this->tenant->id, ThemePurchase::class, $purchase->id, ClientUser::class],
@@ -195,7 +195,7 @@ class ThemeCheckoutTest extends StoreTestCase
         $this->assertSame(4, PaymentEvent::whereNull('processed_at')->count());
 
         app(FakeGateway::class)->record($purchase->gateway_reference, PaymentStatus::Paid, '1.00', 'PKR');
-        $this->artisan('themes:check-payments');
+        $this->artisan('payments:check');
         $this->assertSame(PaymentStatus::Pending, $purchase->fresh()->status);
     }
 
@@ -208,20 +208,20 @@ class ThemeCheckoutTest extends StoreTestCase
         $gateway = app(FakeGateway::class);
         $gateway->record($paid->gateway_reference, PaymentStatus::Paid, '2500.00', 'PKR');
 
-        $this->artisan('themes:check-payments --dry-run')->assertSuccessful();
+        $this->artisan('payments:check --dry-run')->assertSuccessful();
         $this->assertSame(PaymentStatus::Pending, $paid->fresh()->status);
 
-        $this->artisan('themes:check-payments')->assertFailed(); // says so about the broken one, and does the rest
+        $this->artisan('payments:check')->assertFailed(); // says so about the broken one, and does the rest
         $this->assertSame([PaymentStatus::Paid, PaymentStatus::Pending], [$paid->fresh()->status, $waiting->fresh()->status]);
 
         $broken->delete();
         $this->travel(4)->days();
-        $this->artisan('themes:check-payments')->assertSuccessful();
+        $this->artisan('payments:check')->assertSuccessful();
         $this->assertSame(PaymentStatus::Failed, $waiting->fresh()->status);
-        $this->artisan('themes:check-payments')->expectsOutput('No unpaid theme purchases.');
+        $this->artisan('payments:check')->expectsOutput('No unpaid purchases.');
 
         $commands = array_map(fn ($event) => $event->command, app(Schedule::class)->events());
-        $this->assertStringContainsString('themes:check-payments', implode(' ', $commands));
+        $this->assertStringContainsString('payments:check', implode(' ', $commands));
     }
 
     public function test_an_owned_or_free_theme_is_not_charged_again(): void

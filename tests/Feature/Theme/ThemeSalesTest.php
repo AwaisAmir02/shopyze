@@ -107,7 +107,7 @@ class ThemeSalesTest extends StoreTestCase
     public function test_other_products_are_not_mistaken_for_themes(): void
     {
         $this->list('bold');
-        $other = ['product_type' => 'other', 'currency' => 'PKR', 'created_at' => now(), 'updated_at' => now()];
+        $other = ['product_type' => 'plugin', 'currency' => 'PKR', 'created_at' => now(), 'updated_at' => now()];
         DB::table('product_listings')->insert($other + ['product_key' => 'fresh', 'price' => 777, 'is_for_sale' => true]);
         DB::table('purchases')->insert($other + [
             'tenant_id' => $this->tenant->id, 'tenant_slug' => 'acme', 'product_key' => 'bold',
@@ -119,7 +119,7 @@ class ThemeSalesTest extends StoreTestCase
         $this->use('bold')->assertSessionHas('error');
         $this->asOwner()->get($this->url(self::SCREEN))->assertDontSee('Purchase history')->assertDontSee('777');
         $this->asOwner()->get($this->url(self::SCREEN . "/purchases/{$id}/return"))->assertNotFound();
-        $this->artisan('themes:check-payments')->expectsOutput('No unpaid theme purchases.');
+        $this->artisan('payments:check')->expectsOutput('No unpaid purchases.');
 
         $this->asSuperAdmin()->get('http://localhost/admin/themes/sales')->assertOk()->assertSee('No theme has been bought yet.')->assertDontSee('777');
         $this->post("http://localhost/admin/themes/purchases/{$id}/refund")->assertNotFound();

@@ -12,6 +12,9 @@ use Symfony\Component\HttpFoundation\Response;
  * of the app's own code; which stores use them, and their settings, are in
  * tenant_plugins (see StorePlugins).
  *
+ * A paid plugin is bought once per store before it can be turned on. Its price
+ * is not here: the super admin sets it (see PluginSales).
+ *
  * To add one, extend this class and list it in PluginRegistry::PLUGINS. Its
  * views live in resources/views/plugins/<key>.
  */
@@ -24,6 +27,15 @@ abstract class Plugin
 
     /** One or two sentences for the Plugins screen. */
     abstract public function description(): string;
+
+    /**
+     * Whether stores have to buy the plugin. Never change this once stores use
+     * it: a free plugin that became paid would be locked for them.
+     */
+    public function isPaid(): bool
+    {
+        return false;
+    }
 
     /**
      * The Blade view with the fields of the settings screen, or null when

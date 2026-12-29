@@ -242,7 +242,7 @@ class SafepayGatewayTest extends StoreTestCase
 
         // The owner pays with another card, but that webhook never arrives.
         $this->state = 'TRACKER_ENDED';
-        $this->artisan('themes:check-payments')->assertSuccessful();
+        $this->artisan('payments:check')->assertSuccessful();
         $this->assertStatus(PaymentStatus::Paid);
 
         $this->webhook('payment.failed', $failed, 'evt_late')->assertOk();

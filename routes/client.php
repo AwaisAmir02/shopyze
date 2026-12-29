@@ -110,10 +110,13 @@ Route::middleware(['auth:client'])->group(function () {
                 ->whereIn('page', array_keys(\App\Services\Theme\ThemePreview::PAGES))->name('preview');
         });
 
-        // Plugins: on/off, and the settings of those that are on
+        // Plugins: buy, on/off, and the settings of those that are on
         Route::prefix('plugins')->name('plugins.')->controller(PluginController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::patch('{plugin}', 'toggle')->name('toggle');
+            Route::post('{plugin}/buy', 'buy')->middleware('throttle:20,1')->name('buy');
+            // Back from the payment gateway
+            Route::get('purchases/{purchase}/return', 'return')->whereNumber('purchase')->name('return');
             Route::get('{plugin}/settings', 'edit')->name('edit');
             Route::put('{plugin}/settings', 'update')->name('update');
         });

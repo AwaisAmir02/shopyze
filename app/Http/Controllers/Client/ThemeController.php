@@ -63,10 +63,7 @@ class ThemeController extends Controller
         $tenant = app('tenant');
 
         try {
-            // They may have paid already, in another tab or with the confirmation still on its way.
-            ThemePurchase::where('product_key', $theme->key)->open()->latest('id')->take(3)->get()
-                ->each(fn (ThemePurchase $purchase) => $checkout->confirm($purchase));
-
+            $checkout->confirmUnpaid($tenant, $theme->key);
             $listing = $sales->locked($tenant)[$theme->key] ?? null;
             if (! $listing) {
                 return $this->back('success', "You can already use the {$theme->name} theme.");

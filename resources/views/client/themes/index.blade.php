@@ -59,35 +59,7 @@
         @endforeach
     </div>
 
-    @if($purchases->isNotEmpty())
-        <section class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 space-y-4">
-            <h2 class="font-bold text-slate-900">Purchase history</h2>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm text-slate-600 whitespace-nowrap">
-                    <thead class="text-xs text-slate-500 uppercase tracking-wider border-b border-slate-100">
-                        <tr>
-                            <th class="py-3 pr-6 font-semibold">Theme</th>
-                            <th class="py-3 pr-6 font-semibold">Date</th>
-                            <th class="py-3 pr-6 font-semibold">Price</th>
-                            <th class="py-3 font-semibold">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @foreach($purchases as $purchase)
-                            <tr>
-                                <td class="py-3 pr-6 font-semibold text-slate-900">{{ isset($themes[$purchase->theme_key]) ? $themes[$purchase->theme_key]->theme->name : $purchase->theme_key }}</td>
-                                <td class="py-3 pr-6">{{ $purchase->created_at->format('M d, Y H:i') }}</td>
-                                <td class="py-3 pr-6">{{ $purchase->isFree() ? 'Free' : $purchase->formattedPrice() }}</td>
-                                <td class="py-3">
-                                    @include('partials.theme-purchase-status')
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    @endif
+    @include('client.partials.purchase-history', ['product' => 'Theme', 'names' => array_map(fn ($storeTheme) => $storeTheme->theme->name, $themes)])
 </div>
 
 <dialog id="theme-preview" aria-label="Theme preview" class="m-0 w-screen h-dvh max-w-none max-h-none bg-slate-100">

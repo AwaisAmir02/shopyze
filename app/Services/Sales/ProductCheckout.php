@@ -19,7 +19,7 @@ use Throwable;
  * Buying something from GetShopyze, and giving the money back. A purchase starts as pending and is only
  * ever marked paid by what the gateway itself says: its status, or a webhook it signed.
  *
- * Every ProductType has its own subclass (see ProductCheckouts), which says what a purchase and a refund
+ * Every ProductType has its own subclass (see ProductType::checkout()), which says what a purchase and a refund
  * do to the store. That runs in the transaction that settles the purchase, often without a store bound:
  * on the central host for a webhook, or in the scheduled check.
  */
@@ -77,6 +77,16 @@ abstract class ProductCheckout
         }
 
         return $purchase->status;
+    }
+
+    /**
+     * Ask about a store's latest unpaid purchases of a product before it starts another one: they may have
+     * paid already, in another tab or with the confirmation still on its way.
+     */
+    public function confirmUnpaid(Tenant $tenant, string $productKey): void
+    {
+        $this->purchases()::where('tenant_id', $tenant->id)->where('product_key', $productKey)->open()->latest('id')->take(3)->get()
+            ->each(fn (Purchase $purchase) => $this->confirm($purchase));
     }
 
     /** Give up on a purchase nobody paid. A payment that still arrives later counts. */

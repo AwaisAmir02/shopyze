@@ -11,4 +11,4 @@ Artisan::command('inspire', function () {
 // Requires the server cron entry: * * * * * php artisan schedule:run
 // (see DEPLOYMENT.md). withoutOverlapping uses the cache lock store.
 Schedule::command('subscriptions:expire')->hourly()->withoutOverlapping();
-Schedule::command('themes:check-payments')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('payments:check')->everyTenMinutes()->withoutOverlapping();

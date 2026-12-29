@@ -2,20 +2,23 @@
 
 namespace App\Plugins;
 
+use App\Exceptions\PluginNotPurchased;
 use App\Models\Tenant;
 use App\Models\TenantPlugin;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Which plugins the current store has on, and their settings. A store's rows
- * are read once per request.
+ * are read once per request. Another store can be given where there is no
+ * current one: a webhook or the scheduled payment check.
  */
 class StorePlugins
 {
     /** @var array<int, array<string, TenantPlugin>> tenant id => plugin key => row */
     private array $rows = [];
 
-    public function __construct(private PluginRegistry $registry)
+    public function __construct(private PluginRegistry $registry, private PluginSales $sales)
     {
     }
 
@@ -25,9 +28,9 @@ class StorePlugins
         return array_filter($this->registry->all(), fn (Plugin $plugin) => $this->isOn($plugin));
     }
 
-    public function isOn(Plugin $plugin): bool
+    public function isOn(Plugin $plugin, ?Tenant $store = null): bool
     {
-        return (bool) $this->row($plugin)?->is_enabled;
+        return (bool) $this->row($plugin, $store ?? $this->tenant())?->is_enabled;
     }
 
     /** Whether a plugin that is on keeps this record's page out of search engines. */
@@ -47,33 +50,44 @@ class StorePlugins
     {
         $defaults = $plugin->defaults();
 
-        return array_intersect_key($this->row($plugin)?->settings ?? [], $defaults) + $defaults;
+        return array_intersect_key($this->row($plugin, $this->tenant())?->settings ?? [], $defaults) + $defaults;
     }
 
-    /** Turning a plugin off keeps its settings. */
-    public function turn(Plugin $plugin, bool $on): void
+    /**
+     * Turning a plugin off keeps its settings.
+     *
+     * @throws PluginNotPurchased when it is a paid plugin that the store doesn't own
+     */
+    public function turn(Plugin $plugin, bool $on, ?Tenant $store = null): void
     {
-        $this->save($plugin, ['is_enabled' => $on]);
+        $store ??= $this->tenant();
+
+        DB::transaction(function () use ($plugin, $on, $store) {
+            // A refund that comes in meanwhile waits, and then turns it off.
+            Tenant::lockForUpdate()->findOrFail($store->id);
+            if ($on && ! $this->sales->mayUse($store, $plugin)) {
+                throw new PluginNotPurchased($plugin);
+            }
+            $this->save($plugin, $store, ['is_enabled' => $on]);
+        });
     }
 
     public function saveSettings(Plugin $plugin, array $settings): void
     {
-        $this->save($plugin, ['settings' => $settings]);
+        $this->save($plugin, $this->tenant(), ['settings' => $settings]);
     }
 
-    private function save(Plugin $plugin, array $values): void
+    private function save(Plugin $plugin, Tenant $store, array $values): void
     {
-        $tenant = $this->tenant();
-        TenantPlugin::updateOrCreate(['tenant_id' => $tenant->id, 'plugin_key' => $plugin->key()], $values);
-        unset($this->rows[$tenant->id]);
+        TenantPlugin::updateOrCreate(['tenant_id' => $store->id, 'plugin_key' => $plugin->key()], $values);
+        unset($this->rows[$store->id]);
     }
 
-    private function row(Plugin $plugin): ?TenantPlugin
+    private function row(Plugin $plugin, Tenant $store): ?TenantPlugin
     {
-        $id = $this->tenant()->id;
-        $this->rows[$id] ??= TenantPlugin::where('tenant_id', $id)->get()->keyBy('plugin_key')->all();
+        $this->rows[$store->id] ??= TenantPlugin::where('tenant_id', $store->id)->get()->keyBy('plugin_key')->all();
 
-        return $this->rows[$id][$plugin->key()] ?? null;
+        return $this->rows[$store->id][$plugin->key()] ?? null;
     }
 
     private function tenant(): Tenant

@@ -111,7 +111,7 @@
                                 @endunless
                             </td>
                             <td class="px-6 py-4">
-                                @include('partials.theme-purchase-status')
+                                @include('partials.purchase-status')
                                 @if($purchase->isRefundable() && in_array([$purchase->tenant_id, $purchase->theme_key], $paidTwice, true))
                                     <span class="block text-xs font-semibold text-amber-800 mt-1">Paid more than once</span>
                                 @endif

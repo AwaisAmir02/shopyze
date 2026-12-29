@@ -13,9 +13,10 @@ class PluginRegistry
     /** @var array<string, Plugin> */
     private array $plugins = [];
 
-    public function __construct()
+    /** @param list<class-string<Plugin>> $classes */
+    public function __construct(array $classes = self::PLUGINS)
     {
-        foreach (self::PLUGINS as $class) {
+        foreach ($classes as $class) {
             $plugin = new $class();
             $this->plugins[$plugin->key()] = $plugin;
         }
