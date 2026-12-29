@@ -34,16 +34,18 @@ class DashboardController extends Controller
     }
 
     /**
-     * What plans (invoiced in US dollars), themes and plugins earned. Currencies are never added up.
+     * What plans, themes and plugins earned. Currencies are never added up.
      *
      * @return array<string, float> by currency, dollars first
      */
     private function revenue(): array
     {
-        $revenue = ['USD' => (float) SubscriptionInvoice::where('status', 'paid')->sum('amount')];
-        $sold = Purchase::sold()->toBase()->groupBy('currency')->orderBy('currency')->selectRaw('currency, SUM(price_paid) as amount')->pluck('amount', 'currency');
-        foreach ($sold as $currency => $amount) {
-            $revenue[$currency] = ($revenue[$currency] ?? 0) + (float) $amount;
+        $revenue = ['USD' => 0.0];
+        foreach ([[SubscriptionInvoice::where('status', 'paid'), 'amount'], [Purchase::sold(), 'price_paid']] as [$payments, $column]) {
+            $earned = $payments->toBase()->groupBy('currency')->orderBy('currency')->selectRaw("currency, SUM({$column}) as total")->pluck('total', 'currency');
+            foreach ($earned as $currency => $amount) {
+                $revenue[$currency] = ($revenue[$currency] ?? 0) + (float) $amount;
+            }
         }
 
         return $revenue;

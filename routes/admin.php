@@ -59,6 +59,7 @@ Route::middleware(['auth:admin'])->group(function () {
 
     // Invoices list
     Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+    Route::post('invoices/{invoice}/cancel', [InvoiceController::class, 'cancel'])->name('invoices.cancel');
 
     // Support tickets raised by tenants
     Route::get('support', [SupportTicketController::class, 'index'])->name('support.index');

@@ -80,10 +80,10 @@
                         <tr>
                             <td class="py-3.5 font-mono text-slate-900 font-bold">{{ $inv->transaction_id }}</td>
                             <td class="py-3.5 capitalize">{{ $inv->gateway }}</td>
-                            <td class="py-3.5 font-semibold text-slate-900">${{ number_format($inv->amount, 2) }}</td>
-                            <td class="py-3.5 text-slate-400">{{ \Carbon\Carbon::parse($inv->paid_at)->format('M d, Y H:i') }}</td>
+                            <td class="py-3.5 font-semibold text-slate-900">{{ $inv->formattedAmount() }}</td>
+                            <td class="py-3.5 text-slate-400">{{ $inv->paid_at?->format('M d, Y H:i') }}</td>
                             <td class="py-3.5 text-right">
-                                <span class="inline-flex px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded">
+                                <span class="inline-flex px-2 py-0.5 {{ $inv->status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700' }} text-[10px] font-bold rounded">
                                     {{ strtoupper($inv->status) }}
                                 </span>
                             </td>
