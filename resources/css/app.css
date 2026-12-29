@@ -36,12 +36,12 @@
    Only blocks with an override get this wrapper. Outside any layer, so it
    wins over the utility classes the sections use. */
 .block-styled[data-bg] { background-color: var(--block-bg); border-radius: var(--radius-3xl); }
-.block-styled[data-bg]:not([data-padding]), .block-styled[data-padding="md"] { padding: 2rem; }
+.block-styled:where(:is([data-bg], [data-border-width], [data-border-color]):not([data-padding])), .block-styled[data-padding="md"] { padding: 2rem; }
 .block-styled[data-padding="none"] { padding: 0; }
 .block-styled[data-padding="sm"] { padding: 1rem; }
 .block-styled[data-padding="lg"] { padding: 4rem 2.5rem; }
 @media (max-width: 40rem) {
-    .block-styled[data-bg]:not([data-padding]), .block-styled[data-padding="md"] { padding: 1.25rem; }
+    .block-styled:where(:is([data-bg], [data-border-width], [data-border-color]):not([data-padding])), .block-styled[data-padding="md"] { padding: 1.25rem; }
     .block-styled[data-padding="lg"] { padding: 2.5rem 1.25rem; }
 }
 /* Sections that are a card of their own let the chosen background through. */
@@ -55,3 +55,66 @@
 .block-styled[data-align="center"] { text-align: center; }
 .block-styled[data-align="right"] { text-align: right; }
 .block-styled[data-align] .cms-content :is(ul, ol) { list-style-position: inside; }
+
+/* Space at the top and bottom, on their own; after the spacing inside. */
+.block-styled { --space-sm: 1rem; --space-md: 2rem; --space-lg: 4rem; --space-xl: 6rem; }
+@media (max-width: 40rem) { .block-styled { --space-sm: 0.75rem; --space-md: 1.25rem; --space-lg: 2.5rem; --space-xl: 4rem; } }
+.block-styled[data-padding-top="none"] { padding-top: 0; }
+.block-styled[data-padding-top="sm"] { padding-top: var(--space-sm); }
+.block-styled[data-padding-top="md"] { padding-top: var(--space-md); }
+.block-styled[data-padding-top="lg"] { padding-top: var(--space-lg); }
+.block-styled[data-padding-top="xl"] { padding-top: var(--space-xl); }
+.block-styled[data-padding-bottom="none"] { padding-bottom: 0; }
+.block-styled[data-padding-bottom="sm"] { padding-bottom: var(--space-sm); }
+.block-styled[data-padding-bottom="md"] { padding-bottom: var(--space-md); }
+.block-styled[data-padding-bottom="lg"] { padding-bottom: var(--space-lg); }
+.block-styled[data-padding-bottom="xl"] { padding-bottom: var(--space-xl); }
+
+/* Text size: the sections' text utilities read these variables. */
+.block-styled[data-text-size="sm"] { --text-scale: 0.88; }
+.block-styled[data-text-size="lg"] { --text-scale: 1.15; }
+.block-styled[data-text-size="xl"] { --text-scale: 1.35; }
+.block-styled[data-text-size] {
+    --text-xs: calc(0.75rem * var(--text-scale)); --text-sm: calc(0.875rem * var(--text-scale)); --text-base: calc(1rem * var(--text-scale));
+    --text-lg: calc(1.125rem * var(--text-scale)); --text-xl: calc(1.25rem * var(--text-scale)); --text-2xl: calc(1.5rem * var(--text-scale));
+    --text-3xl: calc(1.875rem * var(--text-scale)); --text-5xl: calc(3rem * var(--text-scale));
+}
+.block-styled[data-text-size] .cms-content { font-size: calc(0.9375rem * var(--text-scale)); }
+.block-styled[data-text-size] .cms-content h2 { font-size: calc(1.25rem * var(--text-scale)); }
+.block-styled[data-text-size] .cms-content h3 { font-size: calc(1.05rem * var(--text-scale)); }
+
+/* Width. Edge to edge is measured on <main>, which leaves the scrollbar out
+   (100vw would not); a page with the narrow reading card keeps its card. */
+.block-styled[data-width="narrow"] { width: 100%; max-width: 48rem; margin-inline: auto; }
+main:has(.block-styled[data-width="full"]) { container-type: inline-size; }
+:not([data-page-layout="standard"] *).block-styled[data-width="full"] { margin-inline: calc(50% - 50cqw); }
+:not([data-page-layout="standard"] *).block-styled[data-width="full"]:not([data-padding]) { padding-inline: 1rem; }
+:not([data-page-layout="standard"] *).block-styled[data-width="full"]:not([data-radius]) { border-radius: 0; }
+
+/* Columns of the sections that are a grid of products, categories or images. */
+@media (min-width: 48rem) {
+    .block-styled[data-columns="2"] { --block-columns: 2; }
+    .block-styled[data-columns="3"] { --block-columns: 3; }
+    .block-styled[data-columns="4"] { --block-columns: 4; }
+    .block-styled[data-columns="5"] { --block-columns: 5; }
+    .block-styled[data-columns="6"] { --block-columns: 6; }
+    .block-styled[data-columns] .grid.grid-cols-2 { grid-template-columns: repeat(var(--block-columns), minmax(0, 1fr)); }
+}
+@media (max-width: 39.99rem) {
+    .block-styled[data-columns-phone="1"] .grid.grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Border and corners. The corners also go to the images and cards inside. */
+.block-styled:is([data-border-width], [data-border-color]) { border: 1px solid var(--block-border-color, var(--color-slate-200)); border-radius: var(--radius-3xl); }
+.block-styled[data-border-width="2"] { border-width: 2px; }
+.block-styled[data-border-width="4"] { border-width: 4px; }
+.block-styled[data-radius="none"] { --block-radius: 0px; }
+.block-styled[data-radius="sm"] { --block-radius: 0.375rem; }
+.block-styled[data-radius="md"] { --block-radius: 0.75rem; }
+.block-styled[data-radius="lg"] { --block-radius: 1.25rem; }
+.block-styled[data-radius="xl"] { --block-radius: 2rem; }
+.block-styled[data-radius] { border-radius: var(--block-radius); --radius-2xl: var(--block-radius); --radius-3xl: var(--block-radius); }
+.block-styled[data-radius] .cms-content img { border-radius: var(--block-radius); }
+
+@media (max-width: 47.99rem) { .block-styled[data-hide-on="phone"] { display: none; } }
+@media (min-width: 48rem) { .block-styled[data-hide-on="computer"] { display: none; } }

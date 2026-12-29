@@ -94,13 +94,36 @@ class StyleAndNewBlocksTest extends StoreTestCase
 
     public function test_blocks_only_take_the_styles_they_support(): void
     {
-        $all = ['background_color' => '#000000', 'text_color' => '#ffffff', 'padding' => 'sm', 'align' => 'right'];
+        $all = ['background_color' => '#000000', 'text_color' => '#ffffff', 'text_size' => 'lg', 'align' => 'right', 'padding' => 'sm', 'padding_top' => 'xl', 'padding_bottom' => 'none',
+            'width' => 'full', 'columns' => '3', 'columns_phone' => '1', 'border_width' => '2', 'border_color' => '#ff0000', 'radius' => 'lg', 'hide_on' => 'phone'];
+        $this->assertSame(BlockStyle::ALL, array_keys($all));
         foreach (app(BlockRegistry::class)->all() as $type => $block) {
             $this->assertSame(array_values(array_intersect(BlockStyle::ALL, $block->styles())), array_keys(BlockStyle::normalize($block, $all)), $type);
             $this->assertSame($block->styles(), array_column(BlockStyle::fields($block), 'name'), $type);
             foreach ([null, [], ['align' => null]] as $none) {
                 $this->assertSame('<p>x</p>', (string) BlockStyle::apply($block, $none, new HtmlString('<p>x</p>')), $type);
             }
+        }
+    }
+
+    public function test_every_style_reaches_the_page(): void
+    {
+        $uid = $this->add('product_carousel');
+        $style = ['padding_top' => 'xl', 'padding_bottom' => 'none', 'width' => 'full', 'columns' => '3', 'columns_phone' => '1', 'text_size' => 'lg',
+            'border_width' => '2', 'border_color' => '#ff0000', 'radius' => 'none', 'hide_on' => 'phone'];
+        $this->change('PATCH', "blocks/{$uid}", ['style' => $style])->assertOk()->assertJsonPath('html', fn ($html) => str_contains($html, 'data-hide-on="phone"'));
+        $this->change('POST', 'publish')->assertOk();
+        $this->shop('/')->assertSee('<div class="block-styled" data-border-color data-padding-top="xl" data-padding-bottom="none" data-text-size="lg" data-width="full" data-columns="3" data-columns-phone="1" data-border-width="2" data-radius="none" data-hide-on="phone" style="--block-border-color:#ff0000;">', false);
+
+        $this->asOwner()->get($this->url("admin/builder/home/blocks/{$uid}"))->assertOk()
+            ->assertSeeInOrder(['Color and text', 'Spacing', 'Layout', 'Border and corners', 'Visibility'])->assertSee('<option value="3" selected>', false);
+    }
+
+    public function test_an_unknown_style_value_is_refused(): void
+    {
+        $uid = $this->add('product_carousel');
+        foreach (['padding_top' => '4rem', 'width' => '100%', 'columns' => '7', 'columns_phone' => '3', 'border_width' => '3', 'border_color' => 'red;}', 'radius' => 'x', 'hide_on' => 'tv', 'text_size' => '"><script>'] as $key => $value) {
+            $this->change('PATCH', "blocks/{$uid}", ['style' => [$key => $value]])->assertStatus(422)->assertJsonValidationErrors("style.{$key}");
         }
     }
 

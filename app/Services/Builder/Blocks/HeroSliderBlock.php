@@ -48,7 +48,7 @@ class HeroSliderBlock extends Block
     /** Each slide has its own background, edge to edge. */
     public function styles(): array
     {
-        return [BlockStyle::TEXT];
+        return [BlockStyle::TEXT, BlockStyle::TEXT_SIZE, BlockStyle::HIDE_ON];
     }
 
     public function defaults(): array

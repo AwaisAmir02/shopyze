@@ -88,7 +88,7 @@ abstract class Block
     /** @return list<string> the BlockStyle overrides that make sense for the block */
     public function styles(): array
     {
-        return BlockStyle::ALL;
+        return BlockStyle::without(BlockStyle::COLUMNS, BlockStyle::COLUMNS_PHONE); // columns are for grids
     }
 
     /** False for blocks that only the page builder can add and edit. */

@@ -31,7 +31,7 @@ class BlockValidator
     /** The style overrides (BlockStyle); all of them are optional. */
     public function forStyle(array $style): Validator
     {
-        return validator($style, BlockStyle::rules(), BlockStyle::messages(), ['padding' => 'spacing', 'align' => 'alignment']);
+        return validator($style, BlockStyle::rules(), BlockStyle::messages(), BlockStyle::labels());
     }
 
     private function make(Block $block, array $config, array $rules): Validator

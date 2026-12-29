@@ -35,7 +35,7 @@ class ImageGalleryBlock extends Block
     /** Its layout has a fixed alignment. */
     public function styles(): array
     {
-        return [BlockStyle::BACKGROUND, BlockStyle::TEXT, BlockStyle::PADDING];
+        return BlockStyle::without(BlockStyle::ALIGN);
     }
 
     public function defaults(): array

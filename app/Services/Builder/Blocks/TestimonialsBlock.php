@@ -32,7 +32,7 @@ class TestimonialsBlock extends Block
     /** Its layout has a fixed alignment. */
     public function styles(): array
     {
-        return [BlockStyle::BACKGROUND, BlockStyle::TEXT, BlockStyle::PADDING];
+        return BlockStyle::without(BlockStyle::ALIGN, BlockStyle::COLUMNS, BlockStyle::COLUMNS_PHONE);
     }
 
     public function defaults(): array

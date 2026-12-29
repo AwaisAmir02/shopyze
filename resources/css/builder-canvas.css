@@ -37,3 +37,8 @@ iframe { pointer-events: none; }
 [data-builder-drop-line] {
     position: absolute; z-index: 60; height: 4px; border-radius: 2px; background: #d9481b; pointer-events: none;
 }
+
+/* A block hidden on this screen size stays here, faded, so it can be edited. */
+[data-builder-block] > .block-styled[data-hide-on] { display: block; }
+@media (max-width: 47.99rem) { [data-builder-block] > .block-styled[data-hide-on="phone"] { opacity: 0.35; } }
+@media (min-width: 48rem) { [data-builder-block] > .block-styled[data-hide-on="computer"] { opacity: 0.35; } }

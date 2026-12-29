@@ -38,7 +38,7 @@ class ButtonBlock extends Block
     /** The button itself uses the store's button colors (Appearance > Branding). */
     public function styles(): array
     {
-        return [BlockStyle::BACKGROUND, BlockStyle::PADDING, BlockStyle::ALIGN];
+        return BlockStyle::without(BlockStyle::TEXT, BlockStyle::COLUMNS, BlockStyle::COLUMNS_PHONE);
     }
 
     public function hasForm(): bool

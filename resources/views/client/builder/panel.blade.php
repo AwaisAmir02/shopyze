@@ -39,8 +39,11 @@
         </div>
         <div data-tab-panel="style" class="hidden p-4 space-y-4">
             <p class="text-xs text-muted">Optional, for this block only. Anything left empty keeps your store’s normal look.</p>
-            @foreach($styleFields as $field)
+            @foreach(collect($styleFields)->groupBy('group') as $group => $fields)
+            <h3 class="{{ $loop->first ? '' : 'border-t border-line pt-4' }} text-xs font-bold text-ink">{{ $group }}</h3>
+            @foreach($fields as $field)
                 @include('client.builder.field', ['name' => "style[{$field['name']}]", 'value' => $block['style'][$field['name']] ?? null])
+            @endforeach
             @endforeach
         </div>
     </form>

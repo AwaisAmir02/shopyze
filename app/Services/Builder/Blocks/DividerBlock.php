@@ -37,7 +37,7 @@ class DividerBlock extends Block
 
     public function styles(): array
     {
-        return [BlockStyle::BACKGROUND, BlockStyle::PADDING];
+        return [BlockStyle::BACKGROUND, BlockStyle::PADDING, BlockStyle::WIDTH, BlockStyle::HIDE_ON];
     }
 
     public function defaults(): array
