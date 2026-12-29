@@ -8,6 +8,7 @@
 @if(app('tenant')->favicon_path)
     <link rel="icon" href="{{ app('tenant')->favicon_path }}">
 @endif
+@include('storefront.partials.plugin-head')
     @stack('head')
     @include('storefront.partials.theme-head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])

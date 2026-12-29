@@ -30,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
         // The storefront themes; config only, so one instance is enough.
         $this->app->singleton(\App\Services\Theme\ThemeRegistry::class);
 
+        // The plugins on offer, and which of them the current store has on.
+        $this->app->singleton(\App\Plugins\PluginRegistry::class);
+        $this->app->scoped(\App\Plugins\StorePlugins::class);
+
         // The gateway that new payments go to (config/payments.php).
         $this->app->bind(\App\Services\Payments\PaymentGateway::class, fn ($app) => $app->make(\App\Services\Payments\PaymentGateways::class)->current());
 

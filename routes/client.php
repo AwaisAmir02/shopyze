@@ -5,6 +5,7 @@ use App\Http\Controllers\Client\PostController;
 use App\Http\Controllers\Client\MediaController;
 use App\Http\Controllers\Client\NavigationController;
 use App\Http\Controllers\Client\PageController;
+use App\Http\Controllers\Client\PluginController;
 use App\Http\Controllers\Client\DomainVerificationController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Client\AuthController;
@@ -107,6 +108,14 @@ Route::middleware(['auth:client'])->group(function () {
             Route::get('purchases/{purchase}/return', 'return')->whereNumber('purchase')->name('return');
             Route::get('{theme}/preview/{page}', 'preview')
                 ->whereIn('page', array_keys(\App\Services\Theme\ThemePreview::PAGES))->name('preview');
+        });
+
+        // Plugins: on/off, and the settings of those that are on
+        Route::prefix('plugins')->name('plugins.')->controller(PluginController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::patch('{plugin}', 'toggle')->name('toggle');
+            Route::get('{plugin}/settings', 'edit')->name('edit');
+            Route::put('{plugin}/settings', 'update')->name('update');
         });
 
         // Homepage Sections
