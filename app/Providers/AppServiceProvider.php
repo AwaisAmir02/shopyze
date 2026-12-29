@@ -71,9 +71,9 @@ class AppServiceProvider extends ServiceProvider
             $view->with('theme', StoreTheme::of($tenant, app(ThemeRegistry::class)->forStore($tenant)));
         });
 
-        // A deleted product, category, page or post takes its search appearance with it.
+        // SEO Tools follows the pages it knows: what was chosen for a deleted one goes, a moved one gets a redirect.
         foreach (\Illuminate\Support\Arr::except(\App\Plugins\SeoTools\SearchAppearance::TYPES, \App\Plugins\SeoTools\SearchAppearance::HOME) as $model) {
-            $model::deleted(fn ($subject) => app(\App\Plugins\SeoTools\SearchAppearance::class)->forget($subject));
+            $model::observe(\App\Plugins\SeoTools\SubjectObserver::class);
         }
 
         // Behind a TLS-terminating proxy the app may see plain-http requests;

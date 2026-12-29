@@ -19,7 +19,7 @@
             <input type="text" name="slug" id="slug" maxlength="100" value="{{ old('slug', $post->slug) }}" placeholder="generated from the title"
                 class="flex-1 block w-full px-3.5 py-2 border border-slate-200 rounded-r-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-mono">
         </div>
-        <p class="text-xs text-slate-400 mt-1">Lowercase letters, numbers and hyphens. Changing it breaks existing links to the old URL.</p>
+        <p class="text-xs text-slate-400 mt-1">Lowercase letters, numbers and hyphens. @include('client.partials.address-change-note')</p>
     </div>
     <div class="sm:col-span-3">
         <label for="featured_image" class="block text-sm font-semibold text-slate-700">Featured image <span class="font-normal text-slate-400">(optional)</span></label>

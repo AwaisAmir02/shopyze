@@ -4,6 +4,8 @@ namespace App\Plugins;
 
 use App\Services\Storefront\Seo;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * An optional feature that a store's owner turns on or off. Plugins are part
@@ -80,6 +82,15 @@ abstract class Plugin
     public function hidesFromSearch(Model $subject): bool
     {
         return false;
+    }
+
+    /**
+     * Answer for an address of the store that has no page, instead of the
+     * 404 page. Null leaves it to the next plugin.
+     */
+    public function notFound(Request $request): ?Response
+    {
+        return null;
     }
 
     /** Tidy what the owner typed, before it is validated. */

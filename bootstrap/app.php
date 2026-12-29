@@ -98,4 +98,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->view('marketing.404', [], 404);
             }
         });
+
+        // A store's plugins may know where an old address leads now.
+        $exceptions->render(fn (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, \Illuminate\Http\Request $request) => app(\App\Services\Storefront\NotFound::class)->answer($request));
     })->create();

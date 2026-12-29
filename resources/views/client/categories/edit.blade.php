@@ -46,7 +46,7 @@
                         <input type="text" name="slug" id="slug" maxlength="100" value="{{ old('slug', $category->slug) }}" placeholder="generated from the name"
                             class="flex-1 block w-full px-3.5 py-2 border border-slate-200 rounded-r-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-mono">
                     </div>
-                    <p class="mt-1 text-xs text-slate-400">Lowercase letters, numbers and hyphens. Renaming the category keeps this URL; changing it breaks existing links to the old one. Leave blank to make a new one from the name.</p>
+                    <p class="mt-1 text-xs text-slate-400">Lowercase letters, numbers and hyphens. Renaming the category keeps this URL. @include('client.partials.address-change-note') Leave blank to make a new one from the name.</p>
                 </div>
 
                 <!-- Image -->

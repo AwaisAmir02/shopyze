@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use App\Models\Domain;
 use App\Models\Tenant;
+use App\Services\Storefront\StoreHost;
 use App\Support\TenantUrl;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -26,44 +27,10 @@ class IdentifyTenantMiddleware
             abort(404);
         }
 
-        // Resolve domain from the domains table. Only VERIFIED rows count: a
-        // custom domain stays pending until its owner proves DNS control with a
-        // TXT record, so nobody can point someone else's domain at a store (or
-        // claim a domain they don't own). A pending domain is treated exactly
-        // like an unknown host (404).
-        $domainRecord = Domain::with('tenant.plan')
-            ->verified()
-            ->where('domain', $host)
-            ->first();
-
-        $tenant = null;
-
-        if ($domainRecord && $domainRecord->tenant) {
-            $tenant = $domainRecord->tenant;
-
-            // Custom domain check
-            if ($domainRecord->type === 'custom') {
-                $plan = $tenant->plan;
-                if (!$plan || !$plan->custom_domain_allowed) {
-                    abort(403, 'Custom domains are not allowed on your subscription plan.');
-                }
-            }
-        } else {
-            // Fallback: "<slug>.<central domain>" resolves by tenant slug even when
-            // its domain row is missing/stale (e.g. provisioned before
-            // CENTRAL_DOMAIN was set correctly).
-            $suffix = '.' . TenantUrl::centralDomain();
-            if (str_ends_with($host, $suffix)) {
-                $slug = substr($host, 0, -strlen($suffix));
-                if ($slug !== '' && ! str_contains($slug, '.')) {
-                    $tenant = Tenant::with('plan')->where('slug', $slug)->first();
-                }
-            }
-
-            if (!$tenant) {
-                abort(404, 'Store not found.');
-            }
-        }
+        $store = StoreHost::find($host);
+        $tenant = $store->tenant ?? abort(404, 'Store not found.');
+        $domainRecord = $store->domain;
+        abort_unless($store->isAllowed(), 403, 'Custom domains are not allowed on your subscription plan.');
 
         // Bind tenant to service container
         app()->instance('tenant', $tenant);

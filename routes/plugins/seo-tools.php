@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Client\Plugins\BrokenLinkController;
+use App\Http\Controllers\Client\Plugins\RedirectController;
 use App\Http\Controllers\Client\Plugins\SearchAppearanceController;
 use App\Plugins\SeoTools\SearchAppearance;
 use Illuminate\Support\Facades\Route;
@@ -11,4 +13,16 @@ Route::prefix('search-appearance')->name('search-appearance.')->controller(Searc
         Route::get('/', 'edit')->name('edit');
         Route::put('/', 'update')->name('update');
     });
+});
+
+Route::prefix('redirects')->name('redirects.')->controller(RedirectController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->name('store');
+    Route::delete('{redirect}', 'destroy')->whereNumber('redirect')->name('destroy');
+});
+
+Route::prefix('broken-links')->name('broken-links.')->controller(BrokenLinkController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::delete('/', 'clear')->name('clear');
+    Route::delete('{link}', 'destroy')->whereNumber('link')->name('destroy');
 });

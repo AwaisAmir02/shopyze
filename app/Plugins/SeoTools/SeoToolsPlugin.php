@@ -7,6 +7,8 @@ use App\Plugins\StorePlugins;
 use App\Services\Media\MediaLibrary;
 use App\Services\Storefront\Seo;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Extra tools for search engines. The basics (titles, descriptions, sitemap,
@@ -32,7 +34,7 @@ class SeoToolsPlugin extends Plugin
 
     public function description(): string
     {
-        return 'Choose how your pages look in search results and when shared, and verify your store with Google and Bing.';
+        return 'Choose how your pages look in search results and when shared, redirect old addresses, find broken links, and verify your store with Google and Bing.';
     }
 
     public function settingsView(): ?string
@@ -66,7 +68,11 @@ class SeoToolsPlugin extends Plugin
 
     public function screens(): array
     {
-        return ['client.plugins.seo-tools.search-appearance.index' => 'Search appearance'];
+        return [
+            'client.plugins.seo-tools.search-appearance.index' => 'Search appearance',
+            'client.plugins.seo-tools.redirects.index' => 'Redirects',
+            'client.plugins.seo-tools.broken-links.index' => 'Broken links',
+        ];
     }
 
     public function seo(Seo $seo, ?Model $subject): void
@@ -90,6 +96,21 @@ class SeoToolsPlugin extends Plugin
     public function hidesFromSearch(Model $subject): bool
     {
         return app(SearchAppearance::class)->isHidden($subject);
+    }
+
+    /** Follow a redirect, or note the broken link. */
+    public function notFound(Request $request): ?Response
+    {
+        $path = StorePath::ofRequest($request);
+        if ($path === null) {
+            return null;
+        }
+        if ($redirect = app(Redirects::class)->follow($request, $path)) {
+            return $redirect;
+        }
+        app(BrokenLinks::class)->record($path);
+
+        return null;
     }
 
     /** Google and Bing hand out a whole <meta> tag: keep just the code in it. */
