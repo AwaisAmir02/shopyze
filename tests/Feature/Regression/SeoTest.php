@@ -3,6 +3,7 @@
 namespace Tests\Feature\Regression;
 
 use App\Models\Product;
+use Illuminate\Support\Facades\Route;
 use Tests\Support\StoreTestCase;
 
 class SeoTest extends StoreTestCase
@@ -34,17 +35,36 @@ class SeoTest extends StoreTestCase
         $this->shop('/robots.txt')->assertOk()->assertSee('Disallow: /admin')->assertSee('Sitemap: http://acme.localhost/sitemap.xml');
     }
 
-    public function test_a_paused_store_tells_search_engines_to_come_back(): void
+    /** Every storefront route, so a new one is covered as well. */
+    public function test_a_paused_store_answers_503_everywhere_but_its_dashboard(): void
     {
-        $this->tenant->update(['status' => 'suspended']);
-        foreach (['/robots.txt', '/sitemap.xml'] as $path) {
-            $this->shop($path)->assertStatus(503)->assertHeader('Retry-After', '86400');
-        }
-        $this->shop('/')->assertForbidden();
+        $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => str_starts_with((string) $route->getName(), 'storefront.'));
+        $this->assertGreaterThan(30, $routes->count());
 
-        $this->tenant->update(['status' => 'active']);
-        $this->tenant->subscriptions()->update(['status' => 'expired']);
-        $this->shop('/robots.txt')->assertStatus(503);
+        $pause = [
+            'suspended' => fn () => $this->tenant->update(['status' => 'suspended']),
+            'expired' => function () {
+                $this->tenant->update(['status' => 'active']);
+                $this->tenant->subscriptions()->update(['ends_at' => now()->subDay()]);
+            },
+        ];
+        foreach ($pause as $state => $apply) {
+            $apply();
+            auth('client')->forgetUser();
+            foreach ($routes as $route) {
+                $path = preg_replace('/\{\w+\}/', 'about', $route->uri());
+                $response = $this->call($route->methods()[0], $this->url($path));
+                $label = "{$state}: {$route->methods()[0]} {$path}";
+                $this->assertSame(503, $response->getStatusCode(), $label);
+                $this->assertSame('86400', $response->headers->get('Retry-After'), $label);
+                if (! in_array($route->getName(), ['storefront.robots', 'storefront.sitemap'], true)) {
+                    $this->assertStringContainsString('Store Unavailable', $response->getContent(), $label);
+                }
+            }
+            $this->get($this->url('admin/login'))->assertOk();
+            $this->asOwner()->get($this->url('admin/products'))->assertRedirect($this->url('admin/billing'));
+            $this->get($this->url('admin/billing'))->assertOk();
+        }
     }
 
     public function test_the_stores_favicon_is_in_the_head_when_set(): void

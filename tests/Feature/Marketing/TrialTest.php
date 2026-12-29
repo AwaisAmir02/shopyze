@@ -89,7 +89,7 @@ class TrialTest extends StoreTestCase
 
         $this->travel(15)->days();
         $products = $tenant->products()->withoutGlobalScopes()->count();
-        $this->get($this->url('/', 'newshop'))->assertForbidden();
+        $this->get($this->url('/', 'newshop'))->assertStatus(503);
         $this->actingAs($owner, 'client')->get($this->url('/admin/products', 'newshop'))->assertRedirect($billing);
         $this->get($billing)->assertOk()->assertSee('Free trial ended')->assertSee('Contact us to start your plan');
         // There used to be a button here that renewed for free.

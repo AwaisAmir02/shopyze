@@ -73,7 +73,7 @@ class ClassicThemeTest extends StoreTestCase
         });
         $this->tenant->update(['status' => 'suspended', 'theme' => 'boutique', 'button_color' => '#123456']);
 
-        $this->shop('/')->assertStatus(403)
+        $this->shop('/')->assertStatus(503)
             ->assertSee('[built: resources/css/app.css]', false)
             ->assertSee('data-theme="boutique"', false)
             ->assertSee('--brand-button: #123456;', false)

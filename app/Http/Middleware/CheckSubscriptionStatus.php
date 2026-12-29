@@ -43,21 +43,19 @@ class CheckSubscriptionStatus
                         ->with('error', 'Your store is not active right now. Contact us to choose a plan and switch it back on.');
                 }
 
-                // Search engines read a 403 here as "this store has no robots.txt
-                // or sitemap"; a 503 says it is only unavailable for now.
+                // Customer storefront paths. Always a 503, "unavailable for now":
+                // search engines drop pages that answer 403 from their results.
+                $headers = ['Retry-After' => self::RETRY_AFTER_SECONDS];
+
                 if ($request->routeIs('storefront.robots', 'storefront.sitemap')) {
-                    return response("This store is temporarily unavailable.\n", 503, [
-                        'Content-Type' => 'text/plain; charset=UTF-8',
-                        'Retry-After' => self::RETRY_AFTER_SECONDS,
-                    ]);
+                    return response("This store is temporarily unavailable.\n", 503, $headers + ['Content-Type' => 'text/plain; charset=UTF-8']);
                 }
 
-                // Customer storefront paths
                 $error = $tenant->status === 'suspended'
                     ? 'This store has been suspended and is currently unavailable.'
                     : 'This store\'s subscription has expired and is currently unavailable.';
 
-                return response()->view('storefront.suspended', ['tenant' => $tenant, 'error' => $error], 403);
+                return response()->view('storefront.suspended', ['tenant' => $tenant, 'error' => $error], 503, $headers);
             }
         }
 
