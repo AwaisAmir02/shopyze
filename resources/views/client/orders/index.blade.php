@@ -9,8 +9,18 @@
             <h1 class="text-2xl font-bold text-ink">Orders</h1>
             <p class="text-sm text-muted">Track and manage customer shopping purchases, shipments, and billing.</p>
         </div>
+        <div class="flex flex-wrap gap-2">
+        <a href="{{ route('client.orders.drafts.index') }}" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface">Drafts{{ $drafts ? " ({$drafts})" : '' }}</a>
         <a href="{{ route('client.orders.export', $filters) }}" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface">{{ $filters ? 'Export these orders (CSV)' : 'Export CSV' }}</a>
+        <a href="{{ route('client.orders.drafts.create') }}" class="px-4 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-lg">Create order</a>
+        </div>
     </div>
+
+    @if($openReturns)
+        <a href="{{ route('client.orders.index', ['returns' => 'requested']) }}" class="block px-5 py-3 bg-accent-soft border border-accent-line rounded-2xl text-sm font-semibold text-ink hover:border-accent">
+            {{ $openReturns }} {{ Str::plural('return request', $openReturns) }} waiting for your answer →
+        </a>
+    @endif
 
     <form action="{{ route('client.orders.index') }}" method="GET" class="bg-white p-4 border border-line rounded-2xl flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3">
         @if(is_string(request('sort')))<input type="hidden" name="sort" value="{{ request('sort') }}">@endif
@@ -26,6 +36,18 @@
             <option value="">All payment statuses</option>
             @foreach(['pending' => 'Payment pending', 'paid' => 'Paid', 'failed' => 'Payment failed'] as $value => $label)
                 <option value="{{ $value }}" @selected(($filters['payment_status'] ?? '') === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+        <select name="source" aria-label="Where the order was made" class="px-3 py-2 border border-field rounded-lg text-sm bg-white">
+            <option value="">Made anywhere</option>
+            @foreach(\App\Models\Order::SOURCES as $value => $label)
+                <option value="{{ $value }}" @selected(($filters['source'] ?? '') === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+        <select name="returns" aria-label="Returns" class="px-3 py-2 border border-field rounded-lg text-sm bg-white">
+            <option value="">With or without returns</option>
+            @foreach(['open' => 'Open returns', 'requested' => 'Return requested', 'approved' => 'Return approved', 'rejected' => 'Return rejected', 'refunded' => 'Return refunded'] as $value => $label)
+                <option value="{{ $value }}" @selected(($filters['returns'] ?? '') === $value)>{{ $label }}</option>
             @endforeach
         </select>
         <div class="flex flex-wrap gap-3">
@@ -71,6 +93,7 @@
                             <td class="px-6 py-4 font-bold text-accent-text">
                                 <span class="whitespace-nowrap">#{{ $o->order_number }}</span>
                                 <span class="block text-[10px] font-normal text-muted mt-0.5">Placed {{ $o->created_at->format('M d, Y H:i') }}</span>
+                                @if($o->source !== 'online')<span class="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-surface text-ink border border-line">{{ \App\Models\Order::SOURCES[$o->source] ?? $o->source }}</span>@endif
                             </td>
                             <td class="px-6 py-4">
                                 <span class="font-medium text-ink">{{ $o->customer ? $o->customer->name : 'Guest Customer' }}</span>

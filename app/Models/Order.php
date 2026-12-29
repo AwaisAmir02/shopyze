@@ -18,13 +18,20 @@ class Order extends Model
     /** Internal: never part of what is sent to a shopper. */
     protected $hidden = ['internal_note'];
 
-    /** What an order brings in, or still has to: the part paid with a gift card was given away. */
-    public const MONEY_SQL = '(total - gift_card_amount)';
+    /** Where an order came from => how the admin calls it. */
+    public const SOURCES = ['online' => 'Online store', 'draft' => 'Created by you'];
+
+    /** The shipping method of an order that isn't sent. */
+    public const PICKUP = 'Pickup';
+
+    /** What an order brings in, or still has to: the part paid with a gift card was given away, refunds went back. */
+    public const MONEY_SQL = '(total - gift_card_amount - refunded_amount)';
 
     protected $fillable = [
         'tenant_id',
         'customer_id',
         'order_number',
+        'source',
         'currency_code',
         'status',
         'subtotal',
@@ -37,6 +44,8 @@ class Order extends Model
         'gift_card_id',
         'gift_card_amount',
         'gift_card_returned_at',
+        'refunded_amount',
+        'gift_card_refunded',
         'payment_status',
         'shipping_address',
         'tracking_number',
@@ -51,6 +60,8 @@ class Order extends Model
         'total' => 'decimal:2',
         'gift_card_amount' => 'decimal:2',
         'gift_card_returned_at' => 'datetime',
+        'refunded_amount' => 'decimal:2',
+        'gift_card_refunded' => 'decimal:2',
         'shipping_address' => 'array',
     ];
 
@@ -64,6 +75,11 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function returns(): HasMany
+    {
+        return $this->hasMany(OrderReturn::class)->latest('id');
+    }
+
     public function giftCard(): BelongsTo
     {
         return $this->belongsTo(GiftCard::class);
@@ -73,6 +89,37 @@ class Order extends Model
     public function amountDue(): float
     {
         return round($this->total - $this->gift_card_amount, 2);
+    }
+
+    /** The cash that was taken and not given back. */
+    public function refundableCash(): float
+    {
+        return $this->payment_status === 'paid' ? max(0, round($this->amountDue() - $this->refunded_amount, 2)) : 0.0;
+    }
+
+    /** What a refund can be at most, with what can go back on the gift card. */
+    public function refundable(): float
+    {
+        return round($this->refundableCash() + ($this->gift_card_returned_at ? 0 : $this->gift_card_amount - $this->gift_card_refunded), 2);
+    }
+
+    /** @return array<int, int> order item id => how many of it are not in a return yet */
+    public function returnable(): array
+    {
+        $left = $this->items->pluck('qty', 'id')->all();
+        foreach ($this->returns->where('status', '!=', OrderReturn::REJECTED) as $return) {
+            foreach ($return->items as $line) {
+                $left[$line['order_item_id']] = max(0, ($left[$line['order_item_id']] ?? 0) - $line['qty']);
+            }
+        }
+
+        return $left;
+    }
+
+    /** Customers can ask once they have the goods; the store can open a return at any time. */
+    public function customerMayReturn(): bool
+    {
+        return in_array($this->status, ['shipped', 'completed'], true) && array_sum($this->returnable()) > 0;
     }
 
     /**
@@ -90,9 +137,11 @@ class Order extends Model
             if (! $card = GiftCard::lockForUpdate()->find($this->gift_card_id)) {
                 return;
             }
-            $amount = $cancelled ? (float) $this->gift_card_amount : min((float) $this->gift_card_amount, (float) $card->remaining_balance);
+            // Returns may have put a part of it back before.
+            $used = $this->gift_card_amount - $this->gift_card_refunded;
+            $amount = round($cancelled ? $used : min($used, (float) $card->remaining_balance), 2);
             $card->update(['remaining_balance' => $card->remaining_balance + ($cancelled ? $amount : -$amount)]);
-            $this->update(['gift_card_returned_at' => $cancelled ? now() : null, 'gift_card_amount' => $amount]);
+            $this->update(['gift_card_returned_at' => $cancelled ? now() : null, 'gift_card_amount' => $amount + $this->gift_card_refunded]);
             ActivityLog::log('order.gift_card', "Order #{$this->order_number}: " . $this->money($amount) . ($cancelled ? ' went back to' : ' taken again from') . " gift card {$card->ending()}", $this);
         });
     }
@@ -109,6 +158,13 @@ class Order extends Model
     public function phone(): ?string
     {
         return is_string($this->shipping_address) && preg_match('/^Phone:\s*(\S.*)$/m', $this->shipping_address, $match) ? trim($match[1]) : null;
+    }
+
+    /** @return array{address: string, country_code: string}|array{} the street address and country of OrderWriter::address() */
+    public function addressParts(): array
+    {
+        return is_string($this->shipping_address) && preg_match('/^[^\n]*\n(.+)\n([A-Z]{2})(\nPhone:.*)?$/s', $this->shipping_address, $match)
+            ? ['address' => $match[1], 'country_code' => $match[2]] : [];
     }
 
     /**

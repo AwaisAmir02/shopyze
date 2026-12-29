@@ -6,6 +6,7 @@ use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\CustomerAuthController;
 use App\Http\Controllers\Storefront\CustomerController;
+use App\Http\Controllers\Storefront\OrderReturnController;
 use App\Http\Controllers\Storefront\PasswordResetController;
 use App\Http\Controllers\Storefront\NewsletterController;
 use App\Http\Controllers\Storefront\PageController;
@@ -73,6 +74,8 @@ Route::post('/register', [CustomerAuthController::class, 'register'])->middlewar
 // Customer Protected Account Routes
 Route::middleware(['auth:customer'])->group(function () {
     Route::get('/account', [CustomerController::class, 'index'])->name('account.index');
+    Route::get('/account/orders/{order}/return', [OrderReturnController::class, 'create'])->name('account.return');
+    Route::post('/account/orders/{order}/return', [OrderReturnController::class, 'store'])->middleware('throttle:20,10,returns')->name('account.return.store');
 
     // Wishlist
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');

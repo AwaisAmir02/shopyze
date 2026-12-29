@@ -7,6 +7,7 @@ import { initBulkSelect } from './bulk-select';
 import { initLineCharts } from './line-chart';
 import { initRepeatRows } from './repeat-rows';
 import { initAdminSearch } from './admin-search';
+import { initOrderForms } from './order-form';
 import { initShowWhen, initCheckLists } from './form-options';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -18,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initLineCharts();
     initRepeatRows();
     initAdminSearch();
+    initOrderForms();
     initShowWhen();
     initCheckLists();
 });

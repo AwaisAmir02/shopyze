@@ -6,10 +6,10 @@
 <body style="margin:0; padding:0; background:#f4f5f1; font-family: -apple-system, Segoe UI, Arial, sans-serif; color:#1c211d;">
     <div style="max-width:560px; margin:0 auto; padding:32px 24px;">
         <h1 style="font-size:20px; margin:0 0 4px;">{{ $tenant->name }}</h1>
-        <p style="font-size:13px; color:#5c655e; margin:0 0 24px;">Order confirmation</p>
+        <p style="font-size:13px; color:#5c655e; margin:0 0 24px;">{{ empty($invoice) ? 'Order confirmation' : 'Invoice' }}</p>
 
         <div style="background:#ffffff; border:1px solid #e3e5df; border-radius:12px; padding:24px;">
-            <h2 style="font-size:16px; margin:0 0 4px;">Thanks for your order, {{ $order->customer?->name ?? 'valued customer' }}!</h2>
+            <h2 style="font-size:16px; margin:0 0 4px;">{{ empty($invoice) ? 'Thanks for your order' : 'Here is your order' }}, {{ $order->customer?->name ?? 'valued customer' }}!</h2>
             <p style="font-size:13px; color:#5c655e; margin:0 0 20px;">
                 Order <strong>#{{ $order->order_number }}</strong> was placed on {{ $order->created_at->format('M d, Y \a\t H:i') }}.
             </p>
@@ -40,12 +40,16 @@
                 @endif
             </table>
             @if($order->payment_status === 'pending')
-                <p style="font-size:13px; margin:16px 0 0;">Cash on Delivery: please have <strong>{{ $order->money($order->amountDue()) }}</strong> ready when your order arrives.</p>
+                @if($order->shipping_method === \App\Models\Order::PICKUP)
+                    <p style="font-size:13px; margin:16px 0 0;">Please pay <strong>{{ $order->money($order->amountDue()) }}</strong> in cash when you collect your order.</p>
+                @else
+                    <p style="font-size:13px; margin:16px 0 0;">Cash on Delivery: please have <strong>{{ $order->money($order->amountDue()) }}</strong> ready when your order arrives.</p>
+                @endif
             @endif
         </div>
 
         <div style="background:#ffffff; border:1px solid #e3e5df; border-radius:12px; padding:24px; margin-top:16px; font-size:13px;">
-            <h2 style="font-size:14px; margin:0 0 8px;">Delivering to</h2>
+            <h2 style="font-size:14px; margin:0 0 8px;">{{ $order->shipping_method === \App\Models\Order::PICKUP ? 'For' : 'Delivering to' }}</h2>
             {!! nl2br(e($order->shipping_address)) !!}
         </div>
 

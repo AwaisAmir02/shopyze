@@ -55,6 +55,12 @@
                                 @if($o->tracking_number)
                                     <span class="block text-xs text-slate-500 mt-1.5">Tracking: {{ $o->tracking_number }}</span>
                                 @endif
+                                @foreach($o->returns as $return)
+                                    <span class="block text-xs text-slate-500 mt-1.5">Return {{ $return->status }}{{ $return->refund_amount > 0 ? ': ' . $o->money($return->refund_amount) : '' }}</span>
+                                @endforeach
+                                @if($o->customerMayReturn())
+                                    <a href="{{ route('storefront.account.return', $o->id) }}" class="block text-xs font-semibold text-indigo-600 hover:text-indigo-800 mt-1.5">Request a return</a>
+                                @endif
                             </td>
                             <td class="px-6 py-4">
                                 @if($o->payment_status === 'paid')

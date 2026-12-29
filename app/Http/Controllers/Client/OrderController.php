@@ -6,7 +6,9 @@ use App\Http\Controllers\Client\Concerns\ListsRecords;
 use App\Http\Controllers\Controller;
 use App\Mail\Orders\OrderStatusChanged;
 use App\Models\ActivityLog;
+use App\Models\DraftOrder;
 use App\Models\Order;
+use App\Models\OrderReturn;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -30,21 +32,25 @@ class OrderController extends Controller
 
         return view('client.orders.index', [
             'orders' => $orders->paginate(15)->withQueryString(),
+            'openReturns' => OrderReturn::where('status', OrderReturn::REQUESTED)->count(),
+            'drafts' => DraftOrder::count(),
             'filters' => array_filter(array_map(fn ($key) => $this->filterText($request, $key), array_combine(self::FILTERS, self::FILTERS))),
         ]);
     }
 
-    private const FILTERS = ['search', 'status', 'payment_status', 'from', 'to'];
+    private const FILTERS = ['search', 'status', 'payment_status', 'from', 'to', 'source', 'returns'];
 
     /** The orders that the filters of the list leave. */
     private function filtered(Request $request): Builder
     {
-        [$search, $status, $payment, $from, $to] = array_map(fn ($key) => $this->filterText($request, $key), self::FILTERS);
+        [$search, $status, $payment, $from, $to, $source, $returns] = array_map(fn ($key) => $this->filterText($request, $key), self::FILTERS);
 
         return Order::query()
             ->when($search !== '', fn ($q) => $q->search($search))
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->when($payment !== '', fn ($q) => $q->where('payment_status', $payment))
+            ->when($source !== '', fn ($q) => $q->where('source', $source))
+            ->when($returns !== '', fn ($q) => $q->whereHas('returns', fn ($q) => $q->whereIn('status', $returns === 'open' ? OrderReturn::OPEN : [$returns])))
             ->when($this->day($from), fn ($q, $day) => $q->where('created_at', '>=', $day))
             ->when($this->day($to), fn ($q, $day) => $q->where('created_at', '<', $day->addDay()));
     }
@@ -64,15 +70,15 @@ class OrderController extends Controller
                     $order->order_number, $order->created_at->format('Y-m-d H:i'), $order->status, $order->payment_status,
                     $order->customer?->name, $order->customer?->email, $order->phone(), $order->shipping_address,
                     $order->items->map(fn ($item) => "{$item->qty} x {$item->label()}")->join('; '),
-                    $order->subtotal, $order->coupon_discount, $order->shipping_cost, $order->tax_cost, $order->total, $order->gift_card_amount,
-                    $order->currency_code, $order->shipping_method, $order->tracking_number,
+                    $order->subtotal, $order->coupon_discount, $order->shipping_cost, $order->tax_cost, $order->total, $order->gift_card_amount, $order->refunded_amount + $order->gift_card_refunded,
+                    $order->currency_code, $order->shipping_method, $order->tracking_number, Order::SOURCES[$order->source] ?? $order->source,
                 ];
             }
         };
 
         return Csv::download('orders-' . now()->format('Y-m-d') . '.csv', [
             'Order', 'Placed', 'Status', 'Payment', 'Customer', 'Email', 'Phone', 'Delivery address', 'Items',
-            'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Gift card', 'Currency', 'Shipping method', 'Tracking number',
+            'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Gift card', 'Refunded', 'Currency', 'Shipping method', 'Tracking number', 'Made in',
         ], $rows());
     }
 
@@ -81,7 +87,8 @@ class OrderController extends Controller
      */
     public function show(Order $order)
     {
-        $order->load(['customer', 'items.product.images', 'items.variant', 'giftCard']);
+        $order->load(['customer', 'items.product.images', 'items.variant', 'giftCard', 'returns']);
+        $order->returns->each->setRelation('order', $order);
 
         return view('client.orders.show', [
             'order' => $order,

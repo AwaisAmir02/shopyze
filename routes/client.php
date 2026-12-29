@@ -17,7 +17,9 @@ use App\Http\Controllers\Client\PasswordResetController;
 use App\Http\Controllers\Client\DashboardController;
 use App\Http\Controllers\Client\ProductController;
 use App\Http\Controllers\Client\CategoryController;
+use App\Http\Controllers\Client\DraftOrderController;
 use App\Http\Controllers\Client\OrderController;
+use App\Http\Controllers\Client\OrderReturnController;
 use App\Http\Controllers\Client\CouponController;
 use App\Http\Controllers\Client\CustomerController;
 use App\Http\Controllers\Client\CustomerSegmentController;
@@ -75,6 +77,16 @@ Route::middleware(['auth:client'])->group(function () {
 
     // Order Fulfillment
     Route::middleware('client.permission:orders')->group(function () {
+        // Orders the store writes itself
+        Route::get('orders/products', [DraftOrderController::class, 'products'])->name('orders.products');
+        Route::get('orders/customers', [DraftOrderController::class, 'customers'])->name('orders.customers');
+        Route::post('orders/quote', [DraftOrderController::class, 'quote'])->name('orders.quote');
+        Route::resource('orders/drafts', DraftOrderController::class)->except('show')->names('orders.drafts');
+
+        Route::post('orders/{order}/returns', [OrderReturnController::class, 'store'])->name('orders.returns.store');
+        Route::patch('returns/{return}/answer', [OrderReturnController::class, 'answer'])->name('orders.returns.answer');
+        Route::patch('returns/{return}/refund', [OrderReturnController::class, 'refund'])->name('orders.returns.refund');
+
         Route::get('orders/export', [OrderController::class, 'export'])->name('orders.export');
         Route::post('orders/bulk', [OrderController::class, 'bulk'])->name('orders.bulk');
         Route::post('orders/packing-slips', [OrderController::class, 'packingSlips'])->name('orders.packing-slips');

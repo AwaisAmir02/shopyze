@@ -11,7 +11,7 @@
         @endforeach
         <li class="relative pl-5">
             <span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-ink" aria-hidden="true"></span>
-            <p class="text-sm text-ink">Order placed</p>
+            <p class="text-sm text-ink">{{ $order->source === 'online' ? 'Order placed' : 'Order created' }}</p>
             <p class="text-xs text-muted">{{ $order->created_at->format('M d, Y H:i') }}@if($order->customer) · {{ $order->customer->name }}@endif</p>
         </li>
     </ol>

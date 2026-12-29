@@ -12,7 +12,7 @@
                 Back to Orders
             </a>
             <h1 class="text-2xl font-bold text-ink">Order #{{ $order->order_number }}</h1>
-            <p class="text-sm text-muted">Placed on {{ $order->created_at->format('F d, Y \a\t h:i A') }}</p>
+            <p class="text-sm text-muted">Placed on {{ $order->created_at->format('F d, Y \a\t h:i A') }}{{ $order->source === 'online' ? '' : ' · ' . (\App\Models\Order::SOURCES[$order->source] ?? $order->source) }}</p>
         </div>
         <a href="{{ route('client.orders.packing-slip', $order) }}" target="_blank" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface text-center">Packing slip</a>
     </div>
@@ -56,7 +56,7 @@
                     </div>
                     @if($order->coupon_discount > 0 || $order->coupon_code)
                         <div class="flex justify-between text-emerald-600 font-medium">
-                            <span>Coupon Discount{{ $order->coupon_code ? " ({$order->coupon_code})" : '' }}:</span>
+                            <span>{{ $order->source === 'online' || $order->coupon_code ? 'Coupon ' : '' }}Discount{{ $order->coupon_code ? " ({$order->coupon_code})" : '' }}:</span>
                             <span>-{{ $order->money($order->coupon_discount) }}</span>
                         </div>
                     @endif
@@ -82,8 +82,16 @@
                             <span>{{ $order->money($order->amountDue()) }}</span>
                         </div>
                     @endif
+                    @if($order->refunded_amount + $order->gift_card_refunded > 0)
+                        <div class="flex justify-between">
+                            <span>Refunded{{ $order->gift_card_refunded > 0 ? ' (' . $order->money($order->gift_card_refunded) . ' of it to the gift card)' : '' }}:</span>
+                            <span class="font-medium text-ink">-{{ $order->money($order->refunded_amount + $order->gift_card_refunded) }}</span>
+                        </div>
+                    @endif
                 </div>
             </div>
+
+            @include('client.orders.returns')
 
             <!-- Shipping Address -->
             <div class="bg-white border border-line rounded-2xl p-6 space-y-4">
@@ -105,7 +113,7 @@
                     @include('client.orders.payment-status')
                 </div>
                 @if($order->payment_status !== 'paid' && $order->status !== 'cancelled')
-                    <p class="text-sm text-muted mt-3">Collect <strong class="text-ink">{{ $order->money($order->amountDue()) }}</strong> in cash on delivery, then mark the order as paid.</p>
+                    <p class="text-sm text-muted mt-3">Collect <strong class="text-ink">{{ $order->money($order->amountDue()) }}</strong> {{ $order->shipping_method === \App\Models\Order::PICKUP ? 'in cash' : 'in cash on delivery' }}, then mark the order as paid.</p>
                     <form action="{{ route('client.orders.paid', $order) }}" method="POST" class="mt-4">
                         @csrf
                         @method('PATCH')

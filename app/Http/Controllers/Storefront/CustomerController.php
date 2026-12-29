@@ -14,7 +14,7 @@ class CustomerController extends Controller
     public function index()
     {
         $customer = Auth::guard('customer')->user();
-        $orders = $customer->orders()->orderBy('created_at', 'desc')->paginate(10);
+        $orders = $customer->orders()->with('items', 'returns')->orderBy('created_at', 'desc')->paginate(10);
 
         return view('storefront.account.index', compact('customer', 'orders'));
     }

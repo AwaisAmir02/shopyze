@@ -9,18 +9,16 @@ use App\Exceptions\CouponRefused;
 use App\Exceptions\GiftCardRefused;
 use App\Exceptions\InsufficientStock;
 use App\Models\AbandonedCheckout;
-use App\Models\Product;
-use App\Models\ProductVariant;
 use App\Models\Coupon;
 use App\Models\GiftCard;
 use App\Models\ShippingMethod;
 use App\Models\Customer;
 use App\Models\Order;
-use App\Models\OrderItem;
 use App\Mail\Orders\OrderPlaced;
 use App\Plugins\StorePlugins;
 use App\Services\Checkout\AbandonedCheckouts;
 use App\Services\Checkout\CartTotals;
+use App\Services\Orders\OrderWriter;
 use App\Services\Storefront\ShopEvent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -255,10 +253,8 @@ class CheckoutController extends Controller
                     }
                 }
 
-                // Create Order
-                $order = Order::create([
+                $order = OrderWriter::write([
                     'customer_id' => $customer->id,
-                    'order_number' => 'ORD-' . strtoupper(Str::random(8)),
                     'subtotal' => $totals->subtotal,
                     'coupon_discount' => $totals->discount,
                     'coupon_code' => $coupon?->code,
@@ -269,35 +265,10 @@ class CheckoutController extends Controller
                     'gift_card_id' => $card?->id,
                     'gift_card_amount' => $totals->gift_card,
                     'currency_code' => Currency::current(),
-                    'status' => 'pending',
                     // Nothing to collect when the gift card covers it all.
                     'payment_status' => $card && $totals->due <= 0 ? 'paid' : 'pending',
-                    'shipping_address' => "{$request->name}\n{$request->address}\n" . strtoupper($request->country_code) . "\nPhone: {$request->phone}",
-                ]);
-
-                // Create Order Items and update product stock
-                foreach($cart as $item) {
-                    OrderItem::create([
-                        'order_id' => $order->id,
-                        'product_id' => $item['product_id'],
-                        'variant_id' => $item['variant_id'],
-                        'qty' => $item['qty'],
-                        'price' => $item['price'],
-                    ]);
-
-                    // Decrement stock levels
-                    if ($item['variant_id']) {
-                        $variant = ProductVariant::find($item['variant_id']);
-                        if ($variant) {
-                            $variant->decrement('stock_qty', $item['qty']);
-                        }
-                    } else {
-                        $product = Product::find($item['product_id']);
-                        if ($product) {
-                            $product->decrement('stock_qty', $item['qty']);
-                        }
-                    }
-                }
+                    'shipping_address' => OrderWriter::address($request->name, $request->address, $request->country_code, $request->phone),
+                ], $cart);
 
                 // Track coupon usage
                 $coupon?->increment('used_count');
@@ -396,22 +367,9 @@ class CheckoutController extends Controller
      */
     private function assertStockAvailable(array $cart): void
     {
-        $problems = [];
-
-        foreach ($cart as $item) {
-            $row = $item['variant_id']
-                ? ProductVariant::where('product_id', $item['product_id'])->lockForUpdate()->find($item['variant_id'])
-                : Product::lockForUpdate()->find($item['product_id']);
-
-            $available = $row ? (int) $row->stock_qty : 0;
-
-            if ($available < (int) $item['qty']) {
-                $label = $item['name'] . (! empty($item['variant_name']) ? " ({$item['variant_name']})" : '');
-                $problems[] = $available > 0
-                    ? "Only {$available} left of {$label} (you have {$item['qty']} in your bag)."
-                    : "{$label} is now out of stock.";
-            }
-        }
+        $problems = array_map(fn ($line) => $line['available'] > 0
+            ? "Only {$line['available']} left of {$line['label']} (you have {$line['wanted']} in your bag)."
+            : "{$line['label']} is now out of stock.", OrderWriter::lockStock($cart));
 
         if ($problems) {
             throw new InsufficientStock(implode(' ', $problems) . ' Please update your bag and try again.');
