@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Support\Currency;
 use App\Support\TenantRule;
 use App\Exceptions\CouponRefused;
+use App\Exceptions\GiftCardRefused;
 use App\Exceptions\InsufficientStock;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Coupon;
+use App\Models\GiftCard;
 use App\Models\ShippingMethod;
 use App\Models\Customer;
 use App\Models\Order;
@@ -45,15 +47,26 @@ class CheckoutController extends Controller
             session()->forget('coupon');
             $coupon = null;
         }
+        $giftCard = $this->giftCard();
+        $giftCardProblem = $giftCard?->problem();
+        if ($giftCardProblem) {
+            session()->forget('gift_card');
+            $giftCard = null;
+        } elseif ($giftCard) {
+            // What the shopper sees now is what they agree to (placeOrder()).
+            session()->put('gift_card.balance', $giftCard->remaining_balance);
+        }
         $shippingMethods = ShippingMethod::all();
         $country = old('country_code', Currency::country());
         $totals = CartTotals::of($cart, $shippingMethods->firstWhere('id', old('shipping_method_id')) ?? $shippingMethods->first(),
-            is_string($country) && strlen($country) === 2 ? strtoupper($country) : null, $coupon)->toArray();
+            is_string($country) && strlen($country) === 2 ? strtoupper($country) : null, $coupon, $giftCard)->toArray();
 
         return view('storefront.checkout.index', compact(
             'cart',
             'coupon',
             'couponProblem',
+            'giftCard',
+            'giftCardProblem',
             'shippingMethods',
             'totals'
         ));
@@ -69,7 +82,7 @@ class CheckoutController extends Controller
         $cart = session()->get('cart', []);
         abort_if(count($cart) === 0, 409, 'Your shopping bag is empty.');
 
-        $totals = CartTotals::of($cart, ShippingMethod::findOrFail($data['shipping_method_id']), strtoupper($data['country_code']), $this->usableCoupon($cart))->toArray();
+        $totals = CartTotals::of($cart, ShippingMethod::findOrFail($data['shipping_method_id']), strtoupper($data['country_code']), $this->usableCoupon($cart), $this->giftCard()?->problem() ? null : $this->giftCard())->toArray();
 
         return response()->json(array_map(fn ($amount) => Currency::format($amount), $totals));
     }
@@ -80,6 +93,14 @@ class CheckoutController extends Controller
         $applied = session()->get('coupon');
 
         return $applied ? Coupon::find($applied['coupon_id']) : null;
+    }
+
+    /** The gift card entered in this browser, as it is now. */
+    private function giftCard(): ?GiftCard
+    {
+        $entered = session()->get('gift_card');
+
+        return $entered ? GiftCard::find($entered['id']) : null;
     }
 
     private function usableCoupon(array $cart): ?Coupon
@@ -117,6 +138,26 @@ class CheckoutController extends Controller
     {
         session()->forget('coupon');
         return redirect()->route('storefront.checkout.index')->with('success', 'Coupon removed.');
+    }
+
+    public function applyGiftCard(Request $request)
+    {
+        $request->validate(['gift_card_code' => 'required|string|max:100']);
+
+        $card = GiftCard::where('code', GiftCard::cleanCode($request->input('gift_card_code')))->first();
+        if ($problem = $card ? $card->problem() : 'We do not know this gift card code.') {
+            return redirect()->route('storefront.checkout.index')->with('error', $problem);
+        }
+        session()->put('gift_card', ['id' => $card->id, 'balance' => $card->remaining_balance]);
+
+        return redirect()->route('storefront.checkout.index')->with('success', 'Gift card added.');
+    }
+
+    public function removeGiftCard()
+    {
+        session()->forget('gift_card');
+
+        return redirect()->route('storefront.checkout.index')->with('success', 'Gift card removed.');
     }
 
     /**
@@ -159,7 +200,8 @@ class CheckoutController extends Controller
                 if ($hadCoupon && ($problem = $coupon ? $coupon->problemWith($cart) : 'This coupon is no longer available.')) {
                     throw new CouponRefused($problem);
                 }
-                $totals = CartTotals::of($cart, $shippingMethod, strtoupper($request->country_code), $coupon);
+                $card = $this->lockGiftCard();
+                $totals = CartTotals::of($cart, $shippingMethod, strtoupper($request->country_code), $coupon, $card);
 
                 $customer = auth('customer')->user();
 
@@ -197,9 +239,12 @@ class CheckoutController extends Controller
                     'shipping_cost' => $totals->shipping,
                     'tax_cost' => $totals->tax,
                     'total' => $totals->total,
+                    'gift_card_id' => $card?->id,
+                    'gift_card_amount' => $totals->gift_card,
                     'currency_code' => Currency::current(),
                     'status' => 'pending',
-                    'payment_status' => 'pending',
+                    // Nothing to collect when the gift card covers it all.
+                    'payment_status' => $card && $totals->due <= 0 ? 'paid' : 'pending',
                     'shipping_address' => "{$request->name}\n{$request->address}\n" . strtoupper($request->country_code) . "\nPhone: {$request->phone}",
                 ]);
 
@@ -229,11 +274,15 @@ class CheckoutController extends Controller
 
                 // Track coupon usage
                 $coupon?->increment('used_count');
+                $card?->decrement('remaining_balance', $totals->gift_card);
 
                 return $order;
             });
         } catch (InsufficientStock $e) {
             return redirect()->route('storefront.cart.index')->with('error', $e->getMessage());
+        } catch (GiftCardRefused $e) {
+            return redirect()->route('storefront.checkout.index')->withInput($request->except('password', 'password_confirmation'))
+                ->with('error', $e->getMessage() . ' Please check what is left to pay and place the order again.');
         } catch (CouponRefused $e) {
             // The shopper agreed to a total with the discount: show the new one before ordering.
             session()->forget('coupon');
@@ -244,7 +293,7 @@ class CheckoutController extends Controller
 
         // Clear session cart/coupon
         session()->forget('cart');
-        session()->forget('coupon');
+        session()->forget(['coupon', 'gift_card']);
         session()->push(self::PLACED_ORDERS, $order->id);
 
         $order->loadMissing('customer');
@@ -265,6 +314,29 @@ class CheckoutController extends Controller
             ->with('plugin_events', $plugins->tell(fn () => ShopEvent::orderPlaced($order)));
 
         return $accountNote ? $redirect->with('error', $accountNote) : $redirect;
+    }
+
+    /**
+     * The gift card entered in this browser, held until the order is written
+     * so that its credit isn't spent twice.
+     *
+     * @throws GiftCardRefused when it can no longer pay what the shopper saw
+     */
+    private function lockGiftCard(): ?GiftCard
+    {
+        if (! $entered = session('gift_card')) {
+            return null;
+        }
+        $card = GiftCard::lockForUpdate()->find($entered['id']);
+        if ($problem = $card ? $card->problem() : 'This gift card is no longer available.') {
+            session()->forget('gift_card');
+            throw new GiftCardRefused($problem . ' It was removed.');
+        }
+        if ((float) $card->remaining_balance < (float) $entered['balance']) {
+            throw new GiftCardRefused('The credit on your gift card was used elsewhere in the meantime.');
+        }
+
+        return $card;
     }
 
     /**

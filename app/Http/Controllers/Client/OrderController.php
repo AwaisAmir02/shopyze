@@ -64,7 +64,7 @@ class OrderController extends Controller
                     $order->order_number, $order->created_at->format('Y-m-d H:i'), $order->status, $order->payment_status,
                     $order->customer?->name, $order->customer?->email, $order->phone(), $order->shipping_address,
                     $order->items->map(fn ($item) => "{$item->qty} x {$item->label()}")->join('; '),
-                    $order->subtotal, $order->coupon_discount, $order->shipping_cost, $order->tax_cost, $order->total,
+                    $order->subtotal, $order->coupon_discount, $order->shipping_cost, $order->tax_cost, $order->total, $order->gift_card_amount,
                     $order->currency_code, $order->shipping_method, $order->tracking_number,
                 ];
             }
@@ -72,7 +72,7 @@ class OrderController extends Controller
 
         return Csv::download('orders-' . now()->format('Y-m-d') . '.csv', [
             'Order', 'Placed', 'Status', 'Payment', 'Customer', 'Email', 'Phone', 'Delivery address', 'Items',
-            'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Currency', 'Shipping method', 'Tracking number',
+            'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Gift card', 'Currency', 'Shipping method', 'Tracking number',
         ], $rows());
     }
 
@@ -81,7 +81,7 @@ class OrderController extends Controller
      */
     public function show(Order $order)
     {
-        $order->load(['customer', 'items.product.images', 'items.variant']);
+        $order->load(['customer', 'items.product.images', 'items.variant', 'giftCard']);
 
         return view('client.orders.show', [
             'order' => $order,
@@ -133,6 +133,8 @@ class OrderController extends Controller
 
         $order->update(['status' => $status]);
         ActivityLog::log('order.status_changed', "Order #{$order->order_number} status: {$previous} → {$status}", $order);
+
+        $order->settleGiftCard();
 
         $order->loadMissing('customer');
         if ($order->customer?->email) {

@@ -3,6 +3,7 @@
 namespace App\Services\Customers;
 
 use App\Models\Customer;
+use App\Models\Order;
 use App\Support\Currency;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -68,9 +69,9 @@ final class CustomerFilters
         return $customers
             ->when($tag !== null, fn ($q) => $q->withTag($tag))
             ->when($orders || $from || $to, fn ($q) => $q->whereHas('orders', $placed, '>=', (int) ($orders ?: 1)))
-            ->when($spent, fn ($q) => $q->whereIn('customers.id', $placed(\App\Models\Order::query())->select('customer_id')->whereNotNull('customer_id')
+            ->when($spent, fn ($q) => $q->whereIn('customers.id', $placed(Order::query())->select('customer_id')->whereNotNull('customer_id')
                 ->where('payment_status', 'paid')->where(fn ($q) => $q->where('currency_code', Currency::current())->orWhereNull('currency_code'))
-                ->groupBy('customer_id')->havingRaw('SUM(total) >= ?', [$spent])));
+                ->groupBy('customer_id')->havingRaw('SUM(' . Order::MONEY_SQL . ') >= ?', [$spent])));
     }
 
     public function customers(): Builder

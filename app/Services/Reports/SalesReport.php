@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
  * The current store's sales over some whole days, next to the same number of
  * days before them. Money is that of paid orders, counted on the day the
  * order was placed, and only in the store's present currency: amounts in
- * another one can't be added to it.
+ * another one can't be added to it. What a gift card paid is not money.
  */
 class SalesReport
 {
@@ -34,7 +34,7 @@ class SalesReport
             ->where('created_at', '<', $this->to->copy()->addDay())
             ->selectRaw('DATE(created_at) as day, COUNT(*) as orders')
             ->selectRaw("SUM(payment_status = 'paid' AND {$this->currencySql()}) as paid", [Currency::current()])
-            ->selectRaw("SUM(CASE WHEN payment_status = 'paid' AND {$this->currencySql()} THEN total ELSE 0 END) as revenue", [Currency::current()])
+            ->selectRaw("SUM(CASE WHEN payment_status = 'paid' AND {$this->currencySql()} THEN {$this->moneySql()} ELSE 0 END) as revenue", [Currency::current()])
             ->groupBy('day')->toBase()->get()->keyBy('day');
     }
 
@@ -139,7 +139,7 @@ class SalesReport
         $rows = Order::query()->whereNotNull('customer_id')->where('status', '!=', 'cancelled')->tap($this->placed(...))
             ->selectRaw("EXISTS ({$before->toSql()}) as returning_customer", $before->getBindings())
             ->selectRaw('COUNT(DISTINCT customer_id) as customers, COUNT(*) as orders')
-            ->selectRaw("SUM(CASE WHEN payment_status = 'paid' AND {$this->currencySql()} THEN total ELSE 0 END) as revenue", [Currency::current()])
+            ->selectRaw("SUM(CASE WHEN payment_status = 'paid' AND {$this->currencySql()} THEN {$this->moneySql()} ELSE 0 END) as revenue", [Currency::current()])
             ->groupBy('returning_customer')->toBase()->get()->keyBy('returning_customer');
         $side = fn (int $key) => ['customers' => (int) ($rows[$key]->customers ?? 0), 'orders' => (int) ($rows[$key]->orders ?? 0), 'revenue' => (float) ($rows[$key]->revenue ?? 0)];
 
@@ -176,6 +176,11 @@ class SalesReport
 
             return (object) ['date' => $date, 'orders' => (int) ($row->orders ?? 0), 'paid' => (int) ($row->paid ?? 0), 'revenue' => (float) ($row->revenue ?? 0)];
         });
+    }
+
+    private function moneySql(): string
+    {
+        return Order::MONEY_SQL;
     }
 
     /** Orders from before currencies were recorded have none, and are in the store's. */

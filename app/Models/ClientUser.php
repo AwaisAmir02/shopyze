@@ -22,7 +22,7 @@ class ClientUser extends Authenticatable
         'products' => ['Products', 'Products and categories'],
         'orders' => ['Orders', 'Orders, their status and payment'],
         'customers' => ['Customers', 'Customers, their tags, notes and segments'],
-        'coupons' => ['Discounts', 'Coupon codes'],
+        'coupons' => ['Discounts', 'Coupon codes and gift cards'],
         'posts' => ['Blog', 'Blog posts'],
         'media' => ['Media library', 'All images of the store'],
         'settings' => ['Settings', 'Shipping and tax'],

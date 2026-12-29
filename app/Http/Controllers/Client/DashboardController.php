@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Order;
 use App\Services\Reports\SalesReport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -21,7 +22,7 @@ class DashboardController extends Controller
             // Models are globally scoped to current tenant via TenantScope/BelongsToTenant trait
             'stats' => [
                 'total_products' => Product::count(),
-                'awaiting_payment' => Order::where('payment_status', 'pending')->where('status', '!=', 'cancelled')->sum('total'),
+                'awaiting_payment' => Order::where('payment_status', 'pending')->where('status', '!=', 'cancelled')->sum(DB::raw(Order::MONEY_SQL)),
                 'pending_orders' => Order::where('status', 'pending')->count(),
             ],
             'recentOrders' => Order::with('customer')->orderBy('created_at', 'desc')->limit(5)->get(),

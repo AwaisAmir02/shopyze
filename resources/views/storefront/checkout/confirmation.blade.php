@@ -33,9 +33,15 @@
             <span>Date Placed:</span>
             <span class="text-slate-950 font-semibold">{{ $order->created_at->format('M d, Y H:i') }}</span>
         </div>
+        @if($order->gift_card_amount > 0)
+            <div class="flex justify-between">
+                <span>Gift Card:</span>
+                <span class="text-slate-950 font-semibold">-{{ $order->money($order->gift_card_amount) }}</span>
+            </div>
+        @endif
         <div class="flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-slate-950">
             <span>{{ $order->payment_status === 'paid' ? 'Amount Paid:' : 'To Pay on Delivery:' }}</span>
-            <span class="text-indigo-600">{{ $order->money($order->total) }}</span>
+            <span class="text-indigo-600">{{ $order->money($order->payment_status === 'paid' ? $order->total : $order->amountDue()) }}</span>
         </div>
 
         <div class="pt-4 border-t border-slate-200 space-y-2">

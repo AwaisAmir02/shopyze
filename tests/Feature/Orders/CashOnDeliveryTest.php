@@ -136,7 +136,7 @@ class CashOnDeliveryTest extends StoreTestCase
                     ])->assertSessionHasNoErrors();
 
                     $order = Order::sole();
-                    $placed = array_map($order->money(...), ['subtotal' => $order->subtotal, 'discount' => $order->coupon_discount, 'shipping' => $order->shipping_cost, 'tax' => $order->tax_cost, 'total' => $order->total]);
+                    $placed = array_map($order->money(...), ['subtotal' => $order->subtotal, 'discount' => $order->coupon_discount, 'shipping' => $order->shipping_cost, 'tax' => $order->tax_cost, 'total' => $order->total, 'gift_card' => 0, 'due' => $order->amountDue()]);
                     $this->assertSame($placed, $shown, json_encode([$price, $qty, $coupon, $country]));
                     $order->delete();
                 }

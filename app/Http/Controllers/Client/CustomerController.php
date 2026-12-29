@@ -6,11 +6,13 @@ use App\Http\Controllers\Client\Concerns\ListsRecords;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\CustomerSegment;
+use App\Models\Order;
 use App\Services\Customers\CustomerFilters;
 use App\Support\Csv;
 use App\Support\Currency;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /** The store's shoppers (whoever ordered or made an account), with the store's own note and tags. */
@@ -43,7 +45,7 @@ class CustomerController extends Controller
         $query = $this->filtered($filters, $this->filterText($request, 'search'))->with('latestOrder')
             ->withCount(['orders' => fn ($q) => $q->where('status', '!=', 'cancelled')])
             ->withSum(['orders as paid' => fn ($q) => $q->where('status', '!=', 'cancelled')->where('payment_status', 'paid')
-                ->where(fn ($q) => $q->where('currency_code', Currency::current())->orWhereNull('currency_code'))], 'total');
+                ->where(fn ($q) => $q->where('currency_code', Currency::current())->orWhereNull('currency_code'))], DB::raw(Order::MONEY_SQL));
 
         $rows = function () use ($query) {
             foreach ($query->lazyById(200) as $customer) {
@@ -75,7 +77,7 @@ class CustomerController extends Controller
     {
         // Paid orders only, per currency: a store may have changed its currency.
         $paid = $customer->orders()->where('payment_status', 'paid')->where('status', '!=', 'cancelled')
-            ->selectRaw('currency_code, SUM(total) as total')->groupBy('currency_code')->toBase()->pluck('total', 'currency_code');
+            ->selectRaw('currency_code, SUM(' . Order::MONEY_SQL . ') as total')->groupBy('currency_code')->toBase()->pluck('total', 'currency_code');
 
         return view('client.customers.show', [
             'customer' => $customer,

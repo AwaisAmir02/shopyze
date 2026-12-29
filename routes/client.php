@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Client\BuilderController;
 use App\Http\Controllers\Client\PostController;
+use App\Http\Controllers\Client\GiftCardController;
 use App\Http\Controllers\Client\InvitationController;
 use App\Http\Controllers\Client\MediaController;
 use App\Http\Controllers\Client\NavigationController;
@@ -90,7 +91,15 @@ Route::middleware(['auth:client'])->group(function () {
     });
 
     // Promotional discount coupons
-    Route::resource('coupons', CouponController::class)->except(['show'])->middleware('client.permission:coupons');
+    Route::middleware('client.permission:coupons')->group(function () {
+        Route::resource('coupons', CouponController::class)->except(['show']);
+
+        // Credit the store gives away as codes
+        Route::get('gift-cards/export', [GiftCardController::class, 'export'])->name('gift-cards.export');
+        Route::get('gift-cards/import/example', [GiftCardController::class, 'importExample'])->name('gift-cards.import.example');
+        Route::post('gift-cards/import', [GiftCardController::class, 'import'])->name('gift-cards.import');
+        Route::resource('gift-cards', GiftCardController::class)->only(['index', 'create', 'store', 'show', 'update'])->parameters(['gift-cards' => 'card']);
+    });
 
     // Blog (the author is whoever created the post)
     Route::middleware('client.permission:posts')->group(function () {

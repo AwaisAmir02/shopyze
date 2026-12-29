@@ -35,9 +35,12 @@
                 <tr><td style="padding:2px 0; color:#5c655e;">Shipping ({{ $order->shipping_method ?? 'Standard' }})</td><td style="padding:2px 0; text-align:right;">{{ $order->money($order->shipping_cost) }}</td></tr>
                 <tr><td style="padding:2px 0; color:#5c655e;">Tax</td><td style="padding:2px 0; text-align:right;">{{ $order->money($order->tax_cost) }}</td></tr>
                 <tr><td style="padding:8px 0 0; font-weight:bold; border-top:1px solid #eceee7;">Total</td><td style="padding:8px 0 0; text-align:right; font-weight:bold; border-top:1px solid #eceee7;">{{ $order->money($order->total) }}</td></tr>
+                @if($order->gift_card_amount > 0)
+                    <tr><td style="padding:2px 0; color:#5c655e;">Paid with your gift card</td><td style="padding:2px 0; text-align:right;">-{{ $order->money($order->gift_card_amount) }}</td></tr>
+                @endif
             </table>
             @if($order->payment_status === 'pending')
-                <p style="font-size:13px; margin:16px 0 0;">Cash on Delivery: please have <strong>{{ $order->money($order->total) }}</strong> ready when your order arrives.</p>
+                <p style="font-size:13px; margin:16px 0 0;">Cash on Delivery: please have <strong>{{ $order->money($order->amountDue()) }}</strong> ready when your order arrives.</p>
             @endif
         </div>
 

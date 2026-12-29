@@ -3,6 +3,7 @@
 namespace App\Services\Checkout;
 
 use App\Models\Coupon;
+use App\Models\GiftCard;
 use App\Models\ShippingMethod;
 use App\Models\TaxSetting;
 
@@ -10,7 +11,7 @@ use App\Models\TaxSetting;
  * What a bag costs: the one calculation behind the total shown at checkout
  * and the order itself. Tax is on the goods after the coupon, not on
  * delivery. Without a delivery method or a country the parts that depend on
- * it are null.
+ * it are null. A gift card pays for part of the total or all of it.
  */
 final class CartTotals
 {
@@ -20,11 +21,16 @@ final class CartTotals
         public readonly ?float $shipping,
         public readonly ?float $tax,
         public readonly ?float $total,
+        public readonly ?float $gift_card,
+        public readonly ?float $due,
     ) {
     }
 
-    /** @param Coupon|null $coupon one that this bag can have (Coupon::problemWith()) */
-    public static function of(array $cart, ?ShippingMethod $method, ?string $country, ?Coupon $coupon = null): self
+    /**
+     * @param Coupon|null $coupon one that this bag can have (Coupon::problemWith())
+     * @param GiftCard|null $card one that can pay (GiftCard::problem())
+     */
+    public static function of(array $cart, ?ShippingMethod $method, ?string $country, ?Coupon $coupon = null, ?GiftCard $card = null): self
     {
         $subtotal = round(array_sum(array_map(fn ($item) => $item['price'] * $item['qty'], $cart)), 2);
         $discount = $coupon?->discountOn($cart) ?? 0.0;
@@ -33,8 +39,10 @@ final class CartTotals
         $shipping = $method ? ($coupon?->givesFreeShipping() ? 0.0 : (float) $method->cost) : null;
         $tax = $country === null ? null : round($goods * self::taxRate($country) / 100, 2);
 
-        return new self($subtotal, $discount, $shipping, $tax,
-            $shipping === null || $tax === null ? null : round($goods + $shipping + $tax, 2));
+        $total = $shipping === null || $tax === null ? null : round($goods + $shipping + $tax, 2);
+        $credit = $card ? ($total === null ? null : min($total, (float) $card->remaining_balance)) : 0.0;
+
+        return new self($subtotal, $discount, $shipping, $tax, $total, $credit, $total === null ? null : round($total - $credit, 2));
     }
 
     public static function taxRate(string $country): float
@@ -42,7 +50,7 @@ final class CartTotals
         return (float) (TaxSetting::where('country_code', $country)->where('is_active', true)->first()?->rate_percentage ?? 0);
     }
 
-    /** @return array{subtotal: float, discount: float, shipping: ?float, tax: ?float, total: ?float} */
+    /** @return array{subtotal: float, discount: float, shipping: ?float, tax: ?float, total: ?float, gift_card: ?float, due: ?float} */
     public function toArray(): array
     {
         return get_object_vars($this);

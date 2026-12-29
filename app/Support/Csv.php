@@ -21,6 +21,30 @@ final class Csv
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    /**
+     * The rows of an uploaded file, the first with the column names: row number => cells.
+     *
+     * @return \Generator<int, array<int, string>>
+     */
+    public static function rows(string $path): \Generator
+    {
+        $text = (string) file_get_contents($path);
+        $text = str_starts_with($text, "\xEF\xBB\xBF") ? substr($text, 3) : $text;
+        if (! mb_check_encoding($text, 'UTF-8')) {
+            $text = mb_convert_encoding($text, 'UTF-8', 'Windows-1252'); // what Excel saves as plain "CSV"
+        }
+        $first = strtok($text, "\r\n") ?: '';
+        // Some countries' spreadsheets separate by semicolon or tab.
+        $separator = collect([',', ';', "\t"])->sortByDesc(fn ($s) => substr_count($first, $s))->first();
+
+        $file = fopen('php://temp', 'r+');
+        fwrite($file, preg_replace('/\r\n?/', "\n", $text));
+        rewind($file);
+        for ($row = 1; ($cells = fgetcsv($file, null, $separator, escape: '')) !== false; $row++) {
+            yield $row => array_map(strval(...), $cells);
+        }
+    }
+
     /** Shoppers' texts end up in these files: one that a spreadsheet would run as a formula gets a ' in front. */
     public static function safe(mixed $value): string
     {

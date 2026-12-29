@@ -40,7 +40,7 @@
                     @if($order->payment_status === 'paid')
                         <p>Already paid</p>
                     @elseif($order->status !== 'cancelled')
-                        <p>To collect in cash: <strong>{{ $order->money($order->total) }}</strong></p>
+                        <p>To collect in cash: <strong>{{ $order->money($order->amountDue()) }}</strong></p>
                     @endif
                 </div>
             </div>

@@ -29,6 +29,8 @@ Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.in
 Route::get('/checkout/total', [CheckoutController::class, 'total'])->name('checkout.total');
 Route::post('/checkout/coupon', [CheckoutController::class, 'applyCoupon'])->name('checkout.coupon');
 Route::post('/checkout/coupon/remove', [CheckoutController::class, 'removeCoupon'])->name('checkout.coupon.remove');
+Route::post('/checkout/gift-card', [CheckoutController::class, 'applyGiftCard'])->middleware('throttle:20,10')->name('checkout.gift-card');
+Route::post('/checkout/gift-card/remove', [CheckoutController::class, 'removeGiftCard'])->name('checkout.gift-card.remove');
 Route::post('/checkout/place', [CheckoutController::class, 'placeOrder'])->name('checkout.place');
 Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, 'confirmation'])->name('checkout.confirmation');
 

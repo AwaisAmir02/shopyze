@@ -116,7 +116,7 @@
                         {{-- Also here: on phones the order summary comes after the button. --}}
                         <div class="flex justify-between text-sm font-black text-slate-900 border-t border-slate-200 mt-3 pt-3">
                             <span>Total to Pay:</span>
-                            <span data-total="total">{{ $totals['total'] === null ? '-' : \App\Support\Currency::format($totals['total']) }}</span>
+                            <span data-total="{{ $giftCard ? 'due' : 'total' }}">{{ $totals['due'] === null ? '-' : \App\Support\Currency::format($totals['due']) }}</span>
                         </div>
                         <p data-total-note class="text-slate-500 mt-1" @if($totals['total'] !== null) hidden @endif>Choose a delivery option and enter your 2-letter country code to see the total.</p>
                     </div>
@@ -159,6 +159,34 @@
                     </form>
                 @endif
             </div>
+
+            @if($giftCard || $giftCardProblem || \App\Models\GiftCard::where('is_active', true)->exists())
+                <!-- Gift card -->
+                <div class="bg-white border border-slate-100 rounded-3xl shadow-sm p-6 space-y-4">
+                    <h3 class="font-bold text-slate-900 text-sm">Have a Gift Card?</h3>
+                    @if($giftCardProblem)
+                        <p class="text-xs text-rose-600 font-semibold">{{ $giftCardProblem }} It was removed.</p>
+                    @endif
+                    @if($giftCard)
+                        <div class="p-3 bg-emerald-50 border border-emerald-150 rounded-xl flex items-center justify-between text-xs font-bold text-emerald-800">
+                            <span>Gift card {{ $giftCard->ending() }}<span class="block font-medium">{{ $giftCard->money($giftCard->remaining_balance) }} credit</span></span>
+                            <form action="{{ route('storefront.checkout.gift-card.remove') }}" method="POST">
+                                @csrf
+                                <button type="submit" class="text-rose-600 hover:underline">Remove</button>
+                            </form>
+                        </div>
+                    @else
+                        <form action="{{ route('storefront.checkout.gift-card') }}" method="POST" class="flex gap-2">
+                            @csrf
+                            <input type="text" name="gift_card_code" aria-label="Gift card code" placeholder="Gift card code" required maxlength="100" autocomplete="off"
+                                class="flex-1 min-w-0 px-3 py-2 border border-slate-200 rounded-lg text-xs uppercase focus:outline-none font-mono">
+                            <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg text-xs transition-colors">
+                                Apply
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            @endif
 
             <!-- Items & calculations -->
             <div class="bg-white border border-slate-100 rounded-3xl shadow-sm p-6 space-y-4">
@@ -203,6 +231,16 @@
                         <span>Total:</span>
                         <span class="text-indigo-650" data-total="total" aria-live="polite">{{ $totals['total'] === null ? '-' : \App\Support\Currency::format($totals['total']) }}</span>
                     </div>
+                    @if($giftCard)
+                        <div class="flex justify-between text-emerald-600 font-bold">
+                            <span>Gift Card:</span>
+                            <span>-<span data-total="gift_card">{{ $totals['gift_card'] === null ? '' : \App\Support\Currency::format($totals['gift_card']) }}</span></span>
+                        </div>
+                        <div class="flex justify-between text-sm font-black text-slate-900">
+                            <span>Left to Pay:</span>
+                            <span data-total="due">{{ $totals['due'] === null ? '-' : \App\Support\Currency::format($totals['due']) }}</span>
+                        </div>
+                    @endif
                     <p data-total-note class="text-[10px] text-slate-500" @if($totals['total'] !== null) hidden @endif>Choose a delivery option and enter your 2-letter country code to see the total.</p>
                 </div>
             </div>
@@ -224,7 +262,7 @@
         }
 
         function show(totals, message) {
-            ['shipping', 'tax', 'total'].forEach(function(key) { put(key, totals ? totals[key] : '-'); });
+            ['shipping', 'tax', 'total', 'gift_card', 'due'].forEach(function(key) { put(key, totals ? totals[key] : '-'); });
             notes.forEach(function(note) {
                 note.textContent = message || '';
                 note.hidden = !message;

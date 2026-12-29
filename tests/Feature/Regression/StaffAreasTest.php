@@ -14,7 +14,7 @@ class StaffAreasTest extends StoreTestCase
 {
     private const SCREENS = [
         'analytics' => ['analytics'], 'products' => ['products', 'categories', 'products/import'], 'orders' => ['orders', 'orders/export'],
-        'customers' => ['customers', 'customers/segments', 'customers/export'], 'coupons' => ['coupons'], 'posts' => ['posts'], 'media' => ['media'],
+        'customers' => ['customers', 'customers/segments', 'customers/export'], 'coupons' => ['coupons', 'gift-cards'], 'posts' => ['posts'], 'media' => ['media'],
         'settings' => ['settings', 'settings/tax'], 'support' => ['support'],
     ];
 

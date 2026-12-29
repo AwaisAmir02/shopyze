@@ -72,6 +72,16 @@
                         <span>Grand Total:</span>
                         <span class="text-accent-text">{{ $order->money($order->total) }}</span>
                     </div>
+                    @if($order->gift_card_amount > 0)
+                        <div class="flex justify-between">
+                            <span>Gift card{{ $order->giftCard ? " {$order->giftCard->ending()}" : '' }}{{ $order->gift_card_returned_at ? ' (given back)' : '' }}:</span>
+                            <span class="font-medium text-ink">-{{ $order->money($order->gift_card_amount) }}</span>
+                        </div>
+                        <div class="flex justify-between font-bold text-ink">
+                            <span>Paid by the customer:</span>
+                            <span>{{ $order->money($order->amountDue()) }}</span>
+                        </div>
+                    @endif
                 </div>
             </div>
 
@@ -95,7 +105,7 @@
                     @include('client.orders.payment-status')
                 </div>
                 @if($order->payment_status !== 'paid' && $order->status !== 'cancelled')
-                    <p class="text-sm text-muted mt-3">Collect <strong class="text-ink">{{ $order->money($order->total) }}</strong> in cash on delivery, then mark the order as paid.</p>
+                    <p class="text-sm text-muted mt-3">Collect <strong class="text-ink">{{ $order->money($order->amountDue()) }}</strong> in cash on delivery, then mark the order as paid.</p>
                     <form action="{{ route('client.orders.paid', $order) }}" method="POST" class="mt-4">
                         @csrf
                         @method('PATCH')

@@ -7,6 +7,7 @@ use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Order extends Model
 {
@@ -16,6 +17,9 @@ class Order extends Model
 
     /** Internal: never part of what is sent to a shopper. */
     protected $hidden = ['internal_note'];
+
+    /** What an order brings in, or still has to: the part paid with a gift card was given away. */
+    public const MONEY_SQL = '(total - gift_card_amount)';
 
     protected $fillable = [
         'tenant_id',
@@ -30,6 +34,9 @@ class Order extends Model
         'shipping_cost',
         'tax_cost',
         'total',
+        'gift_card_id',
+        'gift_card_amount',
+        'gift_card_returned_at',
         'payment_status',
         'shipping_address',
         'tracking_number',
@@ -42,6 +49,8 @@ class Order extends Model
         'shipping_cost' => 'decimal:2',
         'tax_cost' => 'decimal:2',
         'total' => 'decimal:2',
+        'gift_card_amount' => 'decimal:2',
+        'gift_card_returned_at' => 'datetime',
         'shipping_address' => 'array',
     ];
 
@@ -53,6 +62,39 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function giftCard(): BelongsTo
+    {
+        return $this->belongsTo(GiftCard::class);
+    }
+
+    /** What the shopper pays themselves, after the gift card. */
+    public function amountDue(): float
+    {
+        return round($this->total - $this->gift_card_amount, 2);
+    }
+
+    /**
+     * A cancelled order gives its credit back to the gift card; one that is
+     * taken up again uses it again, as far as it is still there.
+     */
+    public function settleGiftCard(): void
+    {
+        $cancelled = $this->status === 'cancelled';
+        if ($this->gift_card_amount <= 0 || $cancelled === ($this->gift_card_returned_at !== null)) {
+            return;
+        }
+
+        DB::transaction(function () use ($cancelled) {
+            if (! $card = GiftCard::lockForUpdate()->find($this->gift_card_id)) {
+                return;
+            }
+            $amount = $cancelled ? (float) $this->gift_card_amount : min((float) $this->gift_card_amount, (float) $card->remaining_balance);
+            $card->update(['remaining_balance' => $card->remaining_balance + ($cancelled ? $amount : -$amount)]);
+            $this->update(['gift_card_returned_at' => $cancelled ? now() : null, 'gift_card_amount' => $amount]);
+            ActivityLog::log('order.gift_card', "Order #{$this->order_number}: " . $this->money($amount) . ($cancelled ? ' went back to' : ' taken again from') . " gift card {$card->ending()}", $this);
+        });
     }
 
     /** By its number, tracking number, delivery address (with the phone number), or the customer. */

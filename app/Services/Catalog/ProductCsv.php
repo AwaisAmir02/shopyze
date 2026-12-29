@@ -92,21 +92,9 @@ class ProductCsv
     /** @return array<string, array{row: int, sku: string, data: array<string, string>, options: array}> by SKU in lower case */
     private function read(string $path): array
     {
-        $text = (string) file_get_contents($path);
-        $text = str_starts_with($text, "\xEF\xBB\xBF") ? substr($text, 3) : $text;
-        if (! mb_check_encoding($text, 'UTF-8')) {
-            $text = mb_convert_encoding($text, 'UTF-8', 'Windows-1252'); // what Excel saves as plain "CSV"
-        }
-        $first = strtok($text, "\r\n") ?: '';
-        // Some countries' spreadsheets separate by semicolon or tab.
-        $separator = collect([',', ';', "\t"])->sortByDesc(fn ($s) => substr_count($first, $s))->first();
-
-        $file = fopen('php://temp', 'r+');
-        fwrite($file, preg_replace('/\r\n?/', "\n", $text));
-        rewind($file);
-
+        $rows = Csv::rows($path);
         $names = array_flip(array_map(mb_strtolower(...), self::COLUMNS));
-        $columns = array_map(fn ($title) => $names[mb_strtolower(trim((string) $title))] ?? null, fgetcsv($file, null, $separator, escape: '') ?: []);
+        $columns = array_map(fn ($title) => $names[mb_strtolower(trim($title))] ?? null, $rows->current() ?? []);
         if (! in_array('sku', $columns, true)) {
             $this->errors[] = 'The first row must hold the column names, and one of them must be SKU.';
 
@@ -120,7 +108,8 @@ class ProductCsv
         }
 
         $groups = [];
-        for ($row = 2; ($cells = fgetcsv($file, null, $separator, escape: '')) !== false; $row++) {
+        for ($rows->next(); $rows->valid(); $rows->next()) {
+            [$row, $cells] = [$rows->key(), $rows->current()];
             if (trim(implode('', $cells)) === '') {
                 continue;
             }
@@ -130,7 +119,7 @@ class ProductCsv
             }
             $data = [];
             foreach ($known as $i => $column) {
-                $data[$column] = Csv::plain(trim((string) ($cells[$i] ?? '')));
+                $data[$column] = Csv::plain(trim($cells[$i] ?? ''));
             }
             $this->addRow($groups, $data, $row);
         }
