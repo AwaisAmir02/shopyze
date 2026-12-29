@@ -77,9 +77,9 @@
                         </div>
                         <div>
                             <label for="country_code" class="block text-xs font-semibold text-slate-600 mb-1">Country ISO Code (2 Letters)</label>
-                            <input type="text" name="country_code" id="country_code" required placeholder="US" maxlength="2" value="{{ old('country_code', 'US') }}"
+                            <input type="text" name="country_code" id="country_code" required placeholder="{{ \App\Support\Currency::country() }}" maxlength="2" value="{{ old('country_code', \App\Support\Currency::country()) }}"
                                 class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs uppercase text-center font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                            <span class="text-[10px] text-slate-400 mt-1 block">Taxes calculated dynamically based on Country ISO (e.g. US, AU).</span>
+                            <span class="text-[10px] text-slate-400 mt-1 block">Taxes calculated dynamically based on Country ISO (e.g. US, PK).</span>
                         </div>
                     </div>
                 </div>

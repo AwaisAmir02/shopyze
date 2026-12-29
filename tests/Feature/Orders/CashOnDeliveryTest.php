@@ -152,6 +152,19 @@ class CashOnDeliveryTest extends StoreTestCase
             ->assertSeeInOrder(['Subtotal:', '$40.00', 'Delivery:', '$5.00', 'Tax:', '$4.00', 'Total:', '$49.00'])->assertDontSee('Estimated Total');
     }
 
+    public function test_a_rupee_store_starts_with_pakistan_and_its_tax(): void
+    {
+        TaxSetting::query()->delete();
+        TaxSetting::create(['name' => 'GST', 'country_code' => 'PK', 'rate_percentage' => 10, 'is_active' => true]);
+        $session = ['cart' => $this->cart(20, 2)];
+        $this->withSession($session)->get($this->url('checkout'))->assertSee('value="US"', false)->assertSeeInOrder(['Tax:', '$0.00']);
+
+        $this->tenant->update(['currency_code' => 'PKR']);
+        $this->withSession($session)->get($this->url('checkout'))->assertSee('value="PK"', false)->assertSeeInOrder(['Tax:', 'Rs 4.00', 'Total:', 'Rs 48.99']);
+        // What the shopper typed stays.
+        $this->withSession($session + ['_old_input' => ['country_code' => 'AE']])->get($this->url('checkout'))->assertSee('value="AE"', false);
+    }
+
     public function test_the_total_needs_a_bag_a_country_and_the_stores_own_delivery_option(): void
     {
         $cart = $this->cart(20, 1);

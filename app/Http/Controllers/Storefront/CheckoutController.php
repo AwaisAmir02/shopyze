@@ -35,7 +35,7 @@ class CheckoutController extends Controller
 
         $couponSession = session()->get('coupon', null);
         $shippingMethods = ShippingMethod::all();
-        $country = old('country_code', 'US');
+        $country = old('country_code', Currency::country());
         $totals = $this->totals($cart, $shippingMethods->firstWhere('id', old('shipping_method_id')) ?? $shippingMethods->first(), is_string($country) && strlen($country) === 2 ? strtoupper($country) : null);
 
         return view('storefront.checkout.index', compact(

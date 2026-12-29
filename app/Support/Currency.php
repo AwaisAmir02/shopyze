@@ -14,10 +14,10 @@ final class Currency
     /** Backfill/default for stores (existing prices were shown in "$"). */
     public const DEFAULT = 'USD';
 
-    /** ISO 4217 code => [symbol, name]. */
+    /** ISO 4217 code => [symbol, name, the country checkout starts with]. */
     public const CURRENCIES = [
-        'USD' => ['symbol' => '$', 'name' => 'US Dollar'],
-        'PKR' => ['symbol' => 'Rs', 'name' => 'Pakistani Rupee'],
+        'USD' => ['symbol' => '$', 'name' => 'US Dollar', 'country' => 'US'],
+        'PKR' => ['symbol' => 'Rs', 'name' => 'Pakistani Rupee', 'country' => 'PK'],
     ];
 
     public static function codes(): array
@@ -50,6 +50,12 @@ final class Currency
         $tenant ??= app()->bound('tenant') ? app('tenant') : null;
 
         return strtoupper((string) ($tenant?->currency_code ?: self::DEFAULT));
+    }
+
+    /** The two-letter country most shoppers of the current store are in, going by its currency. */
+    public static function country(): string
+    {
+        return self::CURRENCIES[self::current()]['country'] ?? 'US';
     }
 
     /** "$1,500.00" / "Rs 1,500.00" / "-Rs 50.00", in $code or the current store's currency. */
