@@ -22,15 +22,19 @@
             <span class="font-bold text-indigo-600 font-mono">{{ $order->order_number }}</span>
         </div>
         <div class="flex justify-between">
-            <span>Transaction Status:</span>
-            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100 uppercase tracking-wide">Paid</span>
+            <span>Payment:</span>
+            @if($order->payment_status === 'paid')
+                <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100 uppercase tracking-wide">Paid</span>
+            @else
+                <span class="font-bold text-slate-950">Cash on Delivery</span>
+            @endif
         </div>
         <div class="flex justify-between">
             <span>Date Placed:</span>
             <span class="text-slate-950 font-semibold">{{ $order->created_at->format('M d, Y H:i') }}</span>
         </div>
         <div class="flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-slate-950">
-            <span>Amount Charged:</span>
+            <span>{{ $order->payment_status === 'paid' ? 'Amount Paid:' : 'To Pay on Delivery:' }}</span>
             <span class="text-indigo-600">{{ $order->money($order->total) }}</span>
         </div>
 

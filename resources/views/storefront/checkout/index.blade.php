@@ -7,7 +7,7 @@
     <!-- Header -->
     <div class="border-b border-slate-100 pb-4">
         <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Checkout</h1>
-        <p class="mt-1 text-sm text-slate-500 font-medium">Provide shipping credentials and execute payment simulation.</p>
+        <p class="mt-1 text-sm text-slate-500 font-medium">Tell us where to deliver. You pay in cash when your order arrives.</p>
     </div>
 
     @if ($errors->any())
@@ -102,38 +102,17 @@
 
                 <!-- Payment & Submit -->
                 <div class="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-50 pb-2">
-                        <h3 class="text-base font-bold text-slate-900">4. Payment Details</h3>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-yellow-50 text-yellow-700 text-[10px] font-bold rounded border border-yellow-250">
-                            Payment Simulation
-                        </span>
-                    </div>
+                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-50 pb-2">4. Payment</h3>
 
-                    <p class="text-xs text-slate-500">Your order will process instantly. Enter any mock values below.</p>
-                    
-                    <div class="space-y-4 p-4 bg-slate-50 border border-slate-150 rounded-2xl">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-[9px] font-bold text-slate-450 uppercase mb-1">Credit Card Number</label>
-                                <input type="text" required placeholder="4242 4242 4242 4242" value="4242424242424242" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white font-mono">
-                            </div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <div>
-                                    <label class="block text-[9px] font-bold text-slate-455 uppercase mb-1">Expiry</label>
-                                    <input type="text" required placeholder="MM/YY" value="12/29" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white text-center font-mono">
-                                </div>
-                                <div>
-                                    <label class="block text-[9px] font-bold text-slate-455 uppercase mb-1">CVC</label>
-                                    <input type="text" required placeholder="CVC" value="123" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white text-center font-mono">
-                                </div>
-                            </div>
-                        </div>
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs">
+                        <span class="font-bold text-slate-800 block">Cash on Delivery</span>
+                        <p class="text-slate-500 mt-1">Pay in cash when your order arrives. We show you the exact amount, with delivery and any tax, as soon as you place the order.</p>
                     </div>
 
                     <div class="pt-4">
                         <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all text-sm flex items-center justify-center gap-1.5 transform hover:-translate-y-0.5">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            Place Order & Simulate Checkout
+                            Place Order
                         </button>
                     </div>
                 </div>

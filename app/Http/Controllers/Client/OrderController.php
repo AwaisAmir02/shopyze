@@ -59,11 +59,16 @@ class OrderController extends Controller
         ]);
 
         $previousStatus = $order->status;
+        $previousPayment = $order->payment_status;
 
         $order->update([
             'status' => $request->status,
             'payment_status' => $request->payment_status,
         ]);
+
+        if ($previousPayment !== $order->payment_status) {
+            ActivityLog::log('order.payment_changed', "Order #{$order->order_number} payment: {$previousPayment} → {$order->payment_status}", $order);
+        }
 
         if ($previousStatus !== $order->status) {
             ActivityLog::log('order.status_changed', "Order #{$order->order_number} status: {$previousStatus} → {$order->status}", $order);
@@ -75,5 +80,21 @@ class OrderController extends Controller
         }
 
         return redirect()->route('client.orders.show', $order)->with('success', 'Order status updated successfully.');
+    }
+
+    /** The store received the cash for this order. Leaves the order's own status alone. */
+    public function markPaid(Order $order)
+    {
+        $back = redirect()->route('client.orders.show', $order);
+
+        if ($order->status === 'cancelled') {
+            return $back->with('error', 'This order was cancelled, so there is nothing to collect.');
+        }
+        if ($order->payment_status !== 'paid') {
+            ActivityLog::log('order.payment_changed', "Order #{$order->order_number} payment: {$order->payment_status} → paid", $order);
+            $order->update(['payment_status' => 'paid']);
+        }
+
+        return $back->with('success', 'Order marked as paid.');
     }
 }

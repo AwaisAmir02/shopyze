@@ -168,7 +168,7 @@ Until this is done, `PAYMENT_GATEWAY` is `fake`, which refuses to run in product
 ## Known limitations (not production features yet)
 
 - **Plans can't be paid online yet.** Signup starts a free trial (length: Super admin → Plans). When it ends the store pauses and its owner is told to contact you: once they have paid, open Super admin → Subscriptions → Manage, choose Paid plan, Active and the new expiry date.
-- **The storefront checkout is simulated**: it marks orders paid. Needs a real gateway integration.
+- **Shoppers can only pay in cash on delivery.** Orders start as "Payment pending" and the store marks them paid (Orders → Details → Mark as Paid). Orders placed before this change were marked paid by the old simulated checkout.
 - **Custom-domain hosting setup is manual** (section 7): the app verifies DNS ownership, but adding the domain to the hosting panel and getting SSL issued can't be automated on shared hosting.
 - Custom-domain ownership is checked **once**. Deleting the TXT record later does not deactivate a verified domain: remove the domain in the app instead.
 - Store pages start with sensible **default text** that owners can now edit (Store admin → Pages). The platform's own Privacy/Terms pages are still fixed text; have both reviewed.

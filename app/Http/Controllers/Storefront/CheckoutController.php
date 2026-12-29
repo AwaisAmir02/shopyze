@@ -107,7 +107,8 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Complete simulated checkout placement.
+     * Place the order. It is paid in cash on delivery, so it starts unpaid
+     * and the store marks it paid when the money arrives.
      */
     public function placeOrder(Request $request)
     {
@@ -207,7 +208,7 @@ class CheckoutController extends Controller
                     'total' => $total,
                     'currency_code' => \App\Support\Currency::current(),
                     'status' => 'pending',
-                    'payment_status' => 'paid', // Mark as paid for simulated e-commerce checkout
+                    'payment_status' => 'pending',
                     'shipping_address' => "{$request->name}\n{$request->address}\n" . strtoupper($request->country_code),
                 ]);
 
@@ -262,8 +263,8 @@ class CheckoutController extends Controller
 
         $redirect = redirect()->route('storefront.checkout.confirmation', $order->order_number)
             ->with('success', $newAccountWithPassword
-                ? 'Order completed successfully! Your account has been created and you are signed in.'
-                : 'Order completed successfully!');
+                ? 'Order placed successfully! Your account has been created and you are signed in.'
+                : 'Order placed successfully!');
 
         return $accountNote ? $redirect->with('error', $accountNote) : $redirect;
     }

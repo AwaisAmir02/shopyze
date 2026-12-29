@@ -85,6 +85,24 @@
 
         <!-- Order Management Sidebar -->
         <div class="space-y-6">
+            <!-- Payment Card -->
+            <div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6">
+                <div class="flex items-center justify-between gap-3">
+                    <h3 class="font-bold text-slate-900">Payment</h3>
+                    @include('client.orders.payment-status')
+                </div>
+                @if($order->payment_status !== 'paid' && $order->status !== 'cancelled')
+                    <p class="text-sm text-slate-600 mt-3">Collect <strong class="text-slate-900">{{ $order->money($order->total) }}</strong> in cash on delivery, then mark the order as paid.</p>
+                    <form action="{{ route('client.orders.paid', $order) }}" method="POST" class="mt-4">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="w-full py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors">
+                            Mark as Paid
+                        </button>
+                    </form>
+                @endif
+            </div>
+
             <!-- Update Status Card -->
             <div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6">
                 <h3 class="font-bold text-slate-900 mb-4">Update Order Status</h3>
@@ -107,9 +125,9 @@
                     <div>
                         <label for="payment_status" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Payment Status</label>
                         <select name="payment_status" id="payment_status" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
-                            <option value="pending" {{ $order->payment_status === 'pending' ? 'selected' : '' }}>Pending</option>
+                            <option value="pending" {{ $order->payment_status === 'pending' ? 'selected' : '' }}>Payment pending</option>
                             <option value="paid" {{ $order->payment_status === 'paid' ? 'selected' : '' }}>Paid</option>
-                            <option value="failed" {{ $order->payment_status === 'failed' ? 'selected' : '' }}>Failed</option>
+                            <option value="failed" {{ $order->payment_status === 'failed' ? 'selected' : '' }}>Payment failed</option>
                         </select>
                     </div>
 

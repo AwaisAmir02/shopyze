@@ -20,6 +20,7 @@
             <div>
                 <p class="text-sm font-medium text-slate-400">Total Revenue</p>
                 <h3 class="text-2xl font-bold text-slate-900 mt-1">@money($stats['total_revenue'])</h3>
+                <p class="text-xs text-slate-500 mt-1">From paid orders. @money($stats['awaiting_payment']) still to collect.</p>
             </div>
         </div>
 
@@ -88,11 +89,7 @@
                                 </td>
                                 <td class="py-3.5 font-bold text-slate-900">{{ $o->money($o->total) }}</td>
                                 <td class="py-3.5">
-                                    @if($o->payment_status === 'paid')
-                                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100">Paid</span>
-                                    @else
-                                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-800 border border-amber-100">Pending</span>
-                                    @endif
+                                    @include('client.orders.payment-status', ['order' => $o])
                                 </td>
                                 <td class="py-3.5 text-slate-400">{{ $o->created_at->format('M d, Y') }}</td>
                             </tr>

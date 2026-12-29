@@ -35,9 +35,9 @@
             <div class="w-full sm:w-44">
                 <select name="payment_status" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white">
                     <option value="">All Payment Statuses</option>
-                    <option value="pending" {{ request('payment_status') === 'pending' ? 'selected' : '' }}>Pending</option>
+                    <option value="pending" {{ request('payment_status') === 'pending' ? 'selected' : '' }}>Payment pending</option>
                     <option value="paid" {{ request('payment_status') === 'paid' ? 'selected' : '' }}>Paid</option>
-                    <option value="failed" {{ request('payment_status') === 'failed' ? 'selected' : '' }}>Failed</option>
+                    <option value="failed" {{ request('payment_status') === 'failed' ? 'selected' : '' }}>Payment failed</option>
                 </select>
             </div>
 
@@ -92,13 +92,7 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4">
-                                @if($o->payment_status === 'paid')
-                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100">Paid</span>
-                                @elseif($o->payment_status === 'failed')
-                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-800 border border-rose-100">Failed</span>
-                                @else
-                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-800 border border-amber-100">Pending</span>
-                                @endif
+                                @include('client.orders.payment-status', ['order' => $o])
                             </td>
                             <td class="px-6 py-4 text-right">
                                 <a href="{{ route('client.orders.show', $o) }}" class="inline-flex px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors">
