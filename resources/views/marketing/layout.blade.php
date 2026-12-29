@@ -1,7 +1,7 @@
 @php
     $links = [
-        'Features' => route('marketing.home') . '#features',
-        'Themes' => route('marketing.home') . '#themes',
+        'Features' => route('marketing.features'),
+        'Themes' => route('marketing.themes'),
         'Pricing' => route('marketing.pricing'),
         'About' => route('marketing.about'),
         'Contact' => route('marketing.about') . '#contact',

@@ -48,7 +48,7 @@ class DatabaseSeeder extends Seeder
             'billing_cycle' => 'monthly',
             'max_products' => 15,
             'custom_domain_allowed' => false,
-            'features' => ['Up to 15 Products', 'Standard Storefront', 'Email Support'],
+            'features' => [], // extra lines on the website; the limits above show by themselves
         ]);
 
         $proPlan = Plan::firstOrCreate(['name' => 'Pro Plan'], [
@@ -56,7 +56,7 @@ class DatabaseSeeder extends Seeder
             'billing_cycle' => 'monthly',
             'max_products' => 150,
             'custom_domain_allowed' => true,
-            'features' => ['Up to 150 Products', 'Custom Domain Integration', 'Priority Support', 'Advanced Analytics'],
+            'features' => [], // extra lines on the website; the limits above show by themselves
         ]);
 
         $enterprisePlan = Plan::firstOrCreate(['name' => 'Enterprise Plan'], [
@@ -64,7 +64,7 @@ class DatabaseSeeder extends Seeder
             'billing_cycle' => 'monthly',
             'max_products' => 1000,
             'custom_domain_allowed' => true,
-            'features' => ['Up to 1000 Products', 'Custom Domain Integration', '24/7 Dedicated Phone Support', 'Unlimited Invoices'],
+            'features' => [], // extra lines on the website; the limits above show by themselves
         ]);
 
         // 2. Create Super Admin

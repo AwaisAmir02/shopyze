@@ -5,6 +5,7 @@ namespace Tests\Feature\Marketing;
 use App\Models\Admin;
 use App\Models\Plan;
 use App\Models\Tenant;
+use App\Models\ThemeListing;
 use Database\Seeders\DatabaseSeeder;
 use DOMDocument;
 use DOMXPath;
@@ -13,7 +14,7 @@ use Tests\Support\StoreTestCase;
 /** The platform's own website, on the central domain. */
 class MarketingSiteTest extends StoreTestCase
 {
-    private const PUBLIC_PAGES = ['/', '/pricing', '/about', '/privacy', '/terms'];
+    private const PUBLIC_PAGES = ['/', '/features', '/themes', '/pricing', '/about', '/privacy', '/terms'];
 
     private function page(string $path, int $status = 200): DOMXPath
     {
@@ -161,5 +162,60 @@ class MarketingSiteTest extends StoreTestCase
 
         $this->seed(DatabaseSeeder::class);
         $this->assertSame($counts, [Plan::count(), Tenant::count(), Admin::count()]);
+    }
+
+    public function test_every_screenshot_exists_and_has_a_description(): void
+    {
+        foreach (['/', '/features', '/themes'] as $path) {
+            $images = $this->page($path)->query('//main//img');
+            $this->assertGreaterThan(5, $images->length);
+            foreach ($images as $image) {
+                $this->assertNotSame('', $image->getAttribute('alt'));
+                preg_match_all('#/images/\S+\.webp#', $image->getAttribute('src') . ' ' . $image->getAttribute('srcset'), $files);
+                foreach ($files[0] as $file) {
+                    $this->assertFileExists(public_path($file));
+                }
+            }
+        }
+    }
+
+    public function test_themes_page_shows_every_theme_and_the_price_of_one_for_sale(): void
+    {
+        $this->get('http://localhost/themes')->assertOk()->assertSeeInOrder(['Classic', 'Boutique', 'Fresh', 'Bold', 'Minimal'])->assertDontSee('paid once');
+        $this->get('http://localhost/pricing')->assertSee('5 free themes');
+
+        ThemeListing::create(['theme_key' => 'bold', 'price' => 4500, 'is_for_sale' => true]);
+        $this->get('http://localhost/themes')->assertSee('Rs 4,500.00, paid once');
+        $this->get('http://localhost/pricing')->assertSee('4 free themes');
+    }
+
+    public function test_pricing_compares_the_real_limits_and_shows_extra_lines(): void
+    {
+        Plan::query()->first()->update(['custom_domain_allowed' => false, 'max_products' => 1500, 'features' => ['A setup call with us']]);
+        $page = $this->page('/pricing');
+        $row = fn (string $name) => trim(preg_replace('/\s+/', ' ', $page->evaluate("string(//table//tr[th[normalize-space()='{$name}']]/td)")));
+        $this->assertSame('Up to 1,500', $row('Products'));
+        $this->assertStringContainsString('Not included', $row('Your own domain'));
+        $this->assertStringContainsString('$10', $row('US dollars per month'));
+        $this->assertSame(0.0, $page->evaluate("count(//table//tr[th[starts-with(normalize-space(), 'Rupees')]])"));
+        $this->get('http://localhost/pricing')->assertSee('A setup call with us');
+    }
+
+    public function test_the_migration_removes_only_the_untrue_plan_lines(): void
+    {
+        $plan = Plan::query()->first();
+        $plan->update(['features' => ['Up to 150 Products', 'Advanced Analytics', 'My own line', 'Priority Support']]);
+        (require database_path('migrations/2026_12_29_000002_remove_untrue_plan_features.php'))->up();
+        $this->assertSame(['My own line'], $plan->fresh()->features);
+    }
+
+    public function test_no_page_promises_what_the_app_does_not_have(): void
+    {
+        foreach (['/', '/features', '/themes', '/pricing'] as $path) {
+            $text = strtolower($this->page($path)->evaluate('string(//main)'));
+            foreach (['analytics', 'phone support', 'priority support', '24/7', 'multi-tenant', 'laravel', 'simulat', 'stripe', 'credit card'] as $claim) {
+                $this->assertStringNotContainsString($claim, $text, "{$path}: {$claim}");
+            }
+        }
     }
 }

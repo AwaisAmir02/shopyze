@@ -1,4 +1,4 @@
-{{-- The plan cards. Only facts the app enforces: price, product limit, domain. --}}
+{{-- The plan cards: price, the limits the app enforces, then the extra lines typed on the super admin's Plans screen. --}}
 <div class="grid gap-5 md:grid-cols-3">
     @forelse ($plans as $plan)
         <div class="flex flex-col rounded-2xl border border-line bg-white p-7">
@@ -15,6 +15,7 @@
                     'Up to ' . number_format($plan->max_products) . ' products',
                     $plan->custom_domain_allowed ? 'Your own domain, or a free GetShopyze address' : 'A free GetShopyze address',
                     'All the store tools',
+                    ...($plan->features ?? []),
                 ] as $item)
                     <li class="flex gap-3">
                         <svg class="mt-1 h-4 w-4 shrink-0 text-accent-text" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>

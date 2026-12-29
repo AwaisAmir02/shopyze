@@ -85,7 +85,7 @@
             <div class="pt-6 border-t border-slate-100 space-y-4">
                 <div>
                     <h3 class="text-base font-bold text-slate-900">Features List</h3>
-                    <p class="text-xs text-slate-500">Edit or add custom feature bullets to show on pricing tables.</p>
+                    <p class="text-xs text-slate-500">Extra lines for this plan on the website. The product limit and custom domain are shown automatically, so only add what stores on this plan really get.</p>
                 </div>
 
                 <div id="features-container" class="space-y-3">

@@ -8,6 +8,7 @@ use App\Models\PlatformSetting;
 use App\Exceptions\CentralDomainNotConfigured;
 use App\Services\TenantProvisioner;
 use App\Services\Theme\ThemeRegistry;
+use App\Services\Theme\ThemeSales;
 use App\Support\TenantUrl;
 use App\Mail\Marketing\ContactMessage;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Mail;
 class MarketingController extends Controller
 {
     /** The pages listed in sitemap.xml. Add new public pages here. */
-    private const SITEMAP = ['marketing.home', 'marketing.pricing', 'marketing.about', 'marketing.privacy', 'marketing.terms'];
+    private const SITEMAP = ['marketing.home', 'marketing.features', 'marketing.themes', 'marketing.pricing', 'marketing.about', 'marketing.privacy', 'marketing.terms'];
 
     /**
      * Display the marketing homepage.
@@ -30,12 +31,32 @@ class MarketingController extends Controller
         ]);
     }
 
+    /** What a store can do. Every claim on it must be something the app really does. */
+    public function features()
+    {
+        return view('marketing.features', ['trialDays' => PlatformSetting::trialDays()]);
+    }
+
+    /** The storefront themes, with their price when one is for sale. */
+    public function themes(ThemeRegistry $themes, ThemeSales $sales)
+    {
+        return view('marketing.themes', [
+            'themes' => $themes->all(),
+            'listings' => $sales->listings(),
+            'trialDays' => PlatformSetting::trialDays(),
+        ]);
+    }
+
     /**
      * Display the plans and pricing page.
      */
-    public function pricing()
+    public function pricing(ThemeSales $sales)
     {
-        return view('marketing.pricing', ['plans' => Plan::orderBy('price')->get(), 'trialDays' => PlatformSetting::trialDays()]);
+        return view('marketing.pricing', [
+            'plans' => Plan::orderBy('price')->get(),
+            'freeThemes' => collect($sales->listings())->where('is_for_sale', false)->count(),
+            'trialDays' => PlatformSetting::trialDays(),
+        ]);
     }
 
     /**

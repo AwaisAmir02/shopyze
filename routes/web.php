@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MarketingController;
 
 Route::get('/', [MarketingController::class, 'home'])->name('marketing.home');
+Route::get('/features', [MarketingController::class, 'features'])->name('marketing.features');
+Route::get('/themes', [MarketingController::class, 'themes'])->name('marketing.themes');
 Route::get('/pricing', [MarketingController::class, 'pricing'])->name('marketing.pricing');
 Route::get('/about', [MarketingController::class, 'about'])->name('marketing.about');
 Route::post('/contact', [MarketingController::class, 'contact'])->middleware('throttle:auth-forms')->name('marketing.contact');

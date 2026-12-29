@@ -13,7 +13,7 @@
     ];
     $rows = [
         ['variants', 'Sizes, colors and stock that stay right', 'Give a product as many options as it needs. Each one can have its own price change, stock count and photos.', ['Color swatches shoppers can click', 'Stock counted for each option', 'A media library, so you upload a photo once'], 'The product variants screen, with color and size options, prices and stock'],
-        ['orders', 'Every order in one list', 'See what was bought, by whom and where it goes. Move each order from pending to shipped to completed.', ['Search by order number, filter by status', 'Coupons with a percentage or fixed discount', 'Limits on how often and how long a coupon works'], 'The orders list in the store dashboard, with customers, totals and statuses'],
+        ['orders', 'Every order in one list', 'See what was bought, by whom and where it goes. Move each order from pending to shipped to completed.', ['An email to the shopper when an order is placed or its status changes', 'Coupons with a percentage or fixed discount', 'Start and end dates for every coupon'], 'The orders list in the store dashboard, with customers, totals and statuses'],
         ['blog-post', 'A blog and pages that search engines can read', 'Write posts and pages in a simple editor. Your store handles the technical part of being found.', ['A sitemap that updates itself', 'Clean addresses and search tags on every page', 'Previews that look right when a link is shared'], 'The blog post editor, with title, address, excerpt and formatting tools'],
     ];
     $faqs = array_filter([
@@ -76,6 +76,7 @@
                 </li>
             @endforeach
         </ul>
+        <p class="mt-10"><a href="{{ route('marketing.themes') }}" class="btn btn-secondary">Look closer at the themes</a></p>
     </div>
 </section>
 
@@ -93,22 +94,9 @@
 <section class="bg-white px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
     <div class="mx-auto max-w-7xl space-y-16 lg:space-y-24">
         @foreach ($rows as [$image, $title, $text, $points, $alt])
-            <div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
-                <div class="{{ $loop->even ? 'lg:order-2' : '' }}">
-                    <h2 class="text-2xl font-extrabold sm:text-3xl">{{ $title }}</h2>
-                    <p class="mt-4 text-lg leading-relaxed text-muted">{{ $text }}</p>
-                    <ul class="mt-6 space-y-3">
-                        @foreach ($points as $point)
-                            <li class="flex gap-3">
-                                <svg class="mt-1 h-4 w-4 shrink-0 text-accent-text" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
-                                {{ $point }}
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-                @include('marketing.partials.shot', ['name' => $image, 'widths' => [600, 1200], 'sizes' => '(min-width: 1024px) 580px, 100vw', 'alt' => $alt, 'class' => 'rounded-xl border border-line'])
-            </div>
+            @include('marketing.partials.feature', compact('image', 'title', 'text', 'points', 'alt') + ['flip' => $loop->even])
         @endforeach
+        <p><a href="{{ route('marketing.features') }}" class="btn btn-secondary">See every feature</a></p>
     </div>
 </section>
 
@@ -128,28 +116,9 @@
             <h2 class="text-3xl font-extrabold sm:text-4xl">Questions people ask first</h2>
             <p class="mt-4 text-muted">Something else? <a href="{{ route('marketing.about') }}#contact" class="font-semibold text-accent-text underline underline-offset-2">Send us a message</a></p>
         </div>
-        <div class="border-t border-line lg:col-span-2">
-            @foreach ($faqs as [$question, $answer])
-                <details class="faq group border-b border-line">
-                    <summary class="flex cursor-pointer items-center justify-between gap-4 py-5 font-heading text-lg font-bold">
-                        {{ $question }}
-                        <svg class="h-5 w-5 shrink-0 text-muted transition-transform group-open:rotate-45 motion-reduce:transition-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    </summary>
-                    <p class="max-w-2xl pb-6 leading-relaxed text-muted">{{ $answer }}</p>
-                </details>
-            @endforeach
-        </div>
+        @include('marketing.partials.faqs', ['class' => 'lg:col-span-2'])
     </div>
 </section>
 
-{{-- Final call --}}
-<section class="bg-accent px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-8">
-        <div>
-            <h2 class="text-3xl font-extrabold sm:text-4xl">Open your store today</h2>
-            <p class="mt-3 text-lg">Try everything free for {{ $trialDays }} {{ Str::plural('day', $trialDays) }}. No card needed.</p>
-        </div>
-        <a href="#pricing" class="btn bg-ink px-7 py-4 text-white hover:bg-black">Start your free trial</a>
-    </div>
-</section>
+@include('marketing.partials.cta', ['title' => 'Open your store today', 'href' => '#pricing'])
 @endsection
