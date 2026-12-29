@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Client\BuilderController;
 use App\Http\Controllers\Client\PostController;
+use App\Http\Controllers\Client\InvitationController;
 use App\Http\Controllers\Client\MediaController;
 use App\Http\Controllers\Client\NavigationController;
 use App\Http\Controllers\Client\PageController;
@@ -16,7 +17,9 @@ use App\Http\Controllers\Client\CategoryController;
 use App\Http\Controllers\Client\OrderController;
 use App\Http\Controllers\Client\CouponController;
 use App\Http\Controllers\Client\CustomerController;
+use App\Http\Controllers\Client\SearchController;
 use App\Http\Controllers\Client\SettingsController;
+use App\Http\Controllers\Client\StaffController;
 use App\Http\Controllers\Client\AppearanceController;
 use App\Http\Controllers\Client\BillingController;
 use App\Http\Controllers\Client\SupportTicketController;
@@ -35,9 +38,14 @@ Route::post('forgot-password', [PasswordResetController::class, 'sendResetLink']
 Route::get('reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
 Route::post('reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:auth-forms')->name('password.update');
 
+// An invited member of staff chooses a password (signed link, checked in the controller)
+Route::get('invitation/{user}', [InvitationController::class, 'show'])->whereNumber('user')->name('invitation.show');
+Route::post('invitation/{user}', [InvitationController::class, 'accept'])->whereNumber('user')->middleware('throttle:auth-forms')->name('invitation.accept');
+
 // Protected Client/Staff Routes
 Route::middleware(['auth:client'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('search', SearchController::class)->name('search');
 
     // Product Listing & Inventory
     Route::get('products/export', [ProductController::class, 'export'])->name('products.export');
@@ -94,6 +102,12 @@ Route::middleware(['auth:client'])->group(function () {
 
     // Owner-only: storefront branding
     Route::middleware(['client.owner'])->group(function () {
+        // Who can sign in
+        Route::get('staff', [StaffController::class, 'index'])->name('staff.index');
+        Route::post('staff', [StaffController::class, 'store'])->middleware('throttle:20,60')->name('staff.store');
+        Route::post('staff/{user}/resend', [StaffController::class, 'resend'])->middleware('throttle:20,60')->name('staff.resend');
+        Route::delete('staff/{user}', [StaffController::class, 'destroy'])->name('staff.destroy');
+
         // Navigation menus (header, footer)
         Route::get('navigation', [NavigationController::class, 'index'])->name('navigation.index');
         Route::post('navigation/items', [NavigationController::class, 'store'])->name('navigation.store');

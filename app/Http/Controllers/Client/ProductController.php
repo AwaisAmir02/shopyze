@@ -54,7 +54,7 @@ class ProductController extends Controller
         $tag = $this->filterText($request, 'tag');
 
         return Product::query()
-            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', $this->contains($search))->orWhere('sku', 'like', $this->contains($search))->orWhere('tags', 'like', $this->contains($search))))
+            ->when($search !== '', fn ($q) => $q->search($search))
             ->when($tag !== '', fn ($q) => $q->withTag($tag))
             ->when(in_array($status, ['active', 'inactive'], true), fn ($q) => $q->where('status', $status))
             // A category with those below it.

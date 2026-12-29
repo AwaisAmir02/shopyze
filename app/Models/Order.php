@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Search;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -51,6 +52,14 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /** By its number, tracking number, delivery address (with the phone number), or the customer. */
+    public function scopeSearch($query, string $text): void
+    {
+        $like = Search::contains($text);
+        $query->where(fn ($q) => Search::orPhone($q->whereAny(['order_number', 'shipping_address', 'tracking_number'], 'like', $like)
+            ->orWhereHas('customer', fn ($q) => $q->whereAny(['name', 'email'], 'like', $like)), 'shipping_address', $text));
     }
 
     /** The phone number the shopper gave, which checkout writes into the delivery address. */

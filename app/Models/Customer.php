@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Search;
 use App\Traits\BelongsToTenant;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -31,6 +32,14 @@ class Customer extends Authenticatable
     protected $casts = [
         'password' => 'hashed',
     ];
+
+    /** By name, email or phone number; checkout writes the phone number into the order's address. */
+    public function scopeSearch($query, string $text): void
+    {
+        $like = Search::contains($text);
+        $query->where(fn ($q) => Search::orPhone($q->whereAny(['name', 'email', 'phone'], 'like', $like)
+            ->orWhereHas('orders', fn ($q) => Search::orPhone($q->where('shipping_address', 'like', '%Phone: ' . substr($like, 1)), 'shipping_address', $text)), 'phone', $text));
+    }
 
     public function wishlists(): HasMany
     {

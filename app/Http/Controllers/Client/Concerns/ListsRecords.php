@@ -16,12 +16,6 @@ trait ListsRecords
         return is_string($value) ? trim(mb_substr($value, 0, 100)) : '';
     }
 
-    /** A LIKE pattern for "contains $text", with % and _ taken literally. */
-    protected function contains(string $text): string
-    {
-        return '%' . addcslashes($text, '\\%_') . '%';
-    }
-
     /** Sort by the asked column of $columns (name in the address => column); id settles ties. */
     protected function applySort(Builder $query, Request $request, array $columns, string $default): Builder
     {

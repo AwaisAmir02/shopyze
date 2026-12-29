@@ -20,10 +20,7 @@ class CustomerController extends Controller
         $search = $this->filterText($request, 'search');
 
         $query = Customer::withCount('orders')->with('latestOrder')
-            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', $this->contains($search))
-                ->orWhere('email', 'like', $this->contains($search))->orWhere('phone', 'like', $this->contains($search))
-                // Checkout writes the phone number into the address.
-                ->orWhereHas('orders', fn ($q) => $q->where('shipping_address', 'like', '%Phone: ' . substr($this->contains($search), 1)))));
+            ->when($search !== '', fn ($q) => $q->search($search));
 
         return view('client.customers.index', [
             'customers' => $this->applySort($query, $request, self::SORTS, '-joined')->paginate(15)->withQueryString(),

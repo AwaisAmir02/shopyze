@@ -34,6 +34,7 @@
         'Store' => array_filter([
             $isOwner ? ['Appearance', 'client.appearance.edit', 'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01', 'client.appearance.*'] : null,
             $isOwner ? ['Plugins', 'client.plugins.index', 'M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z', 'client.plugins.*'] : null,
+            $isOwner ? ['Staff', 'client.staff.index', 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', 'client.staff.*'] : null,
             ['Store Settings', 'client.settings.index', 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z', 'client.settings.*'],
             $isOwner ? ['Billing / Plans', 'client.billing', 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z', 'client.billing'] : null,
             ['Support', 'client.support.index', 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'client.support.*'],
@@ -56,15 +57,20 @@
     <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
         <!-- Top bar -->
         @auth('client')
-        <header class="h-16 shrink-0 border-b border-line bg-white flex items-center justify-between px-6">
-            <div class="flex-1"></div>
+        <header class="h-16 shrink-0 border-b border-line bg-white flex items-center justify-between gap-3 px-4 md:px-6">
+            <form action="{{ route('client.search') }}" method="GET" role="search" data-admin-search class="relative flex-1 max-w-md">
+                <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                <input type="search" name="q" autocomplete="off" aria-label="Search orders, products and customers" placeholder="Search orders, products, customers" value="{{ request()->routeIs('client.search') && is_string(request('q')) ? request('q') : '' }}"
+                    class="block w-full pl-9 pr-3 py-2 border border-field rounded-xl text-sm text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep">
+                <div data-search-results hidden aria-live="polite" class="absolute z-40 left-0 mt-2 w-full min-w-72 max-h-[70vh] overflow-y-auto bg-white border border-line rounded-2xl shadow-xl divide-y divide-line"></div>
+            </form>
             <div class="flex items-center gap-4">
                 @php
                     $storefrontUrl = \App\Support\TenantUrl::forTenant(app('tenant'));
                 @endphp
                 <a href="{{ $storefrontUrl }}" target="_blank" class="inline-flex items-center gap-1 text-xs text-accent-text hover:text-ink font-semibold border border-accent-line hover:border-accent-line px-3 py-1.5 rounded-lg bg-accent-soft transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-                    Visit Storefront
+                    <span class="sr-only sm:not-sr-only">Visit Storefront</span>
                 </a>
             </div>
         </header>

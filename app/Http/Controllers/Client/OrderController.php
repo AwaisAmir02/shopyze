@@ -40,13 +40,9 @@ class OrderController extends Controller
     private function filtered(Request $request): Builder
     {
         [$search, $status, $payment, $from, $to] = array_map(fn ($key) => $this->filterText($request, $key), self::FILTERS);
-        $like = $this->contains($search);
 
         return Order::query()
-            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('order_number', 'like', $like)
-                ->orWhere('shipping_address', 'like', $like)
-                ->orWhere('tracking_number', 'like', $like)
-                ->orWhereHas('customer', fn ($q) => $q->where('name', 'like', $like)->orWhere('email', 'like', $like))))
+            ->when($search !== '', fn ($q) => $q->search($search))
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->when($payment !== '', fn ($q) => $q->where('payment_status', $payment))
             ->when($this->day($from), fn ($q, $day) => $q->where('created_at', '>=', $day))

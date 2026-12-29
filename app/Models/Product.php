@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Search;
 use App\Traits\BelongsToTenant;
 use App\Traits\HasUniqueSlug;
 use Illuminate\Database\Eloquent\Model;
@@ -84,6 +85,12 @@ class Product extends Model
     public function tagList(): array
     {
         return $this->tags ? explode(', ', $this->tags) : [];
+    }
+
+    /** By name, SKU or tag. */
+    public function scopeSearch($query, string $text): void
+    {
+        $query->whereAny(['name', 'sku', 'tags'], 'like', Search::contains($text));
     }
 
     public function scopeWithTag($query, string $tag): void
