@@ -11,7 +11,8 @@ use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\SupportTicketController;
 use App\Http\Controllers\Admin\ThemeController;
-use App\Http\Controllers\Admin\ThemeSaleController;
+use App\Http\Controllers\Admin\PluginController;
+use App\Http\Controllers\Admin\SaleController;
 
 // Authentication routes
 Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -42,12 +43,16 @@ Route::middleware(['auth:admin'])->group(function () {
     Route::put('plans/trial', [PlanController::class, 'updateTrial'])->name('plans.trial'); // before plans/{plan}
     Route::resource('plans', PlanController::class)->except(['show']);
 
-    // Storefront themes: prices, sales, refunds and free grants
+    // What stores can buy: prices of themes and plugins
     Route::get('themes', [ThemeController::class, 'index'])->name('themes.index');
     Route::put('themes/{theme}', [ThemeController::class, 'update'])->name('themes.update');
-    Route::get('themes/sales', [ThemeSaleController::class, 'index'])->name('themes.sales');
-    Route::post('themes/purchases/{purchase}/refund', [ThemeSaleController::class, 'refund'])->name('themes.refund');
-    Route::post('themes/grant', [ThemeSaleController::class, 'grant'])->name('themes.grant');
+    Route::get('plugins', [PluginController::class, 'index'])->name('plugins.index');
+    Route::put('plugins/{plugin}', [PluginController::class, 'update'])->name('plugins.update');
+
+    // ... and what they bought: sales, refunds and free grants
+    Route::get('sales', [SaleController::class, 'index'])->name('sales.index');
+    Route::post('sales/{purchase}/refund', [SaleController::class, 'refund'])->whereNumber('purchase')->name('sales.refund');
+    Route::post('sales/grant', [SaleController::class, 'grant'])->name('sales.grant');
 
     // Subscription Billing management
     Route::resource('subscriptions', SubscriptionController::class)->only(['index', 'edit', 'update']);

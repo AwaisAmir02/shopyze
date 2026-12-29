@@ -5,6 +5,7 @@ namespace App\Plugins;
 use App\Models\PluginListing;
 use App\Models\PluginPurchase;
 use App\Models\Tenant;
+use App\Models\TenantPlugin;
 use App\Services\Sales\ProductSales;
 
 /**
@@ -37,9 +38,20 @@ class PluginSales extends ProductSales
         PluginListing::updateOrCreate(['product_key' => $plugin->key()], ['price' => $price, 'is_for_sale' => $forSale]);
     }
 
-    protected function keys(): array
+    public function isInUse(Tenant $tenant, string $key): bool
     {
-        return array_keys(array_filter($this->plugins->all(), fn (Plugin $plugin) => $plugin->isPaid()));
+        return TenantPlugin::where('tenant_id', $tenant->id)->where('plugin_key', $key)->where('is_enabled', true)->exists();
+    }
+
+    protected function names(): array
+    {
+        return array_map(fn (Plugin $plugin) => $plugin->name(), array_filter($this->plugins->all(), fn (Plugin $plugin) => $plugin->isPaid()));
+    }
+
+    /** A paid plugin can be given before it is for sale, e.g. to a store that tries it out. */
+    protected function costs(string $key): bool
+    {
+        return true;
     }
 
     protected function listingModel(): string

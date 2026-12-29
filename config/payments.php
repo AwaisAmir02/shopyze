@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The gateway that takes payments for themes. "fake" charges nobody and
+ * The gateway that takes payments for themes and plugins. "fake" charges nobody and
  * refuses to run in production. Gateways no longer in use stay listed while
  * they have payments: their webhooks and status checks still go to them.
  */

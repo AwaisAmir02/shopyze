@@ -74,10 +74,10 @@ class SafepayGatewayTest extends StoreTestCase
     {
         app()->forgetInstance('tenant');
         $admin = Admin::firstOrCreate(['email' => 'super@example.test'], ['name' => 'Super', 'password' => 'password']);
-        $response = $this->actingAs($admin, 'admin')->post("http://localhost/admin/themes/purchases/{$this->purchase()->id}/refund");
+        $response = $this->actingAs($admin, 'admin')->post("http://localhost/admin/sales/{$this->purchase()->id}/refund");
         app()->instance('tenant', $this->tenant);
 
-        return $response->assertRedirect('http://localhost/admin/themes/sales');
+        return $response->assertRedirect('http://localhost/admin/sales');
     }
 
     /** @return list<string> the refund and reversal calls made */

@@ -18,8 +18,8 @@
     <p>Each store on GetShopyze is run by an independent merchant. What shoppers give to a store, such as their name, email, phone number, delivery address and orders, is collected by that merchant. We store and process it for them. Shoppers pay the store in cash on delivery, so we ask them for no card or bank details.</p>
 
     <h2 id="payments">Payments</h2>
-    <p>When a store owner buys a theme, the payment is made on the page of Safepay, our payment provider. You enter your card or account details there, not on GetShopyze, and we never receive your full card number. Safepay handles those details under its own privacy policy.</p>
-    <p>Safepay tells us whether the payment went through. We keep a record of what was bought, the amount, the payment's reference number and status, and any refund. We need it to unlock the theme, to give refunds and for our accounts. For a paid plan we keep a record of the plan, its dates and its payments.</p>
+    <p>When a store owner buys a theme or a plugin, the payment is made on the page of Safepay, our payment provider. You enter your card or account details there, not on GetShopyze, and we never receive your full card number. Safepay handles those details under its own privacy policy.</p>
+    <p>Safepay tells us whether the payment went through. We keep a record of what was bought, the amount, the payment's reference number and status, and any refund. We need it to unlock the theme or plugin, to give refunds and for our accounts. For a paid plan we keep a record of the plan, its dates and its payments.</p>
 
     <h2>How we use information</h2>
     <ul>

@@ -8,6 +8,7 @@ use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
 use App\Services\Payments\PaymentStatus;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Prices, owners and earnings of one ProductType. Its subclass adds the rules
@@ -17,14 +18,49 @@ abstract class ProductSales
 {
     private const NOTHING_SOLD = ['sales' => 0, 'revenue' => [], 'refunded' => 0, 'free' => 0];
 
-    /** @return list<string> the keys of all products of this type, in the order they are shown */
-    abstract protected function keys(): array;
+    /** @return array<string, string> every product of this type that can cost something: key => name, in the order they are shown */
+    abstract protected function names(): array;
+
+    /** Whether a store that owns nothing would have to buy this product. */
+    abstract protected function costs(string $key): bool;
+
+    /** Whether the store is using the product now. */
+    abstract public function isInUse(Tenant $tenant, string $key): bool;
 
     /** @return class-string<ProductListing> the listings of this type */
     abstract protected function listingModel(): string;
 
     /** @return class-string<Purchase> the purchases of this type */
     abstract protected function purchaseModel(): string;
+
+    public function exists(string $key): bool
+    {
+        return isset($this->names()[$key]);
+    }
+
+    /** The product's name; its key when it no longer exists. */
+    public function name(string $key): string
+    {
+        return $this->names()[$key] ?? $key;
+    }
+
+    /** @return array<string, string> what can be given to a store: key => name */
+    public function grantable(): array
+    {
+        return array_filter($this->names(), fn (string $key) => $this->costs($key), ARRAY_FILTER_USE_KEY);
+    }
+
+    /** Give a store a product for free. @return Purchase|null null when it can use it already */
+    public function grant(Tenant $tenant, string $key): ?Purchase
+    {
+        return DB::transaction(function () use ($tenant, $key) {
+            Tenant::lockForUpdate()->findOrFail($tenant->id); // two clicks, one grant
+
+            return $this->costs($key) && ! in_array($key, $this->ownedBy($tenant), true)
+                ? $this->give($tenant, $this->listings()[$key])
+                : null;
+        });
+    }
 
     /** Every product's listing; one never listed gets an empty one that isn't for sale. @return array<string, ProductListing> key => listing */
     public function listings(): array
@@ -33,7 +69,7 @@ abstract class ProductSales
         $saved = $model::all()->keyBy('product_key');
 
         $listings = [];
-        foreach ($this->keys() as $key) {
+        foreach (array_keys($this->names()) as $key) {
             $listings[$key] = $saved[$key] ?? new $model(['product_key' => $key]);
         }
 
@@ -53,7 +89,7 @@ abstract class ProductSales
      */
     public function totals(): array
     {
-        $totals = array_fill_keys($this->keys(), self::NOTHING_SOLD);
+        $totals = array_fill_keys(array_keys($this->names()), self::NOTHING_SOLD);
         $rows = $this->everyStores()->toBase()
             ->whereIn('status', [PaymentStatus::Paid->value, PaymentStatus::Refunded->value])
             ->groupBy('product_key', 'currency', 'status', 'gateway')

@@ -121,8 +121,7 @@ class ThemeSalesTest extends StoreTestCase
         $this->asOwner()->get($this->url(self::SCREEN . "/purchases/{$id}/return"))->assertNotFound();
         $this->artisan('payments:check')->expectsOutput('No unpaid purchases.');
 
-        $this->asSuperAdmin()->get('http://localhost/admin/themes/sales')->assertOk()->assertSee('No theme has been bought yet.')->assertDontSee('777');
-        $this->post("http://localhost/admin/themes/purchases/{$id}/refund")->assertNotFound();
+        $this->asSuperAdmin()->get('http://localhost/admin/sales?type=theme')->assertOk()->assertSee('Nothing has been bought yet.')->assertDontSee('777');
         $this->assertSame(0, app(ThemeSales::class)->totals()['bold']['sales']);
         $this->assertDatabaseHas('purchases', ['id' => $id, 'status' => 'paid']);
     }

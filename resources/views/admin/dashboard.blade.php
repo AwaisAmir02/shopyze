@@ -19,7 +19,10 @@
             </span>
             <div>
                 <p class="text-sm font-medium text-slate-400">Total Revenue</p>
-                <h3 class="text-2xl font-bold text-slate-900 mt-1">${{ number_format($stats['total_revenue'], 2) }}</h3>
+                @foreach($stats['total_revenue'] as $currency => $amount)
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1">{{ \App\Support\Currency::format($amount, $currency) }}</h3>
+                @endforeach
+                <p class="text-xs text-slate-500 mt-1">Plans, themes and plugins</p>
             </div>
         </div>
 

@@ -43,20 +43,19 @@ class ThemeSales extends ProductSales
         });
     }
 
-    /** Give a store a theme that is for sale. @return ThemePurchase|null null when it can use the theme already */
-    public function grant(Tenant $tenant, Theme $theme): ?ThemePurchase
+    public function isInUse(Tenant $tenant, string $key): bool
     {
-        return DB::transaction(function () use ($tenant, $theme) {
-            Tenant::lockForUpdate()->findOrFail($tenant->id); // two clicks, one grant
-            $listing = $this->locked($tenant)[$theme->key] ?? null;
-
-            return $listing ? $this->give($tenant, $listing) : null;
-        });
+        return $tenant->theme === $key;
     }
 
-    protected function keys(): array
+    protected function names(): array
     {
-        return array_keys($this->themes->all());
+        return array_map(fn (Theme $theme) => $theme->name, $this->themes->all());
+    }
+
+    protected function costs(string $key): bool
+    {
+        return $this->listings()[$key]->is_for_sale;
     }
 
     protected function listingModel(): string

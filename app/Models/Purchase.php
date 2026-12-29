@@ -42,6 +42,12 @@ class Purchase extends Model
         $query->whereIn('status', [PaymentStatus::Pending, PaymentStatus::Failed]);
     }
 
+    /** Paid for with money, and not refunded. */
+    public function scopeSold(Builder $query): void
+    {
+        $query->where('status', PaymentStatus::Paid)->where('gateway', '!=', self::GATEWAY_EXISTING);
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, [PaymentStatus::Pending, PaymentStatus::Failed], true);

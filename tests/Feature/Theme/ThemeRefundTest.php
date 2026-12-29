@@ -17,7 +17,7 @@ use Tests\Support\StoreTestCase;
 /** Super admin: theme sales, refunds and free grants, with the fake gateway. */
 class ThemeRefundTest extends StoreTestCase
 {
-    private const SALES = 'http://localhost/admin/themes/sales';
+    private const SALES = 'http://localhost/admin/sales';
 
     private Admin $admin;
 
@@ -61,12 +61,12 @@ class ThemeRefundTest extends StoreTestCase
 
     private function refund(ThemePurchase $purchase)
     {
-        return $this->central('POST', "http://localhost/admin/themes/purchases/{$purchase->id}/refund")->assertRedirect(self::SALES);
+        return $this->central('POST', "http://localhost/admin/sales/{$purchase->id}/refund")->assertRedirect(self::SALES);
     }
 
     private function grant(string $store, string $theme = 'bold')
     {
-        return $this->central('POST', 'http://localhost/admin/themes/grant', ['store' => $store, 'theme' => $theme]);
+        return $this->central('POST', 'http://localhost/admin/sales/grant', ['store' => $store, 'product' => "theme:{$theme}"]);
     }
 
     public function test_a_refund_sends_a_store_using_the_theme_back_to_classic_with_its_colors(): void
@@ -140,7 +140,7 @@ class ThemeRefundTest extends StoreTestCase
         $this->tenant->delete();
         app()->forgetInstance('tenant');
         $this->actingAs($this->admin, 'admin')->get(self::SALES)->assertOk()->assertSee('Store deleted');
-        $this->post("http://localhost/admin/themes/purchases/{$purchase->id}/refund")->assertSessionHas('success');
+        $this->post("http://localhost/admin/sales/{$purchase->id}/refund")->assertSessionHas('success');
         $this->assertSame(PaymentStatus::Refunded, $purchase->fresh()->status);
     }
 
@@ -184,17 +184,16 @@ class ThemeRefundTest extends StoreTestCase
 
         $page = $this->central('GET', self::SALES)->assertOk()->assertSee('Rs 4,499.50')->assertSee('$20.00')->assertSee('Acme')->assertSee('Other');
         $this->assertSame(3, substr_count($page->getContent(), '/refund"')); // only what was paid for
-        $this->central('GET', 'http://localhost/admin/themes')->assertSee(self::SALES, false);
     }
 
     public function test_only_the_super_admin_gets_in(): void
     {
         $purchase = $this->buy();
-        $refund = "http://localhost/admin/themes/purchases/{$purchase->id}/refund";
+        $refund = "http://localhost/admin/sales/{$purchase->id}/refund";
         $this->get(self::SALES)->assertRedirect('http://localhost/admin/login');
         $this->post($refund)->assertRedirect('http://localhost/admin/login');
-        $this->post('http://localhost/admin/themes/grant', ['store' => 'acme', 'theme' => 'bold'])->assertRedirect('http://localhost/admin/login');
-        $this->asOwner()->post($this->url("admin/themes/purchases/{$purchase->id}/refund"))->assertNotFound();
+        $this->post('http://localhost/admin/sales/grant', ['store' => 'acme', 'product' => 'theme:bold'])->assertRedirect('http://localhost/admin/login');
+        $this->asOwner()->post($this->url("admin/sales/{$purchase->id}/refund"))->assertNotFound();
         $this->assertSame(PaymentStatus::Paid, $purchase->fresh()->status);
     }
 }

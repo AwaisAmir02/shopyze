@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ValidatesPrice;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Services\Theme\ThemeRegistry;
 use App\Services\Theme\ThemeSales;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /** What each storefront theme costs, and whether it is for sale. */
 class ThemeController extends Controller
 {
+    use ValidatesPrice;
+
     public function __construct(private ThemeRegistry $themes, private ThemeSales $sales)
     {
     }
@@ -30,13 +32,9 @@ class ThemeController extends Controller
         $theme = $this->themes->find($theme) ?? abort(404);
         abort_unless($this->sales->canSell($theme), 403, "{$theme->name} is always free.");
 
-        // One error bag per theme: every theme has its own form on the screen.
-        $data = $request->validateWithBag($theme->key, [
-            'is_for_sale' => 'required|boolean',
-            'price' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99', Rule::when($request->boolean('is_for_sale'), 'gt:0')],
-        ], ['price.gt' => 'A theme for sale needs a price above 0.']);
+        $data = $this->validatePrice($request, $theme->key, 'theme');
 
-        $this->sales->list($theme, $data['price'], $request->boolean('is_for_sale'));
+        $this->sales->list($theme, $data['price'], $data['is_for_sale']);
         $listing = $this->sales->listings()[$theme->key];
 
         ActivityLog::log('theme.listing_updated', "Set the {$theme->name} theme to " . ($listing->is_for_sale ? "for sale at {$listing->formattedPrice()}" : 'free'));
