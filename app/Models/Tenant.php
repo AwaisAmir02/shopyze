@@ -69,6 +69,18 @@ class Tenant extends Model
         return $this->belongsTo(Plan::class);
     }
 
+    /** The homepage's whole <title>. */
+    public function seoTitle(): string
+    {
+        return $this->name . ($this->tagline ? ' - ' . $this->tagline : '');
+    }
+
+    /** The homepage's <meta name="description">. */
+    public function seoDescription(): ?string
+    {
+        return $this->tagline ?: ($this->about_text ?: $this->seo_body);
+    }
+
     /**
      * The subscription currently granting access (status active, not past its
      * end date), or null.

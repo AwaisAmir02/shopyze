@@ -22,7 +22,8 @@ class PageController extends Controller
 
         abort_unless($model && ($model->isPublished() || $isPreview), 404);
 
-        $seo->title($model->seoTitle())
+        $seo->subject($model)
+            ->title($model->seoTitle())
             ->description($model->seoDescription())
             ->canonical('/pages/' . $model->slug)
             ->noindex($isPreview);

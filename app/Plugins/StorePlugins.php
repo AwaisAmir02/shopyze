@@ -4,6 +4,7 @@ namespace App\Plugins;
 
 use App\Models\Tenant;
 use App\Models\TenantPlugin;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Which plugins the current store has on, and their settings. A store's rows
@@ -27,6 +28,18 @@ class StorePlugins
     public function isOn(Plugin $plugin): bool
     {
         return (bool) $this->row($plugin)?->is_enabled;
+    }
+
+    /** Whether a plugin that is on keeps this record's page out of search engines. */
+    public function hideFromSearch(Model $subject): bool
+    {
+        foreach ($this->on() as $plugin) {
+            if ($plugin->hidesFromSearch($subject)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** The plugin's settings, whether it is on or off. */

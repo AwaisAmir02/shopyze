@@ -117,6 +117,8 @@ Route::middleware(['auth:client'])->group(function () {
             Route::get('{plugin}/settings', 'edit')->name('edit');
             Route::put('{plugin}/settings', 'update')->name('update');
         });
+        Route::middleware('plugin:seo-tools')->prefix('plugins/seo-tools')->name('plugins.seo-tools.')
+            ->group(base_path('routes/plugins/seo-tools.php'));
 
         // Homepage Sections
         Route::post('appearance/sections/reorder', [StorefrontSectionController::class, 'reorder'])->name('appearance.sections.reorder');

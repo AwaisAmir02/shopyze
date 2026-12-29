@@ -33,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         // The plugins on offer, and which of them the current store has on.
         $this->app->singleton(\App\Plugins\PluginRegistry::class);
         $this->app->scoped(\App\Plugins\StorePlugins::class);
+        $this->app->scoped(\App\Plugins\SeoTools\SearchAppearance::class);
 
         // The gateway that new payments go to (config/payments.php).
         $this->app->bind(\App\Services\Payments\PaymentGateway::class, fn ($app) => $app->make(\App\Services\Payments\PaymentGateways::class)->current());
@@ -69,6 +70,11 @@ class AppServiceProvider extends ServiceProvider
             $tenant = app('tenant');
             $view->with('theme', StoreTheme::of($tenant, app(ThemeRegistry::class)->forStore($tenant)));
         });
+
+        // A deleted product, category, page or post takes its search appearance with it.
+        foreach (\Illuminate\Support\Arr::except(\App\Plugins\SeoTools\SearchAppearance::TYPES, \App\Plugins\SeoTools\SearchAppearance::HOME) as $model) {
+            $model::deleted(fn ($subject) => app(\App\Plugins\SeoTools\SearchAppearance::class)->forget($subject));
+        }
 
         // Behind a TLS-terminating proxy the app may see plain-http requests;
         // without this, route() would emit http:// form actions on an https

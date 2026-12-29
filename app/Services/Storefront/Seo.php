@@ -3,7 +3,9 @@
 namespace App\Services\Storefront;
 
 use App\Models\Tenant;
+use App\Plugins\StorePlugins;
 use App\Support\TenantUrl;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
@@ -11,7 +13,8 @@ use Illuminate\Support\Str;
  * canonical URL, Open Graph / Twitter Card tags and JSON-LD. Controllers set
  * what they know; storefront/partials/seo-head.blade.php renders it, filling
  * gaps with defaults (the view's @section('title'), the store logo, the
- * current path). Bound per request (app->scoped) in AppServiceProvider.
+ * current path). The store's plugins can then change it (Plugin::seo()).
+ * Bound per request (app->scoped) in AppServiceProvider.
  *
  * Every URL emitted here is absolute on the store's canonical host
  * (TenantUrl::canonicalHost), never on whichever host served the request.
@@ -28,6 +31,8 @@ class Seo
     private bool $titleIsFull = false;
     private ?string $description = null;
     private ?string $image = null;
+    private ?string $defaultImage = null;
+    private ?Model $subject = null;
     private string $type = 'website';
     private ?string $canonicalPath = null;
     private bool $noindex = false;
@@ -56,6 +61,22 @@ class Seo
     public function image(?string $pathOrUrl): static
     {
         $this->image = $this->absolute($pathOrUrl);
+
+        return $this;
+    }
+
+    /** Used when the page has no image of its own, before the store logo. */
+    public function defaultImage(?string $pathOrUrl): static
+    {
+        $this->defaultImage = $this->absolute($pathOrUrl);
+
+        return $this;
+    }
+
+    /** The record this page is about (the store itself for the homepage), so plugins know which page it is. */
+    public function subject(Model $subject): static
+    {
+        $this->subject = $subject;
 
         return $this;
     }
@@ -134,6 +155,10 @@ class Seo
         $tenant = $this->tenant();
         $storeName = $tenant->name;
 
+        foreach (app(StorePlugins::class)->on() as $plugin) {
+            $plugin->seo($this, $this->subject);
+        }
+
         $title = $this->title ?? (trim($fallbackTitle) !== '' ? trim($fallbackTitle) : 'Shop Online');
         $fullTitle = $this->titleIsFull || $title === $storeName ? $title : "{$title} - {$storeName}";
 
@@ -146,7 +171,7 @@ class Seo
         $canonical = $this->url($this->canonicalPath ?? '/' . ltrim($request->path(), '/'));
 
         $noindex = $this->noindex || $request->routeIs(...self::NOINDEX_ROUTES);
-        $image = $this->image ?? $this->absolute($tenant->logo_path);
+        $image = $this->image ?? $this->defaultImage ?? $this->absolute($tenant->logo_path);
 
         return [
             'title' => $title,

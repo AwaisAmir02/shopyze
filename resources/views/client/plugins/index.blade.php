@@ -17,6 +17,9 @@
                     <h2 class="text-base font-bold text-slate-900">{{ $plugin->name() }}</h2>
                     <p class="text-sm text-slate-500">{{ $plugin->description() }}</p>
                 </div>
+                @foreach($on ? $plugin->screens() : [] as $route => $label)
+                    <a href="{{ route($route) }}" class="px-4 py-2 border border-slate-200 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-50">{{ $label }}</a>
+                @endforeach
                 @if($on && $plugin->settingsView())
                     <a href="{{ route('client.plugins.edit', $plugin->key()) }}" class="px-4 py-2 border border-slate-200 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-50">Settings</a>
                 @endif

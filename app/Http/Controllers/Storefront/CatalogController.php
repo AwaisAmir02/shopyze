@@ -155,8 +155,9 @@ class CatalogController extends Controller
     private function homeSeo($tenant): void
     {
         $this->seo
-            ->title($tenant->name . ($tenant->tagline ? ' - ' . $tenant->tagline : ''), isFull: true)
-            ->description($tenant->tagline ?: ($tenant->about_text ?: $tenant->seo_body))
+            ->subject($tenant)
+            ->title($tenant->seoTitle(), isFull: true)
+            ->description($tenant->seoDescription())
             ->canonical('/');
 
         $logo = $this->seo->absolute($tenant->logo_path);
@@ -187,8 +188,9 @@ class CatalogController extends Controller
 
         if ($category && ! $otherFilters) {
             $this->seo
-                ->title($category->meta_title ?: $category->name)
-                ->description($category->meta_description ?: "Shop {$category->name} at " . app('tenant')->name . '.')
+                ->subject($category)
+                ->title($category->seoTitle())
+                ->description($category->seoDescription())
                 ->image($category->image_path)
                 ->canonical($category->path() . ($page > 1 ? '?page=' . $page : ''));
 
@@ -211,12 +213,13 @@ class CatalogController extends Controller
     /** Product page: Product + BreadcrumbList structured data from what the page shows. */
     private function productSeo(Product $product): void
     {
-        $description = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $product->description)));
+        $description = $product->plainDescription();
         $images = $product->images->map(fn ($img) => $this->seo->absolute($img->path))->filter()->values()->all();
 
         $this->seo
-            ->title($product->name)
-            ->description($description !== '' ? $description : "Buy {$product->name} at " . app('tenant')->name . '.')
+            ->subject($product)
+            ->title($product->seoTitle())
+            ->description($product->seoDescription())
             ->image($product->images->first()?->path ?? $product->category?->image_path)
             ->type('product')
             ->canonical('/product/' . $product->slug);

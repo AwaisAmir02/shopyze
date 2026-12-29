@@ -7,8 +7,12 @@ use App\Models\Category;
 use App\Models\ClientUser;
 use App\Models\MediaAsset;
 use App\Models\ProductImage;
+use App\Models\SeoMeta;
 use App\Models\StorefrontSection;
 use App\Models\Tenant;
+use App\Models\TenantPlugin;
+use App\Plugins\PluginRegistry;
+use App\Plugins\SeoTools\SearchAppearance;
 use App\Services\Builder\BuilderContext;
 use App\Support\TenantUploads;
 use Illuminate\Http\UploadedFile;
@@ -142,6 +146,16 @@ class MediaLibrary
             if ($tenant->{$col} === $url) {
                 $uses[] = $label;
             }
+        }
+
+        foreach (SeoMeta::where('image', $url)->get() as $meta) {
+            if ($subject = app(SearchAppearance::class)->find($meta->subject_type, $meta->subject_id)) {
+                $uses[] = 'Share image of “' . ($subject->title ?? $subject->name) . '”';
+            }
+        }
+
+        foreach (TenantPlugin::where(fn ($q) => $q->where('settings', 'like', $like($url))->orWhere('settings', 'like', $like($jsonUrl)))->pluck('plugin_key') as $key) {
+            $uses[] = (app(PluginRegistry::class)->find($key)?->name() ?? $key) . ' settings';
         }
 
         return array_values(array_unique($uses));

@@ -47,6 +47,18 @@ class Category extends Model
         return '/category/' . $this->slug;
     }
 
+    /** <title> text: the SEO title if set, else the category's name. */
+    public function seoTitle(): string
+    {
+        return $this->meta_title ?: $this->name;
+    }
+
+    /** <meta name="description"> of the category's listing. */
+    public function seoDescription(): string
+    {
+        return $this->meta_description ?: "Shop {$this->name} at " . app('tenant')->name . '.';
+    }
+
     /** Absolute URL of the category's listing on the host being browsed. */
     public function url(): string
     {

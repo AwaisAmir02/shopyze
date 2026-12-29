@@ -74,6 +74,24 @@ class Product extends Model
         return $this->created_at && $this->created_at->gt(now()->subDays(7));
     }
 
+    /** The description as one line of plain text; may be empty. */
+    public function plainDescription(): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', strip_tags((string) $this->description)));
+    }
+
+    /** <title> text of the product's page. */
+    public function seoTitle(): string
+    {
+        return $this->name;
+    }
+
+    /** <meta name="description"> of the product's page. */
+    public function seoDescription(): string
+    {
+        return $this->plainDescription() ?: "Buy {$this->name} at " . app('tenant')->name . '.';
+    }
+
     /**
      * How many a shopper can buy. A product with variants is sold only as one
      * of them, so its stock is theirs and its own stock_qty doesn't count.

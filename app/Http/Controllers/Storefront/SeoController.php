@@ -7,7 +7,9 @@ use App\Models\Category;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Product;
+use App\Plugins\StorePlugins;
 use App\Services\Storefront\Seo;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
@@ -46,40 +48,40 @@ class SeoController extends Controller
     /**
      * Homepage, published pages, the blog and its published posts, every
      * category listing and active products. Drafts and inactive products are
-     * left out. lastmod is the record's updated_at.
+     * left out, and so are pages a plugin hides from search. lastmod is the record's updated_at.
      */
-    public function sitemap(Seo $seo)
+    public function sitemap(Seo $seo, StorePlugins $plugins)
     {
         $tenant = app('tenant');
         $urls = [];
-        $add = function (string $path, $lastmod = null) use (&$urls, $seo) {
-            if (count($urls) < self::MAX_URLS) {
+        $add = function (string $path, $lastmod = null, ?Model $subject = null) use (&$urls, $seo, $plugins) {
+            if (count($urls) < self::MAX_URLS && ! ($subject && $plugins->hideFromSearch($subject))) {
                 $urls[] = [$seo->url($path), $lastmod ? Carbon::parse($lastmod) : null];
             }
         };
 
         $homeUpdated = collect([$tenant->updated_at, $tenant->storefrontSections()->max('updated_at')])->filter()->max();
-        $add('/', $homeUpdated);
+        $add('/', $homeUpdated, $tenant);
 
         // A page's content is its sections, so editing one counts as a change.
         foreach (Page::published()->withMax('sections', 'updated_at')->orderBy('id')->cursor() as $page) {
-            $add('/pages/' . $page->slug, collect([$page->updated_at, $page->sections_max_updated_at])->filter()->map(fn ($d) => Carbon::parse($d))->max());
+            $add('/pages/' . $page->slug, collect([$page->updated_at, $page->sections_max_updated_at])->filter()->map(fn ($d) => Carbon::parse($d))->max(), $page);
         }
 
         $latestPost = Post::published()->max('updated_at');
         if ($latestPost) {
             $add('/blog', $latestPost);
             foreach (Post::latestPublished()->cursor() as $post) {
-                $add('/blog/' . $post->slug, $post->updated_at);
+                $add('/blog/' . $post->slug, $post->updated_at, $post);
             }
         }
 
         foreach (Category::orderBy('id')->cursor() as $category) {
-            $add($category->path(), $category->updated_at);
+            $add($category->path(), $category->updated_at, $category);
         }
 
         foreach (Product::where('status', 'active')->orderBy('id')->cursor() as $product) {
-            $add('/product/' . $product->slug, $product->updated_at);
+            $add('/product/' . $product->slug, $product->updated_at, $product);
         }
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"

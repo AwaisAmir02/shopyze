@@ -65,6 +65,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'identify.tenant' => \App\Http\Middleware\IdentifyTenantMiddleware::class,
             'check.subscription' => \App\Http\Middleware\CheckSubscriptionStatus::class,
             'client.owner' => \App\Http\Middleware\EnsureClientOwner::class,
+            'plugin' => \App\Http\Middleware\EnsurePluginIsOn::class,
         ]);
 
         // Without this, Laravel's default middleware priority runs the 'auth' guard

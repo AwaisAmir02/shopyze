@@ -2,6 +2,9 @@
 
 namespace App\Plugins;
 
+use App\Services\Storefront\Seo;
+use Illuminate\Database\Eloquent\Model;
+
 /**
  * An optional feature that a store's owner turns on or off. Plugins are part
  * of the app's own code; which stores use them, and their settings, are in
@@ -54,6 +57,29 @@ abstract class Plugin
     public function messages(): array
     {
         return [];
+    }
+
+    /**
+     * The plugin's own dashboard screens, route name => label. Their routes
+     * are in routes/plugins/<key>.php, behind the "plugin:<key>" middleware.
+     */
+    public function screens(): array
+    {
+        return [];
+    }
+
+    /**
+     * Change the <head> data of the page being shown. $subject is the record
+     * the page is about (the store itself for the homepage), if any.
+     */
+    public function seo(Seo $seo, ?Model $subject): void
+    {
+    }
+
+    /** Whether to leave this record's page out of the store's sitemap. */
+    public function hidesFromSearch(Model $subject): bool
+    {
+        return false;
     }
 
     /** Tidy what the owner typed, before it is validated. */

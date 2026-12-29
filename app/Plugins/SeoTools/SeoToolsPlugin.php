@@ -3,6 +3,10 @@
 namespace App\Plugins\SeoTools;
 
 use App\Plugins\Plugin;
+use App\Plugins\StorePlugins;
+use App\Services\Media\MediaLibrary;
+use App\Services\Storefront\Seo;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Extra tools for search engines. The basics (titles, descriptions, sitemap,
@@ -28,7 +32,7 @@ class SeoToolsPlugin extends Plugin
 
     public function description(): string
     {
-        return 'Show Google Search Console and Bing Webmaster Tools that this store is yours.';
+        return 'Choose how your pages look in search results and when shared, and verify your store with Google and Bing.';
     }
 
     public function settingsView(): ?string
@@ -43,12 +47,13 @@ class SeoToolsPlugin extends Plugin
 
     public function defaults(): array
     {
-        return array_fill_keys(array_keys(self::VERIFICATION_TAGS), null);
+        return array_fill_keys(array_keys(self::VERIFICATION_TAGS), null) + ['share_image' => null];
     }
 
     public function rules(): array
     {
-        return array_fill_keys(array_keys(self::VERIFICATION_TAGS), ['nullable', 'string', 'max:200', 'regex:/^[A-Za-z0-9_\-+\/=]+$/']);
+        return array_fill_keys(array_keys(self::VERIFICATION_TAGS), ['nullable', 'string', 'max:200', 'regex:/^[A-Za-z0-9_\-+\/=]+$/'])
+            + ['share_image' => MediaLibrary::urlRules()];
     }
 
     public function messages(): array
@@ -57,6 +62,34 @@ class SeoToolsPlugin extends Plugin
             'google_verification.*' => 'That is not a Google verification code. Copy the HTML tag from Search Console and paste it here.',
             'bing_verification.*' => 'That is not a Bing verification code. Copy the meta tag from Bing Webmaster Tools and paste it here.',
         ];
+    }
+
+    public function screens(): array
+    {
+        return ['client.plugins.seo-tools.search-appearance.index' => 'Search appearance'];
+    }
+
+    public function seo(Seo $seo, ?Model $subject): void
+    {
+        $seo->defaultImage(app(StorePlugins::class)->settings($this)['share_image']);
+
+        if (! $subject) {
+            return;
+        }
+
+        $meta = app(SearchAppearance::class)->for($subject);
+        if (SearchAppearance::hasText($meta->subject_type)) {
+            // The homepage's title is used as typed; the others end with the store's name.
+            $meta->title && $seo->title($meta->title, isFull: $meta->subject_type === SearchAppearance::HOME);
+            $meta->description && $seo->description($meta->description);
+        }
+        $meta->image && $seo->image($meta->image);
+        $meta->noindex && $seo->noindex();
+    }
+
+    public function hidesFromSearch(Model $subject): bool
+    {
+        return app(SearchAppearance::class)->isHidden($subject);
     }
 
     /** Google and Bing hand out a whole <meta> tag: keep just the code in it. */

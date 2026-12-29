@@ -42,7 +42,8 @@ class BlogController extends Controller
         $url = '/blog/' . $model->slug;
         $image = $seo->absolute($model->featured_image);
 
-        $seo->title($model->seoTitle())
+        $seo->subject($model)
+            ->title($model->seoTitle())
             ->description($model->seoDescription())
             ->image($model->featured_image)
             ->type('article')

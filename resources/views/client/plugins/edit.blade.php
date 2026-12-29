@@ -12,6 +12,7 @@
         <h1 class="text-2xl font-bold text-slate-900">{{ $plugin->name() }}</h1>
         <p class="text-sm text-slate-500">{{ $plugin->description() }}</p>
     </div>
+    @include('client.plugins._tabs')
     <form action="{{ route('client.plugins.update', $plugin->key()) }}" method="POST" class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 space-y-5">
         @csrf
         @method('PUT')
