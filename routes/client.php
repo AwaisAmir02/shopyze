@@ -15,6 +15,7 @@ use App\Http\Controllers\Client\ProductController;
 use App\Http\Controllers\Client\CategoryController;
 use App\Http\Controllers\Client\OrderController;
 use App\Http\Controllers\Client\CouponController;
+use App\Http\Controllers\Client\CustomerController;
 use App\Http\Controllers\Client\SettingsController;
 use App\Http\Controllers\Client\AppearanceController;
 use App\Http\Controllers\Client\BillingController;
@@ -48,6 +49,9 @@ Route::middleware(['auth:client'])->group(function () {
     // Order Fulfillment
     Route::resource('orders', OrderController::class)->only(['index', 'show', 'update']);
     Route::patch('orders/{order}/paid', [OrderController::class, 'markPaid'])->name('orders.paid');
+
+    // Shoppers
+    Route::resource('customers', CustomerController::class)->only(['index', 'show', 'update']);
 
     // Promotional discount coupons
     Route::resource('coupons', CouponController::class)->except(['show']);

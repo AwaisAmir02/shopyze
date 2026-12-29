@@ -18,9 +18,11 @@ class Customer extends Authenticatable
         'email',
         'password',
         'phone',
+        'note',
     ];
 
     protected $hidden = [
+        'note',
         'password',
         'remember_token',
     ];

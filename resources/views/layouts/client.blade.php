@@ -22,6 +22,7 @@
         ],
         'Sales' => [
             ['Orders', 'client.orders.index', 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z', 'client.orders.*'],
+            ['Customers', 'client.customers.index', 'M17 20h5v-2a4 4 0 00-5-3.87M9 20H2v-2a4 4 0 014-4h3a4 4 0 014 4v2H9zm3-13a4 4 0 11-8 0 4 4 0 018 0zm9 1a3 3 0 11-6 0 3 3 0 016 0z', 'client.customers.*'],
             ['Coupons', 'client.coupons.index', 'M7 7h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z', 'client.coupons.*'],
         ],
         'Content' => array_filter([

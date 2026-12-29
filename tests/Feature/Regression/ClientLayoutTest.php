@@ -24,7 +24,7 @@ class ClientLayoutTest extends StoreTestCase
     public function test_the_menu_is_grouped_and_marks_the_current_screen(): void
     {
         $this->asOwner()->get($this->url('admin/products'))->assertOk()
-            ->assertSeeInOrder(['Dashboard', 'aria-label="Catalog"', 'Products', 'Categories', 'aria-label="Sales"', 'Orders', 'Coupons',
+            ->assertSeeInOrder(['Dashboard', 'aria-label="Catalog"', 'Products', 'Categories', 'aria-label="Sales"', 'Orders', 'Customers', 'Coupons',
                 'aria-label="Content"', 'Pages', 'Blog', 'Navigation', 'Media Library', 'aria-label="Store"', 'Appearance', 'Plugins', 'Store Settings', 'Billing / Plans', 'Support'], false)
             ->assertSee('href="' . $this->url('admin/products') . '"  aria-current="page"', false);
     }

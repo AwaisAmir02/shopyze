@@ -79,17 +79,7 @@
                             </td>
                             <td class="px-6 py-4 font-bold text-ink whitespace-nowrap">{{ $o->money($o->total) }}</td>
                             <td class="px-6 py-4">
-                                @if($o->status === 'completed')
-                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100">Completed</span>
-                                @elseif($o->status === 'processing')
-                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-sky-50 text-sky-800 border border-sky-100">Processing</span>
-                                @elseif($o->status === 'shipped')
-                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-teal-50 text-teal-800 border border-teal-100">Shipped</span>
-                                @elseif($o->status === 'cancelled')
-                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-800 border border-rose-100">Cancelled</span>
-                                @else
-                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-800 border border-amber-100">Pending</span>
-                                @endif
+                                @include('client.orders.status', ['order' => $o])
                             </td>
                             <td class="px-6 py-4">
                                 @include('client.orders.payment-status', ['order' => $o])
