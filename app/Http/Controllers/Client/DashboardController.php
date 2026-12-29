@@ -5,26 +5,26 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Order;
+use App\Services\Reports\SalesReport;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
     /**
-     * Display the store owner/staff dashboard.
+     * Display the store owner/staff dashboard: sales of the chosen days, and
+     * what is waiting now whatever the days are.
      */
-    public function index()
+    public function index(Request $request)
     {
-        // Models are globally scoped to current tenant via TenantScope/BelongsToTenant trait
-        $stats = [
-            'total_products' => Product::count(),
-            'total_orders' => Order::count(),
-            'total_revenue' => Order::where('payment_status', 'paid')->sum('total'),
-            'awaiting_payment' => Order::where('payment_status', 'pending')->where('status', '!=', 'cancelled')->sum('total'),
-            'pending_orders' => Order::where('status', 'pending')->count(),
-        ];
-
-        $recentOrders = Order::orderBy('created_at', 'desc')->limit(5)->get();
-
-        return view('client.dashboard', compact('stats', 'recentOrders'));
+        return view('client.dashboard', [
+            'report' => SalesReport::fromInput($request->query('range'), $request->query('from'), $request->query('to')),
+            // Models are globally scoped to current tenant via TenantScope/BelongsToTenant trait
+            'stats' => [
+                'total_products' => Product::count(),
+                'awaiting_payment' => Order::where('payment_status', 'pending')->where('status', '!=', 'cancelled')->sum('total'),
+                'pending_orders' => Order::where('status', 'pending')->count(),
+            ],
+            'recentOrders' => Order::with('customer')->orderBy('created_at', 'desc')->limit(5)->get(),
+        ]);
     }
 }

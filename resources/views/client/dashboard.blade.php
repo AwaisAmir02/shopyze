@@ -5,63 +5,81 @@
 @section('content')
 <div class="space-y-8">
     <!-- Header -->
-    <div>
-        <h1 class="text-3xl font-bold text-ink tracking-tight">Store Dashboard</h1>
-        <p class="mt-1 text-sm text-muted">Welcome to your store administration portal. Review sales metrics and manage inventory.</p>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-ink tracking-tight">Store Dashboard</h1>
+            <p class="mt-1 text-sm text-muted">{{ $report->from->format('M j, Y') }} – {{ $report->to->format('M j, Y') }}, compared with the {{ $report->days }} days before.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <nav aria-label="Period" class="flex flex-wrap gap-1 bg-white border border-line rounded-xl p-1">
+                @foreach(\App\Services\Reports\SalesReport::RANGES as $days => $name)
+                    <a href="{{ route('client.dashboard', ['range' => $days]) }}" @if($report->range() === $days) aria-current="true" @endif
+                        class="px-3 py-1.5 text-xs font-semibold rounded-lg {{ $report->range() === $days ? 'bg-ink text-white' : 'text-ink hover:bg-surface' }}">{{ $name }}</a>
+                @endforeach
+            </nav>
+            <form action="{{ route('client.dashboard') }}" method="GET" class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                <input type="date" name="from" aria-label="From" required value="{{ $report->from->format('Y-m-d') }}" class="px-2 py-1.5 border border-field rounded-lg bg-white text-ink">
+                <span aria-hidden="true">–</span>
+                <input type="date" name="to" aria-label="To" required value="{{ $report->to->format('Y-m-d') }}" class="px-2 py-1.5 border border-field rounded-lg bg-white text-ink">
+                <button type="submit" class="px-3 py-1.5 border border-line bg-white text-ink font-semibold rounded-lg hover:bg-surface">Show</button>
+            </form>
+        </div>
     </div>
 
-    <!-- Stats Grid -->
-    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <!-- Revenue Card -->
-        <div class="bg-white overflow-hidden border border-line rounded-2xl p-6 flex items-center gap-4 transition-transform hover:-translate-y-0.5">
-            <span class="p-3.5 bg-emerald-50 text-emerald-600 rounded-xl shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-20c5.385 0 9.75 4.365 9.75 9.75s-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12 6.615 2.25 12 2.25z"></path></svg>
-            </span>
-            <div>
-                <p class="text-sm font-medium text-muted">Total Revenue</p>
-                <h3 class="text-xl font-bold text-ink mt-1 whitespace-nowrap">@money($stats['total_revenue'])</h3>
-                <p class="text-xs text-muted mt-1">From paid orders. @money($stats['awaiting_payment']) still to collect.</p>
+    <!-- Figures of the period, and what waits now -->
+    @php($totals = $report->totals())
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        @foreach([['Revenue', 'revenue', \App\Support\Currency::format($totals['revenue']), 'From paid orders'], ['Orders placed', 'orders', number_format($totals['orders']), null], ['Average paid order', 'average', \App\Support\Currency::format($totals['average']), null]] as [$label, $figure, $value, $hint])
+            <div class="bg-white border border-line rounded-2xl p-6">
+                <p class="text-sm font-medium text-muted">{{ $label }}</p>
+                <p class="text-2xl font-bold text-ink mt-1 whitespace-nowrap">{{ $value }}</p>
+                <p class="text-xs text-muted mt-1">
+                    @if(($change = $report->change($figure)) === null)
+                        Nothing in the days before
+                    @else
+                        <span class="font-semibold {{ $change > 0 ? 'text-emerald-700' : ($change < 0 ? 'text-rose-700' : 'text-ink') }}">{{ $change > 0 ? '↑' : ($change < 0 ? '↓' : '') }} {{ abs($change) }}%</span> vs the days before
+                    @endif
+                    @if($hint) · {{ $hint }}@endif
+                </p>
             </div>
-        </div>
+        @endforeach
+        <a href="{{ route('client.orders.index', ['status' => 'pending']) }}" class="bg-white border border-line rounded-2xl p-6 hover:border-accent-line">
+            <p class="text-sm font-medium text-muted">Pending orders now</p>
+            <p class="text-2xl font-bold text-ink mt-1">{{ $stats['pending_orders'] }}</p>
+            <p class="text-xs text-muted mt-1">@money($stats['awaiting_payment']) still to collect.</p>
+        </a>
+    </div>
 
-        <!-- Orders Card -->
-        <div class="bg-white overflow-hidden border border-line rounded-2xl p-6 flex items-center gap-4 transition-transform hover:-translate-y-0.5">
-            <span class="p-3.5 bg-accent-soft text-accent-text rounded-xl shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
-            </span>
-            <div>
-                <p class="text-sm font-medium text-muted">Total Orders</p>
-                <h3 class="text-2xl font-bold text-ink mt-1">{{ $stats['total_orders'] }}</h3>
-            </div>
-        </div>
-
-        <!-- Products Card -->
-        <div class="bg-white overflow-hidden border border-line rounded-2xl p-6 flex items-center gap-4 transition-transform hover:-translate-y-0.5">
-            <span class="p-3.5 bg-sky-50 text-sky-600 rounded-xl shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
-            </span>
-            <div>
-                <p class="text-sm font-medium text-muted">Catalog Products</p>
-                <h3 class="text-2xl font-bold text-ink mt-1">{{ $stats['total_products'] }}</h3>
-            </div>
-        </div>
-
-        <!-- Pending Orders Card -->
-        <div class="bg-white overflow-hidden border border-line rounded-2xl p-6 flex items-center gap-4 transition-transform hover:-translate-y-0.5">
-            <span class="p-3.5 bg-amber-50 text-amber-600 rounded-xl shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-            </span>
-            <div>
-                <p class="text-sm font-medium text-muted">Pending Orders</p>
-                <h3 class="text-2xl font-bold text-ink mt-1">{{ $stats['pending_orders'] }}</h3>
-            </div>
-        </div>
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        @include('client.partials.sales-chart', ['title' => 'Revenue', 'figure' => 'revenue', 'isMoney' => true])
+        @include('client.partials.sales-chart', ['title' => 'Orders placed', 'figure' => 'orders', 'isMoney' => false])
     </div>
 
     <!-- Details Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-2 space-y-8 min-w-0">
+        <!-- Top products -->
+        <div class="bg-white border border-line rounded-2xl p-6">
+            <h2 class="text-lg font-bold text-ink">Top Products</h2>
+            <p class="text-xs text-muted mb-4">Most sold in these days, without cancelled orders</p>
+            <ol class="divide-y divide-line">
+                @forelse($report->topProducts() as $top)
+                    <li class="py-3 flex items-center gap-3">
+                        @if($top->product?->images->first())
+                            <img src="{{ $top->product->images->first()->path }}" alt="" class="w-10 h-10 shrink-0 object-cover rounded-lg border border-line">
+                        @endif
+                        <span class="flex-1 min-w-0 text-sm font-semibold text-ink truncate">{{ $top->product?->name ?? 'Deleted Product' }}</span>
+                        <span class="text-sm text-muted whitespace-nowrap">{{ $top->qty }} sold</span>
+                        <span class="text-sm font-bold text-ink whitespace-nowrap">@money($top->revenue)</span>
+                    </li>
+                @empty
+                    <li class="py-6 text-center text-sm text-muted">Nothing sold in these days.</li>
+                @endforelse
+            </ol>
+        </div>
+
         <!-- Recent Orders -->
-        <div class="lg:col-span-2 bg-white border border-line rounded-2xl p-6">
+        <div class="bg-white border border-line rounded-2xl p-6">
             <div class="flex items-center justify-between mb-6">
                 <div>
                     <h2 class="text-lg font-bold text-ink">Recent Orders</h2>
@@ -84,7 +102,7 @@
                         @forelse($recentOrders as $o)
                             <tr>
                                 <td class="py-3.5 font-medium text-ink">
-                                    #{{ $o->order_number }}
+                                    <a href="{{ route('client.orders.show', $o) }}" class="hover:text-accent-text">#{{ $o->order_number }}</a>
                                     <span class="block text-xs font-normal text-muted">{{ $o->customer ? $o->customer->name : 'Guest Shopper' }}</span>
                                 </td>
                                 <td class="py-3.5 font-bold text-ink whitespace-nowrap">{{ $o->money($o->total) }}</td>
@@ -103,8 +121,10 @@
             </div>
         </div>
 
+        </div>
+
         <!-- Quick actions -->
-        <div class="bg-white border border-line rounded-2xl p-6 space-y-6">
+        <div class="self-start bg-white border border-line rounded-2xl p-6 space-y-6">
             <div>
                 <h2 class="text-lg font-bold text-ink">Quick Actions</h2>
                 <p class="text-xs text-muted">Easily manage store operations</p>
