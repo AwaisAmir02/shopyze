@@ -16,6 +16,18 @@
         @endforeach
     </nav>
 
+    @if($problems->isNotEmpty())
+        <section class="p-6 bg-amber-50 border border-amber-200 rounded-2xl space-y-2 text-sm text-amber-900">
+            <h2 class="font-bold">Payments of the wrong amount</h2>
+            <p>Money came in, but the store did not get what it bought. Look the payment up in the gateway's dashboard, and give the money back there.</p>
+            <ul class="list-disc pl-5 space-y-1">
+                @foreach($problems as $purchase)
+                    <li>{{ $purchase->tenant_slug }}, {{ $sales[$purchase->product_type->value]->name($purchase->product_key) }}, {{ $purchase->created_at->format('M d, Y') }}: {{ $purchase->problem }} <span class="font-mono text-xs break-all">{{ $purchase->gateway_reference }}</span></li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <!-- Totals per product -->
     <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
@@ -134,17 +146,17 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-right">
-                                @if($purchase->isRefundable())
+                                @if($purchase->isRefundable() || $purchase->isFree())
                                     @php
                                         $loses = match ($purchase->product_type) {
                                             \App\Services\Sales\ProductType::Theme => 'The store loses the theme, and goes back to Classic if it is using it.',
                                             \App\Services\Sales\ProductType::Plugin => 'The store loses the plugin, and it is turned off. Its settings are kept.',
                                         };
                                     @endphp
-                                    <form action="{{ route('admin.sales.refund', $purchase) }}" method="POST" class="inline"
-                                        onsubmit="return confirm(@js("Refund {$purchase->formattedPrice()} to {$purchase->tenant_slug}? {$loses}"))">
+                                    <form action="{{ route($purchase->isFree() ? 'admin.sales.revoke' : 'admin.sales.refund', $purchase) }}" method="POST" class="inline"
+                                        onsubmit="return confirm(@js(($purchase->isFree() ? "Take this back from {$purchase->tenant_slug}?" : "Refund {$purchase->formattedPrice()} to {$purchase->tenant_slug}?") . " {$loses}"))">
                                         @csrf
-                                        <button type="submit" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-lg transition-colors">Refund</button>
+                                        <button type="submit" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-lg transition-colors">{{ $purchase->isFree() ? 'Take back' : 'Refund' }}</button>
                                     </form>
                                 @endif
                             </td>

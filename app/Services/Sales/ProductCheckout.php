@@ -3,6 +3,7 @@
 namespace App\Services\Sales;
 
 use App\Exceptions\RefundRefused;
+use App\Models\ActivityLog;
 use App\Models\ProductListing;
 use App\Models\Purchase;
 use App\Models\Scopes\TenantScope;
@@ -10,6 +11,7 @@ use App\Models\Tenant;
 use App\Services\Payments\PaymentGateways;
 use App\Services\Payments\PaymentResult;
 use App\Services\Payments\PaymentStatus;
+use App\Support\Currency;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -19,8 +21,8 @@ use Throwable;
  * Buying something from GetShopyze, and giving the money back. A purchase starts as pending and is only
  * ever marked paid by what the gateway itself says: its status, or a webhook it signed.
  *
- * Every ProductType has its own subclass (see ProductType::checkout()), which says what a purchase and a refund
- * do to the store. That runs in the transaction that settles the purchase, often without a store bound:
+ * Every ProductType has its own subclass (see ProductType::checkout()), which says what getting and losing the
+ * product does to the store. That runs in the transaction that settles the purchase, often without a store bound:
  * on the central host for a webhook, or in the scheduled check.
  */
 abstract class ProductCheckout
@@ -32,11 +34,17 @@ abstract class ProductCheckout
     /** @return class-string<Purchase> the purchases of this type */
     abstract protected function purchases(): string;
 
-    /** The purchase was just paid for; called once per purchase. */
-    abstract protected function paid(Purchase $purchase): void;
+    /** The store just paid for the product; called once per purchase. */
+    protected function got(Tenant $store, Purchase $purchase): void
+    {
+    }
 
-    /** The purchase was just refunded; called once per purchase. */
-    abstract protected function refunded(Purchase $purchase): void;
+    /**
+     * A purchase of the store no longer counts. The product goes, unless the store may still use it.
+     *
+     * @param string $because "was refunded", for the activity log
+     */
+    abstract protected function lost(Tenant $store, Purchase $purchase, string $because): void;
 
     /**
      * Start a purchase at the listed price.
@@ -138,6 +146,22 @@ abstract class ProductCheckout
         }
     }
 
+    /** Take back what a store was given for free. @return bool false when it wasn't free: a paid one is refunded instead */
+    public function revoke(Purchase $purchase): bool
+    {
+        return DB::transaction(function () use ($purchase) {
+            [$store, $current] = $this->lock($purchase);
+            if (! $current->isFree()) {
+                return false;
+            }
+            $current->delete();
+            $this->log('revoked', "Took back the free {$this->product($current)} from {$current->tenant_slug}", $current);
+            $store && $this->lost($store, $current, 'was taken back');
+
+            return true;
+        });
+    }
+
     /**
      * Apply what the gateway said, and bring $purchase up to date.
      *
@@ -146,38 +170,75 @@ abstract class ProductCheckout
     public function settle(Purchase $purchase, PaymentResult $result): bool
     {
         return DB::transaction(function () use ($purchase, $result) {
-            // Webhook, return page and scheduled check can all arrive at once.
-            $current = $this->purchases()::withoutGlobalScope(TenantScope::class)->lockForUpdate()->findOrFail($purchase->id);
-            $applied = $this->apply($current, $result);
+            [$store, $current] = $this->lock($purchase);
+            $applied = $this->apply($current, $result, $store);
             $purchase->setRawAttributes($current->getAttributes(), true);
 
             return $applied;
         });
     }
 
+    /**
+     * Webhook, return page, scheduled check and refunds can all arrive at once. The store is locked first, as
+     * wherever what it owns or uses changes: of two refunds the second one must see the first.
+     *
+     * @return array{0: ?Tenant, 1: Purchase} the store, null when it was deleted, and the purchase as it is now
+     */
+    private function lock(Purchase $purchase): array
+    {
+        $store = $purchase->tenant_id ? Tenant::lockForUpdate()->find($purchase->tenant_id) : null;
+
+        return [$store, $this->purchases()::withoutGlobalScope(TenantScope::class)->lockForUpdate()->findOrFail($purchase->id)];
+    }
+
     /** Only a refund takes away what was paid for, not a late "failed" of an earlier attempt; and refunded is final. */
-    private function apply(Purchase $purchase, PaymentResult $result): bool
+    private function apply(Purchase $purchase, PaymentResult $result, ?Tenant $store): bool
     {
         if ($result->status === PaymentStatus::Refunded) {
             if ($purchase->status !== PaymentStatus::Refunded) {
-                $purchase->update(['status' => PaymentStatus::Refunded]);
-                $this->refunded($purchase);
+                $purchase->update(['status' => PaymentStatus::Refunded, 'problem' => null]);
+                $this->log('refunded', "Refunded {$purchase->formattedPrice()} for the {$this->product($purchase)} to {$purchase->tenant_slug}", $purchase);
+                $store && $this->lost($store, $purchase, 'was refunded');
             }
 
             return true;
         }
         if ($result->status === PaymentStatus::Paid && ! $result->isFor($purchase->price_paid, $purchase->currency)) {
-            Log::error(ucfirst($purchase->product_type->value) . ' payment of the wrong amount', ['purchase' => $purchase->id, 'paid' => $result->amount, 'currency' => $result->currency]);
+            $this->wrongAmount($purchase, $result);
 
             return false;
         }
         if ($purchase->isOpen() && $result->status !== PaymentStatus::Pending) {
-            $purchase->update(['status' => $result->status]);
-            if ($result->status === PaymentStatus::Paid) {
-                $this->paid($purchase);
+            $isPaid = $result->status === PaymentStatus::Paid;
+            $purchase->update(['status' => $result->status] + ($isPaid ? ['problem' => null] : []));
+            if ($isPaid) {
+                $this->log('purchased', "{$purchase->tenant_slug} bought the {$this->product($purchase)} for {$purchase->formattedPrice()}", $purchase);
+                $store && $this->got($store, $purchase);
             }
         }
 
         return true;
+    }
+
+    /** Money came in that doesn't buy the product: the super admin sees it on the Sales screen. */
+    private function wrongAmount(Purchase $purchase, PaymentResult $result): void
+    {
+        $paid = $result->amount === null ? 'an unknown amount' : Currency::format($result->amount, $result->currency);
+        $problem = "The gateway says {$paid} was paid instead of {$purchase->formattedPrice()}.";
+        if ($purchase->isOpen() && $purchase->problem !== $problem) {
+            $purchase->update(['problem' => $problem]);
+            Log::error(ucfirst($purchase->product_type->value) . ' payment of the wrong amount', ['purchase' => $purchase->id, 'paid' => $result->amount, 'currency' => $result->currency]);
+        }
+    }
+
+    /** "Bold theme", "Ad Tracking plugin" */
+    private function product(Purchase $purchase): string
+    {
+        return $purchase->product_type->sales()->name($purchase->product_key) . ' ' . $purchase->product_type->value;
+    }
+
+    private function log(string $event, string $description, Purchase $purchase): void
+    {
+        ActivityLog::log("{$purchase->product_type->value}.{$event}", $description, $purchase, null, $purchase->tenant_id);
     }
 }

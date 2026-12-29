@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Exceptions\ThemeNotPurchased;
+use App\Http\Controllers\Client\Concerns\TakesPayments;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\ThemePurchase;
@@ -13,10 +14,11 @@ use App\Services\Theme\ThemePreview;
 use App\Services\Theme\ThemeRegistry;
 use App\Services\Theme\ThemeSales;
 use App\Services\Theme\ThemeSwitcher;
-use Throwable;
 
 class ThemeController extends Controller
 {
+    use TakesPayments;
+
     public function __construct(private ThemeRegistry $themes, private ThemeSwitcher $switcher)
     {
     }
@@ -62,7 +64,7 @@ class ThemeController extends Controller
         $theme = $this->find($theme);
         $tenant = app('tenant');
 
-        try {
+        return $this->startPayment(function () use ($sales, $checkout, $tenant, $theme) {
             $checkout->confirmUnpaid($tenant, $theme->key);
             $listing = $sales->locked($tenant)[$theme->key] ?? null;
             if (! $listing) {
@@ -71,11 +73,7 @@ class ThemeController extends Controller
 
             return redirect()->away($checkout->start($tenant, $theme, $listing,
                 fn (ThemePurchase $purchase) => route('client.appearance.themes.return', $purchase->id)));
-        } catch (Throwable $e) {
-            report($e);
-
-            return $this->back('error', 'The payment could not be started. Please try again later.');
-        }
+        });
     }
 
     /** Back from the gateway. Nothing in the address counts: the gateway is asked whether it was paid. */
@@ -84,14 +82,7 @@ class ThemeController extends Controller
         $purchase = ThemePurchase::findOrFail($purchase);
         $name = $this->themes->find($purchase->theme_key)?->name ?? $purchase->theme_key;
 
-        try {
-            $status = $checkout->confirm($purchase);
-        } catch (Throwable $e) {
-            report($e);
-            $status = PaymentStatus::Pending;
-        }
-
-        return match ($status) {
+        return match ($this->outcome($checkout, $purchase)) {
             PaymentStatus::Paid => $this->back('success', "The {$name} theme is yours. Choose \"Use this theme\" to put it on your store."),
             PaymentStatus::Pending => $this->back('info', "The payment for the {$name} theme is not confirmed yet. If you paid, you can use the theme as soon as it is. If you left without paying, you can buy it again."),
             PaymentStatus::Failed => $this->back('error', "The payment for the {$name} theme did not go through. You can try again."),

@@ -27,7 +27,7 @@ class Purchase extends Model
 
     protected $fillable = [
         'tenant_id', 'tenant_slug', 'product_key', 'price_paid', 'currency',
-        'status', 'gateway', 'gateway_reference',
+        'status', 'gateway', 'gateway_reference', 'problem',
     ];
 
     protected $casts = [

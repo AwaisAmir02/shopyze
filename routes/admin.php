@@ -49,9 +49,10 @@ Route::middleware(['auth:admin'])->group(function () {
     Route::get('plugins', [PluginController::class, 'index'])->name('plugins.index');
     Route::put('plugins/{plugin}', [PluginController::class, 'update'])->name('plugins.update');
 
-    // ... and what they bought: sales, refunds and free grants
+    // ... and what they bought: sales, refunds and what was given for free
     Route::get('sales', [SaleController::class, 'index'])->name('sales.index');
     Route::post('sales/{purchase}/refund', [SaleController::class, 'refund'])->whereNumber('purchase')->name('sales.refund');
+    Route::post('sales/{purchase}/revoke', [SaleController::class, 'revoke'])->whereNumber('purchase')->name('sales.revoke');
     Route::post('sales/grant', [SaleController::class, 'grant'])->name('sales.grant');
 
     // Subscription Billing management

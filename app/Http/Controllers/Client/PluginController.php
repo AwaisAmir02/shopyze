@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Exceptions\PluginNotPurchased;
+use App\Http\Controllers\Client\Concerns\TakesPayments;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\PluginPurchase;
@@ -14,11 +15,12 @@ use App\Plugins\StorePlugins;
 use App\Services\Payments\PaymentStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-use Throwable;
 
 /** The owner's Plugins screen: buy plugins, turn them on or off and edit their settings. */
 class PluginController extends Controller
 {
+    use TakesPayments;
+
     public function __construct(private PluginRegistry $registry, private StorePlugins $store)
     {
     }
@@ -60,7 +62,7 @@ class PluginController extends Controller
         $plugin = $this->find($plugin);
         $tenant = app('tenant');
 
-        try {
+        return $this->startPayment(function () use ($sales, $checkout, $tenant, $plugin) {
             $checkout->confirmUnpaid($tenant, $plugin->key());
             if ($sales->mayUse($tenant, $plugin)) {
                 return $this->back('success', "You can already use {$plugin->name()}.");
@@ -73,11 +75,7 @@ class PluginController extends Controller
 
             return redirect()->away($checkout->start($tenant, $plugin, $listing,
                 fn (PluginPurchase $purchase) => route('client.plugins.return', $purchase->id)));
-        } catch (Throwable $e) {
-            report($e);
-
-            return $this->back('error', 'The payment could not be started. Please try again later.');
-        }
+        });
     }
 
     /** Back from the gateway. Nothing in the address counts: the gateway is asked whether it was paid. */
@@ -87,14 +85,7 @@ class PluginController extends Controller
         $plugin = $this->registry->find($purchase->product_key);
         $name = $plugin?->name() ?? $purchase->product_key;
 
-        try {
-            $status = $checkout->confirm($purchase);
-        } catch (Throwable $e) {
-            report($e);
-            $status = PaymentStatus::Pending;
-        }
-
-        return match ($status) {
+        return match ($this->outcome($checkout, $purchase)) {
             PaymentStatus::Paid => $this->back('success', "{$name} is yours" . ($plugin && $this->store->isOn($plugin) ? ', and it is on.' : '.')),
             PaymentStatus::Pending => $this->back('info', "The payment for {$name} is not confirmed yet. If you paid, it turns on by itself as soon as it is. If you left without paying, you can buy it again."),
             PaymentStatus::Failed => $this->back('error', "The payment for {$name} did not go through. You can try again."),

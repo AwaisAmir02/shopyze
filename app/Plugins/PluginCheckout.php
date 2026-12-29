@@ -40,31 +40,23 @@ class PluginCheckout extends ProductCheckout
         return PluginPurchase::class;
     }
 
-    protected function paid(Purchase $purchase): void
+    protected function got(Tenant $store, Purchase $purchase): void
     {
-        $plugin = $this->plugins->find($purchase->product_key);
-        $name = $plugin?->name() ?? $purchase->product_key;
-        ActivityLog::log('plugin.purchased', "{$purchase->tenant_slug} bought the {$name} plugin for {$purchase->formattedPrice()}", $purchase, null, $purchase->tenant_id);
-
         // Paid for twice, e.g. in two tabs: the owner may have turned it off since the first one.
-        $store = Tenant::find($purchase->tenant_id);
-        if ($plugin && $store && ! $this->ownedBefore($purchase) && ! $this->stores->isOn($plugin, $store)) {
+        $plugin = $this->plugins->find($purchase->product_key);
+        if ($plugin && ! $this->ownedBefore($purchase) && ! $this->sales->isInUse($store, $plugin->key())) {
             $this->stores->turn($plugin, true, $store);
-            ActivityLog::log('plugin.enabled', "Turned {$name} on: it was bought", $store, null, $store->id);
+            ActivityLog::log('plugin.enabled', "Turned {$plugin->name()} on: it was bought", $store, null, $store->id);
         }
     }
 
-    /** The plugin goes off, unless the store may still use it. Its settings stay, should they buy it again. */
-    protected function refunded(Purchase $purchase): void
+    /** The plugin goes off. Its settings stay, should they buy it again. */
+    protected function lost(Tenant $store, Purchase $purchase, string $because): void
     {
         $plugin = $this->plugins->find($purchase->product_key);
-        $name = $plugin?->name() ?? $purchase->product_key;
-        ActivityLog::log('plugin.refunded', "Refunded {$purchase->formattedPrice()} for the {$name} plugin to {$purchase->tenant_slug}", $purchase, null, $purchase->tenant_id);
-
-        $store = Tenant::find($purchase->tenant_id);
-        if ($plugin && $store && ! $this->sales->mayUse($store, $plugin) && $this->stores->isOn($plugin, $store)) {
+        if ($plugin && ! $this->sales->mayUse($store, $plugin) && $this->sales->isInUse($store, $plugin->key())) {
             $this->stores->turn($plugin, false, $store);
-            ActivityLog::log('plugin.disabled', "Turned {$name} off: it was refunded", $store, null, $store->id);
+            ActivityLog::log('plugin.disabled', "Turned {$plugin->name()} off: it {$because}", $store, null, $store->id);
         }
     }
 

@@ -12,7 +12,7 @@ use App\Services\Theme\ThemeRegistry;
 use Illuminate\Http\Request;
 use Throwable;
 
-/** What themes and plugins earned, refunds, and giving a store one of them for free. */
+/** What themes and plugins earned, refunds, and giving a store one of them for free or taking that back. */
 class SaleController extends Controller
 {
     public function index(Request $request)
@@ -30,18 +30,18 @@ class SaleController extends Controller
             'paidTwice' => $this->byType(fn (ProductType $type) => $type->sales()->paidTwice($tenantIds)),
             'grantable' => array_filter(array_combine(array_column($types, 'value'), array_map(fn (ProductType $type) => $type->sales()->grantable(), $types))),
             'purchases' => $purchases,
+            'problems' => Purchase::with('tenant')->open()->whereNotNull('problem')->latest('id')->get(),
             'stores' => Tenant::orderBy('name')->get(['name', 'slug']),
         ]);
     }
 
     public function refund(Purchase $purchase)
     {
-        $type = $purchase->product_type;
-        $sales = $type->sales();
+        $sales = $purchase->product_type->sales();
         $wasInUse = $purchase->tenant && $sales->isInUse($purchase->tenant, $purchase->product_key);
 
         try {
-            $type->checkout()->refund($purchase);
+            $purchase->product_type->checkout()->refund($purchase);
         } catch (RefundRefused $e) {
             return $this->back('error', $e->getMessage());
         } catch (Throwable $e) {
@@ -50,15 +50,33 @@ class SaleController extends Controller
             return $this->back('error', 'The refund could not be completed. Please try again: the payment is checked first, so it is never refunded twice.');
         }
 
-        $message = "Refunded {$purchase->formattedPrice()} for {$sales->name($purchase->product_key)} to {$purchase->tenant_slug}.";
-        if ($wasInUse && ! $sales->isInUse($purchase->tenant->refresh(), $purchase->product_key)) {
-            $message .= match ($type) {
-                ProductType::Theme => ' The store is back on the ' . app(ThemeRegistry::class)->default()->name . ' theme.',
-                ProductType::Plugin => ' The plugin is off now.',
-            };
+        return $this->back('success', "Refunded {$purchase->formattedPrice()} for {$sales->name($purchase->product_key)} to {$purchase->tenant_slug}." . $this->whatChanged($purchase, $wasInUse));
+    }
+
+    /** Take back something given for free. */
+    public function revoke(Purchase $purchase)
+    {
+        $sales = $purchase->product_type->sales();
+        $wasInUse = $purchase->tenant && $sales->isInUse($purchase->tenant, $purchase->product_key);
+
+        if (! $purchase->product_type->checkout()->revoke($purchase)) {
+            return $this->back('error', 'Only something given for free can be taken back. Refund what was paid for.');
         }
 
-        return $this->back('success', $message);
+        return $this->back('success', "Took {$sales->name($purchase->product_key)} back from {$purchase->tenant_slug}." . $this->whatChanged($purchase, $wasInUse));
+    }
+
+    /** What losing the product did to the store, to end the message with. */
+    private function whatChanged(Purchase $purchase, bool $wasInUse): string
+    {
+        if (! $wasInUse || $purchase->product_type->sales()->isInUse($purchase->tenant->refresh(), $purchase->product_key)) {
+            return '';
+        }
+
+        return match ($purchase->product_type) {
+            ProductType::Theme => ' The store is back on the ' . app(ThemeRegistry::class)->default()->name . ' theme.',
+            ProductType::Plugin => ' The plugin is off now.',
+        };
     }
 
     public function grant(Request $request)

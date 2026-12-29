@@ -71,7 +71,9 @@ class CheckPayments extends Command
     {
         return Purchase::withoutGlobalScope(TenantScope::class)->open()
             ->where(fn ($query) => $query->where('status', PaymentStatus::Pending)
-                ->orWhere(fn ($failed) => $failed->whereNotNull('gateway_reference')->where('created_at', '>=', $this->abandonedBefore())))
+                ->orWhere(fn ($failed) => $failed->whereNotNull('gateway_reference')->where('created_at', '>=', $this->abandonedBefore()))
+                // Money came in, but the wrong amount: it may be given back or completed.
+                ->orWhere(fn ($wrong) => $wrong->whereNotNull('problem')->where('created_at', '>=', now()->subDays(self::REFUNDABLE_FOR_DAYS))))
             ->orderBy('id')->get();
     }
 
