@@ -6,23 +6,23 @@
 <div class="space-y-6">
     <!-- Header -->
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Orders</h1>
-        <p class="text-sm text-slate-500">Track and manage customer shopping purchases, shipments, and billing.</p>
+        <h1 class="text-2xl font-bold text-ink">Orders</h1>
+        <p class="text-sm text-muted">Track and manage customer shopping purchases, shipments, and billing.</p>
     </div>
 
     <!-- Filters & Search -->
-    <div class="bg-white p-4 border border-slate-100 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
+    <div class="bg-white p-4 border border-line rounded-2xl flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
         <form action="{{ route('client.orders.index') }}" method="GET" class="w-full flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1">
                 <input type="text" name="search" placeholder="Search by Order #..." value="{{ request('search') }}"
-                    class="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
-                <span class="absolute left-3 top-2.5 text-slate-400">
+                    class="w-full pl-10 pr-4 py-2 border border-field rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent">
+                <span class="absolute left-3 top-2.5 text-muted">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                 </span>
             </div>
             
             <div class="w-full sm:w-44">
-                <select name="status" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white">
+                <select name="status" class="w-full px-3 py-2 border border-field rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent bg-white">
                     <option value="">All Order Statuses</option>
                     <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
                     <option value="processing" {{ request('status') === 'processing' ? 'selected' : '' }}>Processing</option>
@@ -33,7 +33,7 @@
             </div>
 
             <div class="w-full sm:w-44">
-                <select name="payment_status" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white">
+                <select name="payment_status" class="w-full px-3 py-2 border border-field rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent bg-white">
                     <option value="">All Payment Statuses</option>
                     <option value="pending" {{ request('payment_status') === 'pending' ? 'selected' : '' }}>Payment pending</option>
                     <option value="paid" {{ request('payment_status') === 'paid' ? 'selected' : '' }}>Paid</option>
@@ -41,11 +41,11 @@
                 </select>
             </div>
 
-            <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-lg transition-colors">
+            <button type="submit" class="px-4 py-2 bg-ink-soft hover:bg-ink text-white text-sm font-bold rounded-xl transition-colors">
                 Apply Filters
             </button>
             @if(request()->anyFilled(['search', 'status', 'payment_status']))
-                <a href="{{ route('client.orders.index') }}" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg transition-colors flex items-center justify-center">
+                <a href="{{ route('client.orders.index') }}" class="px-4 py-2 bg-surface hover:bg-line text-ink text-sm font-semibold rounded-lg transition-colors flex items-center justify-center">
                     Reset
                 </a>
             @endif
@@ -53,11 +53,11 @@
     </div>
 
     <!-- Orders Table -->
-    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+    <div class="bg-white border border-line rounded-2xl overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-100">
-                <thead class="bg-slate-50">
-                    <tr class="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <table class="min-w-full divide-y divide-line">
+                <thead class="bg-surface">
+                    <tr class="text-left text-xs font-semibold text-muted">
                         <th class="px-6 py-4">Order Details</th>
                         <th class="px-6 py-4">Customer</th>
                         <th class="px-6 py-4">Total Price</th>
@@ -66,25 +66,25 @@
                         <th class="px-6 py-4 text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+                <tbody class="divide-y divide-line text-sm text-ink">
                     @forelse($orders as $o)
-                        <tr class="hover:bg-slate-50/50 transition-colors">
-                            <td class="px-6 py-4 font-bold text-indigo-600">
+                        <tr class="hover:bg-surface transition-colors">
+                            <td class="px-6 py-4 font-bold text-accent-text">
                                 #{{ $o->order_number }}
-                                <span class="block text-[10px] font-normal text-slate-400 mt-0.5">Placed {{ $o->created_at->format('M d, Y H:i') }}</span>
+                                <span class="block text-[10px] font-normal text-muted mt-0.5">Placed {{ $o->created_at->format('M d, Y H:i') }}</span>
                             </td>
                             <td class="px-6 py-4">
-                                <span class="font-medium text-slate-800">{{ $o->customer ? $o->customer->name : 'Guest Customer' }}</span>
-                                <span class="block text-xs text-slate-400 mt-0.5">{{ $o->customer ? $o->customer->email : 'N/A' }}</span>
+                                <span class="font-medium text-ink">{{ $o->customer ? $o->customer->name : 'Guest Customer' }}</span>
+                                <span class="block text-xs text-muted mt-0.5">{{ $o->customer ? $o->customer->email : 'N/A' }}</span>
                             </td>
-                            <td class="px-6 py-4 font-extrabold text-slate-900">{{ $o->money($o->total) }}</td>
+                            <td class="px-6 py-4 font-bold text-ink whitespace-nowrap">{{ $o->money($o->total) }}</td>
                             <td class="px-6 py-4">
                                 @if($o->status === 'completed')
                                     <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100">Completed</span>
                                 @elseif($o->status === 'processing')
                                     <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-sky-50 text-sky-800 border border-sky-100">Processing</span>
                                 @elseif($o->status === 'shipped')
-                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-800 border border-indigo-100">Shipped</span>
+                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-teal-50 text-teal-800 border border-teal-100">Shipped</span>
                                 @elseif($o->status === 'cancelled')
                                     <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-800 border border-rose-100">Cancelled</span>
                                 @else
@@ -95,14 +95,14 @@
                                 @include('client.orders.payment-status', ['order' => $o])
                             </td>
                             <td class="px-6 py-4 text-right">
-                                <a href="{{ route('client.orders.show', $o) }}" class="inline-flex px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors">
+                                <a href="{{ route('client.orders.show', $o) }}" class="inline-flex px-3 py-1.5 bg-surface hover:bg-line text-ink text-xs font-semibold rounded-lg transition-colors">
                                     Details
                                 </a>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-slate-400">No orders found in database matching criteria.</td>
+                            <td colspan="6" class="px-6 py-12 text-center text-muted">No orders found in database matching criteria.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -110,7 +110,7 @@
         </div>
 
         @if($orders->hasPages())
-            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50">
+            <div class="px-6 py-4 border-t border-line bg-surface">
                 {{ $orders->links() }}
             </div>
         @endif

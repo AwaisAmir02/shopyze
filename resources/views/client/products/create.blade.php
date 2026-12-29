@@ -6,16 +6,16 @@
 <div class="max-w-4xl mx-auto space-y-6">
     <!-- Header -->
     <div>
-        <a href="{{ route('client.products.index') }}" class="text-xs font-semibold text-slate-400 hover:text-slate-600 transition-colors flex items-center gap-1.5 mb-2">
+        <a href="{{ route('client.products.index') }}" class="text-xs font-semibold text-muted hover:text-muted transition-colors flex items-center gap-1.5 mb-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
             Back to Products
         </a>
-        <h1 class="text-2xl font-bold text-slate-900">Add New Product</h1>
-        <p class="text-sm text-slate-500">Add a product listing to your catalog, with optional image and variants.</p>
+        <h1 class="text-2xl font-bold text-ink">Add New Product</h1>
+        <p class="text-sm text-muted">Add a product listing to your catalog, with optional image and variants.</p>
     </div>
 
     <!-- Form Card -->
-    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-6 sm:p-8">
+    <div class="bg-white border border-line rounded-2xl overflow-hidden p-6 sm:p-8">
         <form action="{{ route('client.products.store') }}" method="POST" class="space-y-6">
             @csrf
 
@@ -32,16 +32,16 @@
             <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 <!-- Name -->
                 <div class="sm:col-span-2">
-                    <label for="name" class="block text-sm font-semibold text-slate-700">Product Name</label>
+                    <label for="name" class="block text-sm font-semibold text-ink">Product Name</label>
                     <input type="text" name="name" id="name" required value="{{ old('name') }}" placeholder="e.g. Vintage Leather Jacket"
-                        class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
                 </div>
 
                 <!-- Category -->
                 <div>
-                    <label for="category_id" class="block text-sm font-semibold text-slate-700">Category</label>
+                    <label for="category_id" class="block text-sm font-semibold text-ink">Category</label>
                     <select name="category_id" id="category_id" required
-                        class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm bg-white">
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm bg-white">
                         <option value="">Choose Category</option>
                         @foreach($categories as $cat)
                             <option value="{{ $cat->id }}" {{ old('category_id') == $cat->id ? 'selected' : '' }}>
@@ -53,9 +53,9 @@
 
                 <!-- Status -->
                 <div>
-                    <label for="status" class="block text-sm font-semibold text-slate-700">Visibility Status</label>
+                    <label for="status" class="block text-sm font-semibold text-ink">Visibility Status</label>
                     <select name="status" id="status" required
-                        class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm bg-white">
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm bg-white">
                         <option value="active" {{ old('status') === 'active' ? 'selected' : '' }}>Active (Visible on storefront)</option>
                         <option value="inactive" {{ old('status') === 'inactive' ? 'selected' : '' }}>Inactive (Hidden)</option>
                     </select>
@@ -63,23 +63,23 @@
 
                 <!-- Price -->
                 <div>
-                    <label for="price" class="block text-sm font-semibold text-slate-700">Base Price ({{ \App\Support\Currency::current() }})</label>
+                    <label for="price" class="block text-sm font-semibold text-ink">Base Price ({{ \App\Support\Currency::current() }})</label>
                     <input type="number" step="0.01" name="price" id="price" required value="{{ old('price') }}" placeholder="0.00"
-                        class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
                 </div>
 
                 <!-- SKU -->
                 <div>
-                    <label for="sku" class="block text-sm font-semibold text-slate-700">SKU Code</label>
+                    <label for="sku" class="block text-sm font-semibold text-ink">SKU Code</label>
                     <input type="text" name="sku" id="sku" required value="{{ old('sku') }}" placeholder="e.g. JKT-LTH-01"
-                        class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
                 </div>
 
                 <!-- Stock Qty -->
                 <div>
-                    <label for="stock_qty" class="block text-sm font-semibold text-slate-700">Initial Stock Quantity</label>
+                    <label for="stock_qty" class="block text-sm font-semibold text-ink">Initial Stock Quantity</label>
                     <input type="number" name="stock_qty" id="stock_qty" required value="{{ old('stock_qty', 10) }}"
-                        class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
                 </div>
 
                 <!-- Images -->
@@ -87,28 +87,28 @@
 
                 <!-- Description -->
                 <div class="sm:col-span-2">
-                    <label for="description" class="block text-sm font-semibold text-slate-700">Product Description</label>
+                    <label for="description" class="block text-sm font-semibold text-ink">Product Description</label>
                     <textarea name="description" id="description" rows="4" placeholder="Write details about the product..."
-                        class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">{{ old('description') }}</textarea>
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">{{ old('description') }}</textarea>
                 </div>
             </div>
 
             <!-- Product Variants -->
-            <div class="pt-6 border-t border-slate-100 space-y-4">
+            <div class="pt-6 border-t border-line space-y-4">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900">Product Variants (Optional)</h3>
-                    <p class="text-xs text-slate-500">Configure different options e.g. Size or Color with price adjustments.</p>
+                    <h3 class="text-base font-bold text-ink">Product Variants (Optional)</h3>
+                    <p class="text-xs text-muted">Configure different options e.g. Size or Color with price adjustments.</p>
                 </div>
 
                 @include('client.products._variants', ['variants' => []])
             </div>
 
             <!-- Submit Buttons -->
-            <div class="pt-6 border-t border-slate-100 flex items-center justify-end gap-3">
-                <a href="{{ route('client.products.index') }}" class="px-4 py-2 border border-slate-200 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-50 transition-colors">
+            <div class="pt-6 border-t border-line flex items-center justify-end gap-3">
+                <a href="{{ route('client.products.index') }}" class="px-4 py-2 border border-line text-ink text-sm font-semibold rounded-lg hover:bg-surface transition-colors">
                     Cancel
                 </a>
-                <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors">
+                <button type="submit" class="px-5 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl transition-colors">
                     Save Product
                 </button>
             </div>

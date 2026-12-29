@@ -1,0 +1,42 @@
+/* The admin panels: the store admin (views/client) and the super admin
+   (views/admin), in the look of the platform's website (marketing.css). It
+   builds on app.css because these screens also show pieces of a storefront;
+   stores themselves only ever load app.css, so none of this reaches them. */
+@import './app.css';
+
+@font-face {
+    font-family: 'Inter';
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Manrope';
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('../fonts/manrope-latin-wght-normal.woff2') format('woff2');
+}
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+    --color-ink: #11141a;
+    --color-ink-soft: #232833;
+    --color-accent: #ff6a3d;
+    --color-accent-hover: #ff8059;
+    --color-accent-deep: #d9481b;
+    --color-accent-text: #c13e14;
+    --color-accent-soft: #fff0ea;
+    --color-accent-line: #ffd2c2;
+    --color-muted: #5b6472;
+    --color-surface: #f6f5f1;
+    --color-line: #e5e3dc;
+    --color-field: #a9adb5;
+}
+
+@layer base {
+    h1, h2, h3, h4 { font-family: var(--font-heading); letter-spacing: -0.02em; }
+    :focus-visible { outline: 2px solid var(--color-accent-deep); outline-offset: 2px; }
+    input[type='checkbox'], input[type='radio'] { accent-color: var(--color-accent-deep); }
+}

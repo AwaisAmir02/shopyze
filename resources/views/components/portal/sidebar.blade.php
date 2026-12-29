@@ -1,0 +1,43 @@
+{{--
+    Sidebar of the store admin and the super admin; on small screens a top bar
+    whose button opens the menu above the page (resources/js/client-menu.js).
+    $groups: heading ('' for none) => list of [label, route name, icon path data,
+    route pattern that marks it as the current screen].
+--}}
+@props(['menuId', 'groups', 'user', 'logout'])
+<aside class="group w-full md:w-64 bg-ink text-[#a3abb8] flex flex-col shrink-0 max-h-3/4 md:max-h-none">
+    <div class="h-16 shrink-0 flex items-center justify-between gap-4 px-5 border-b border-white/10">
+        {{ $brand }}
+        <button type="button" data-menu-toggle aria-expanded="false" aria-controls="{{ $menuId }}" class="md:hidden shrink-0 px-3 py-1.5 rounded-xl border border-white/25 text-sm font-semibold text-white">
+            <span class="group-data-open:hidden">Menu</span><span class="hidden group-data-open:inline">Close</span>
+        </button>
+    </div>
+    <div id="{{ $menuId }}" class="hidden group-data-open:flex md:flex flex-1 min-h-0 flex-col">
+        <nav aria-label="Main" class="flex-1 px-3 py-4 overflow-y-auto">
+            @foreach($groups as $heading => $items)
+                <div @if($heading) role="group" aria-label="{{ $heading }}" @endif class="{{ $loop->first ? '' : 'mt-5' }} space-y-0.5">
+                    @if($heading)<p class="px-3 pb-1.5 font-heading text-xs font-bold text-white/60">{{ $heading }}</p>@endif
+                    @foreach($items as [$label, $route, $icon, $pattern])
+                        @php($current = request()->routeIs($pattern))
+                        <a href="{{ route($route) }}" @if($current) aria-current="page" @endif class="flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors {{ $current ? 'bg-accent font-bold text-ink' : 'font-medium hover:bg-white/10 hover:text-white' }}">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $icon }}"/></svg>
+                            {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
+            @endforeach
+        </nav>
+        <div class="p-4 border-t border-white/10 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-sm font-semibold text-white truncate">{{ $user->name }}</p>
+                <p class="text-xs truncate">{{ $user->email }}</p>
+            </div>
+            <form action="{{ route($logout) }}" method="POST" class="shrink-0">
+                @csrf
+                <button type="submit" class="p-2 rounded-xl hover:bg-white/10 hover:text-white transition-colors" title="Log Out" aria-label="Log out">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </button>
+            </form>
+        </div>
+    </div>
+</aside>

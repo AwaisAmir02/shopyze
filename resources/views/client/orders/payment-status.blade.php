@@ -3,7 +3,7 @@
     [$label, $colors] = match (true) {
         $order->payment_status === 'paid' => ['Paid', 'bg-emerald-50 text-emerald-800 border-emerald-100'],
         $order->payment_status === 'failed' => ['Payment failed', 'bg-rose-50 text-rose-800 border-rose-100'],
-        $order->status === 'cancelled' => ['No payment due', 'bg-slate-100 text-slate-700 border-slate-200'],
+        $order->status === 'cancelled' => ['No payment due', 'bg-surface text-ink border-line'],
         default => ['Payment pending', 'bg-amber-50 text-amber-800 border-amber-100'],
     };
 @endphp

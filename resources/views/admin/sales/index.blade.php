@@ -6,13 +6,13 @@
 <div class="space-y-6">
     <!-- Header -->
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Sales</h1>
-        <p class="text-sm text-slate-500">What stores bought. Refunded purchases don't count as sales or revenue. Our terms promise a full refund within 7 days of buying a theme or a plugin.</p>
+        <h1 class="text-2xl font-bold text-ink">Sales</h1>
+        <p class="text-sm text-muted">What stores bought. Refunded purchases don't count as sales or revenue. Our terms promise a full refund within 7 days of buying a theme or a plugin.</p>
     </div>
-    <nav class="flex gap-6 border-b border-slate-200 text-sm font-semibold" aria-label="Sales">
+    <nav class="flex gap-6 border-b border-line text-sm font-semibold" aria-label="Sales">
         @foreach(['' => 'All', 'theme' => 'Themes', 'plugin' => 'Plugins'] as $tab => $label)
             <a href="{{ route('admin.sales.index', $tab ? ['type' => $tab] : []) }}" @if($tab === ($type->value ?? '')) aria-current="page" @endif
-                class="-mb-px pb-3 border-b-2 {{ $tab === ($type->value ?? '') ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800' }}">{{ $label }}</a>
+                class="-mb-px pb-3 border-b-2 {{ $tab === ($type->value ?? '') ? 'border-accent-deep text-accent-text' : 'border-transparent text-muted hover:text-ink' }}">{{ $label }}</a>
         @endforeach
     </nav>
 
@@ -29,11 +29,11 @@
     @endif
 
     <!-- Totals per product -->
-    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+    <div class="bg-white border border-line rounded-2xl overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-100 whitespace-nowrap">
-                <thead class="bg-slate-50">
-                    <tr class="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <table class="min-w-full divide-y divide-line whitespace-nowrap">
+                <thead class="bg-surface">
+                    <tr class="text-left text-xs font-semibold text-muted">
                         <th class="px-6 py-4">Product</th>
                         <th class="px-6 py-4">Sales</th>
                         <th class="px-6 py-4">Revenue</th>
@@ -41,20 +41,20 @@
                         <th class="px-6 py-4">Given free</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+                <tbody class="divide-y divide-line text-sm text-ink">
                     @foreach($types as $kind)
                         @foreach($sales[$kind->value]->totals() as $key => $total)
                             <tr data-total="{{ $kind->value }}:{{ $key }}">
-                                <td class="px-6 py-4 font-semibold text-slate-900">
+                                <td class="px-6 py-4 font-semibold text-ink">
                                     {{ $sales[$kind->value]->name($key) }}
-                                    <span class="block text-xs font-normal text-slate-500 mt-0.5">{{ ucfirst($kind->value) }}</span>
+                                    <span class="block text-xs font-normal text-muted mt-0.5">{{ ucfirst($kind->value) }}</span>
                                 </td>
                                 <td class="px-6 py-4">{{ $total['sales'] }}</td>
-                                <td class="px-6 py-4 font-bold text-slate-900">
+                                <td class="px-6 py-4 font-bold text-ink">
                                     @forelse($total['revenue'] as $currency => $amount)
                                         <span class="block">{{ \App\Support\Currency::format($amount, $currency) }}</span>
                                     @empty
-                                        <span class="font-normal text-slate-500">None</span>
+                                        <span class="font-normal text-muted">None</span>
                                     @endforelse
                                 </td>
                                 <td class="px-6 py-4">{{ $total['refunded'] }}</td>
@@ -68,25 +68,25 @@
     </div>
 
     <!-- Give something for free -->
-    <section class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 space-y-4">
+    <section class="bg-white border border-line rounded-2xl p-6 space-y-4">
         <div>
-            <h2 class="font-bold text-slate-900">Give for free</h2>
-            <p class="text-sm text-slate-500 mt-1">The store can use the theme or plugin from then on. Nothing changes on the store until its owner chooses the theme or turns the plugin on.</p>
+            <h2 class="font-bold text-ink">Give for free</h2>
+            <p class="text-sm text-muted mt-1">The store can use the theme or plugin from then on. Nothing changes on the store until its owner chooses the theme or turns the plugin on.</p>
         </div>
         @if($grantable)
             <form action="{{ route('admin.sales.grant') }}" method="POST" class="flex flex-wrap items-end gap-4">
                 @csrf
-                <label class="text-sm font-semibold text-slate-700">Store address
+                <label class="text-sm font-semibold text-ink">Store address
                     <input type="text" name="store" list="stores" required autocomplete="off" value="{{ old('store') }}" placeholder="store-slug"
-                        class="mt-1 block w-64 max-w-full px-3 py-2 border {{ $errors->has('store') ? 'border-rose-400' : 'border-slate-200' }} rounded-lg text-sm font-normal focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        class="mt-1 block w-64 max-w-full px-3 py-2 border {{ $errors->has('store') ? 'border-rose-400' : 'border-field' }} rounded-lg text-sm font-normal focus:outline-none focus:ring-2 focus:ring-accent-deep">
                 </label>
                 <datalist id="stores">
                     @foreach($stores as $store)
                         <option value="{{ $store->slug }}">{{ $store->name }}</option>
                     @endforeach
                 </datalist>
-                <label class="text-sm font-semibold text-slate-700">Theme or plugin
-                    <select name="product" required class="mt-1 block px-3 py-2 border border-slate-200 rounded-lg text-sm font-normal bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <label class="text-sm font-semibold text-ink">Theme or plugin
+                    <select name="product" required class="mt-1 block px-3 py-2 border border-field rounded-lg text-sm font-normal bg-white focus:outline-none focus:ring-2 focus:ring-accent-deep">
                         @foreach($grantable as $kind => $products)
                             <optgroup label="{{ ucfirst($kind) }}s">
                                 @foreach($products as $key => $name)
@@ -96,23 +96,23 @@
                         @endforeach
                     </select>
                 </label>
-                <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition-colors">Give for free</button>
+                <button type="submit" class="px-4 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl transition-colors">Give for free</button>
             </form>
             @foreach($errors->all() as $error)
                 <p class="text-xs font-medium text-rose-600">{{ $error }}</p>
             @endforeach
         @else
-            <p class="text-sm text-slate-500">Nothing here costs anything now, so every store can already use all of it.</p>
+            <p class="text-sm text-muted">Nothing here costs anything now, so every store can already use all of it.</p>
         @endif
     </section>
 
     <!-- Purchases -->
-    <section class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
-        <h2 class="font-bold text-slate-900 px-6 py-4">Purchases</h2>
+    <section class="bg-white border border-line rounded-2xl overflow-hidden">
+        <h2 class="font-bold text-ink px-6 py-4">Purchases</h2>
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-100 whitespace-nowrap">
-                <thead class="bg-slate-50">
-                    <tr class="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <table class="min-w-full divide-y divide-line whitespace-nowrap">
+                <thead class="bg-surface">
+                    <tr class="text-left text-xs font-semibold text-muted">
                         <th class="px-6 py-4">Store</th>
                         <th class="px-6 py-4">Product</th>
                         <th class="px-6 py-4">Date</th>
@@ -121,22 +121,22 @@
                         <th class="px-6 py-4 text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+                <tbody class="divide-y divide-line text-sm text-ink">
                     @forelse($purchases as $purchase)
                         <tr data-purchase="{{ $purchase->id }}">
-                            <td class="px-6 py-4 font-semibold text-slate-900">
+                            <td class="px-6 py-4 font-semibold text-ink">
                                 {{ $purchase->tenant?->name ?? $purchase->tenant_slug }}
-                                <span class="block text-xs font-normal text-slate-500 mt-0.5">{{ $purchase->tenant ? $purchase->tenant_slug : 'Store deleted' }}</span>
+                                <span class="block text-xs font-normal text-muted mt-0.5">{{ $purchase->tenant ? $purchase->tenant_slug : 'Store deleted' }}</span>
                             </td>
                             <td class="px-6 py-4">
                                 {{ $sales[$purchase->product_type->value]->name($purchase->product_key) }}
-                                <span class="block text-xs text-slate-500 mt-0.5">{{ ucfirst($purchase->product_type->value) }}</span>
+                                <span class="block text-xs text-muted mt-0.5">{{ ucfirst($purchase->product_type->value) }}</span>
                             </td>
                             <td class="px-6 py-4">{{ $purchase->created_at->format('M d, Y H:i') }}</td>
-                            <td class="px-6 py-4 font-bold text-slate-900">
+                            <td class="px-6 py-4 font-bold text-ink">
                                 {{ $purchase->isFree() ? 'Free' : $purchase->formattedPrice() }}
                                 @unless($purchase->isFree())
-                                    <span class="block text-xs font-normal text-slate-500 mt-0.5">{{ ucfirst($purchase->gateway) }}</span>
+                                    <span class="block text-xs font-normal text-muted mt-0.5">{{ ucfirst($purchase->gateway) }}</span>
                                 @endunless
                             </td>
                             <td class="px-6 py-4">
@@ -163,14 +163,14 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-slate-500">Nothing has been bought yet.</td>
+                            <td colspan="6" class="px-6 py-12 text-center text-muted">Nothing has been bought yet.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
         @if($purchases->hasPages())
-            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50">{{ $purchases->links() }}</div>
+            <div class="px-6 py-4 border-t border-line bg-surface">{{ $purchases->links() }}</div>
         @endif
     </section>
 </div>

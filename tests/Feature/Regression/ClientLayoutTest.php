@@ -20,4 +20,30 @@ class ClientLayoutTest extends StoreTestCase
             ->assertSee('shrink-0 max-h-3/4 md:max-h-none">', false)
             ->assertDontSee('data-open:h-full', false);
     }
+
+    public function test_the_menu_is_grouped_and_marks_the_current_screen(): void
+    {
+        $this->asOwner()->get($this->url('admin/products'))->assertOk()
+            ->assertSeeInOrder(['Dashboard', 'aria-label="Catalog"', 'Products', 'Categories', 'aria-label="Sales"', 'Orders', 'Coupons',
+                'aria-label="Content"', 'Pages', 'Blog', 'Navigation', 'Media Library', 'aria-label="Store"', 'Appearance', 'Plugins', 'Store Settings', 'Billing / Plans', 'Support'], false)
+            ->assertSee('href="' . $this->url('admin/products') . '"  aria-current="page"', false);
+    }
+
+    public function test_staff_see_no_owner_only_screens_in_the_menu(): void
+    {
+        $page = $this->actingAs($this->makeStaff(), 'client')->get($this->url('admin/products'))->assertOk()->assertSee('Media Library')->assertSee('Store Settings');
+        foreach (['pages', 'navigation', 'appearance', 'plugins', 'billing'] as $path) {
+            $page->assertDontSee('href="' . $this->url("admin/{$path}") . '"', false);
+        }
+    }
+
+    /** Our look belongs to the admin: a store page never loads it. */
+    public function test_the_portal_styles_stay_out_of_the_storefront(): void
+    {
+        $this->assertStringContainsString('portal.css', file_get_contents(resource_path('views/layouts/client.blade.php')));
+        foreach (\Illuminate\Support\Facades\File::allFiles(resource_path('views/storefront')) as $file) {
+            $this->assertStringNotContainsString('portal.css', $file->getContents());
+        }
+        $this->assertStringNotContainsString('portal.css', file_get_contents(resource_path('views/layouts/storefront.blade.php')));
+    }
 }

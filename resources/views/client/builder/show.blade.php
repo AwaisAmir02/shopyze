@@ -16,23 +16,23 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex">
     <title>Page builder: {{ $context->name() }} - {{ app('tenant')->name }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/editor.js', 'resources/js/builder/index.js'])
+    @vite(['resources/css/portal.css', 'resources/js/app.js', 'resources/js/editor.js', 'resources/js/builder/index.js'])
 </head>
-<body class="h-full overflow-hidden bg-slate-100 text-slate-800 font-sans">
+<body class="h-full overflow-hidden bg-surface text-ink font-sans">
 <div id="builder" class="h-full flex flex-col" data-base-url="{{ $baseUrl }}" data-state="{{ json_encode($state) }}" data-view="canvas" @if($select) data-select="{{ $select }}" @endif>
-    <header class="shrink-0 bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <a href="{{ $backUrl }}" class="text-xs font-semibold text-slate-500 hover:text-slate-800">&larr; Back</a>
-        <h1 class="text-sm font-bold text-slate-900 truncate max-w-48">{{ $context->name() }}</h1>
-        <p data-status role="status" class="text-xs text-slate-500 mr-auto"></p>
+    <header class="shrink-0 bg-white border-b border-line px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <a href="{{ $backUrl }}" class="text-xs font-semibold text-muted hover:text-ink">&larr; Back</a>
+        <h1 class="text-sm font-bold text-ink truncate max-w-48">{{ $context->name() }}</h1>
+        <p data-status role="status" class="text-xs text-muted mr-auto"></p>
 
-        <div class="hidden lg:flex rounded-lg border border-slate-200 overflow-hidden text-xs font-semibold" role="group" aria-label="Preview size">
-            <button type="button" data-device="desktop" aria-pressed="true" class="px-3 py-1.5 aria-pressed:bg-slate-900 aria-pressed:text-white">Desktop</button>
-            <button type="button" data-device="mobile" aria-pressed="false" class="px-3 py-1.5 aria-pressed:bg-slate-900 aria-pressed:text-white">Mobile</button>
+        <div class="hidden lg:flex rounded-lg border border-line overflow-hidden text-xs font-semibold" role="group" aria-label="Preview size">
+            <button type="button" data-device="desktop" aria-pressed="true" class="px-3 py-1.5 aria-pressed:bg-ink aria-pressed:text-white">Desktop</button>
+            <button type="button" data-device="mobile" aria-pressed="false" class="px-3 py-1.5 aria-pressed:bg-ink aria-pressed:text-white">Mobile</button>
         </div>
-        <a href="{{ $viewUrl }}" target="_blank" class="text-xs font-semibold text-slate-600 hover:text-slate-900">View live ↗</a>
-        <button type="button" data-action="undo-publish" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">Undo last publish</button>
-        <button type="button" data-action="discard" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">Discard changes</button>
-        <button type="button" data-action="publish" class="px-4 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 disabled:cursor-not-allowed">Publish</button>
+        <a href="{{ $viewUrl }}" target="_blank" class="text-xs font-semibold text-muted hover:text-ink">View live ↗</a>
+        <button type="button" data-action="undo-publish" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-line hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed">Undo last publish</button>
+        <button type="button" data-action="discard" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-line hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed">Discard changes</button>
+        <button type="button" data-action="publish" class="px-4 py-1.5 text-xs font-bold rounded-xl bg-accent hover:bg-accent-hover text-ink disabled:opacity-40 disabled:cursor-not-allowed">Publish</button>
     </header>
 
     <div data-alert role="alert" class="hidden shrink-0 px-4 py-2 text-xs font-medium bg-rose-50 text-rose-800 border-b border-rose-200 whitespace-pre-line"></div>
@@ -40,22 +40,22 @@
         This page was edited outside the builder after you started this draft. Publishing replaces those edits; discard your changes to start from them instead.
     </div>
 
-    <div class="lg:hidden shrink-0 grid grid-cols-3 bg-white border-b border-slate-200 text-xs font-semibold">
+    <div class="lg:hidden shrink-0 grid grid-cols-3 bg-white border-b border-line text-xs font-semibold">
         @foreach(['blocks' => 'Blocks', 'canvas' => 'Page', 'panel' => 'Settings'] as $view => $label)
-            <button type="button" data-show-view="{{ $view }}" class="py-2.5 aria-pressed:text-indigo-700 aria-pressed:border-b-2 aria-pressed:border-indigo-600" aria-pressed="{{ $view === 'canvas' ? 'true' : 'false' }}">{{ $label }}</button>
+            <button type="button" data-show-view="{{ $view }}" class="py-2.5 aria-pressed:text-accent-text aria-pressed:border-b-2 aria-pressed:border-accent-deep" aria-pressed="{{ $view === 'canvas' ? 'true' : 'false' }}">{{ $label }}</button>
         @endforeach
     </div>
 
     <div class="flex-1 min-h-0 flex">
-        <aside data-pane="blocks" class="hidden lg:block w-full lg:w-56 shrink-0 bg-white border-r border-slate-200 overflow-y-auto p-4">
-            <h2 class="text-xs font-bold text-slate-500">Blocks</h2>
-            <p class="text-xs text-slate-400 mt-1 mb-3">Drag onto the page, or click to add.</p>
+        <aside data-pane="blocks" class="hidden lg:block w-full lg:w-56 shrink-0 bg-white border-r border-line overflow-y-auto p-4">
+            <h2 class="text-xs font-bold text-muted">Blocks</h2>
+            <p class="text-xs text-muted mt-1 mb-3">Drag onto the page, or click to add.</p>
             <div class="grid grid-cols-2 gap-2">
                 @foreach($blocks as $type => $block)
                     @foreach($block->presets() as $preset => $option)
                         <button type="button" draggable="true" data-add-block="{{ $type }}" data-preset="{{ $preset }}" @if($block->pinned()) data-pinned @endif
-                            class="flex flex-col items-center gap-1.5 p-2.5 rounded-lg border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50 text-[11px] font-semibold text-slate-600 text-center leading-tight cursor-grab disabled:opacity-40 disabled:cursor-not-allowed">
-                            <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $block->icon() }}"/></svg>
+                            class="flex flex-col items-center gap-1.5 p-2.5 rounded-lg border border-line bg-white hover:border-accent-deep hover:bg-accent-soft text-[11px] font-semibold text-muted text-center leading-tight cursor-grab disabled:opacity-40 disabled:cursor-not-allowed">
+                            <svg class="w-5 h-5 text-muted" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $block->icon() }}"/></svg>
                             {{ $option['label'] }}
                         </button>
                     @endforeach
@@ -67,9 +67,9 @@
             <iframe data-canvas src="{{ route('client.builder.canvas', $context->key) }}" title="Page preview" class="h-full w-full bg-white lg:rounded-lg lg:shadow-sm transition-[max-width]"></iframe>
         </main>
 
-        <aside data-pane="panel" class="hidden lg:block w-full lg:w-88 shrink-0 bg-white border-l border-slate-200 overflow-y-auto">
+        <aside data-pane="panel" class="hidden lg:block w-full lg:w-88 shrink-0 bg-white border-l border-line overflow-y-auto">
             <div data-panel></div>
-            <p data-panel-empty class="p-6 text-sm text-slate-400 text-center">Click a block on the page to edit it.</p>
+            <p data-panel-empty class="p-6 text-sm text-muted text-center">Click a block on the page to edit it.</p>
         </aside>
     </div>
 </div>

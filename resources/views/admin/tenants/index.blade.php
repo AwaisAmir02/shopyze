@@ -7,38 +7,38 @@
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Tenant Stores</h1>
-            <p class="text-sm text-slate-500">Manage all registered stores, domains, and subscriptions on the platform.</p>
+            <h1 class="text-2xl font-bold text-ink">Tenant Stores</h1>
+            <p class="text-sm text-muted">Manage all registered stores, domains, and subscriptions on the platform.</p>
         </div>
-        <a href="{{ route('admin.tenants.create') }}" class="inline-flex items-center justify-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors shrink-0">
+        <a href="{{ route('admin.tenants.create') }}" class="inline-flex items-center justify-center px-4 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl transition-colors shrink-0">
             <svg class="w-5 h-5 mr-2 -ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
             Add New Tenant
         </a>
     </div>
 
     <!-- Filters & Search -->
-    <div class="bg-white p-4 border border-slate-100 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
+    <div class="bg-white p-4 border border-line rounded-2xl flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
         <form action="{{ route('admin.tenants.index') }}" method="GET" class="w-full flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1">
                 <input type="text" name="search" placeholder="Search by name, slug, email..." value="{{ request('search') }}"
-                    class="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
-                <span class="absolute left-3 top-2.5 text-slate-400">
+                    class="w-full pl-10 pr-4 py-2 border border-field rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent">
+                <span class="absolute left-3 top-2.5 text-muted">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                 </span>
             </div>
             <div class="w-full sm:w-48">
-                <select name="status" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                <select name="status" class="w-full px-3 py-2 border border-field rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent">
                     <option value="">All Statuses</option>
                     <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
                     <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>Suspended</option>
                     <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>Expired</option>
                 </select>
             </div>
-            <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-lg transition-colors">
+            <button type="submit" class="px-4 py-2 bg-ink-soft hover:bg-ink text-white text-sm font-bold rounded-xl transition-colors">
                 Apply Filters
             </button>
             @if(request()->anyFilled(['search', 'status']))
-                <a href="{{ route('admin.tenants.index') }}" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg transition-colors flex items-center justify-center">
+                <a href="{{ route('admin.tenants.index') }}" class="px-4 py-2 bg-surface hover:bg-line text-ink text-sm font-semibold rounded-lg transition-colors flex items-center justify-center">
                     Reset
                 </a>
             @endif
@@ -46,11 +46,11 @@
     </div>
 
     <!-- Tenants Table -->
-    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+    <div class="bg-white border border-line rounded-2xl overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-100">
-                <thead class="bg-slate-50">
-                    <tr class="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <table class="min-w-full divide-y divide-line">
+                <thead class="bg-surface">
+                    <tr class="text-left text-xs font-semibold text-muted">
                         <th class="px-6 py-4">Store details</th>
                         <th class="px-6 py-4">Owner details</th>
                         <th class="px-6 py-4">Plan & Subscription</th>
@@ -58,16 +58,16 @@
                         <th class="px-6 py-4 text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+                <tbody class="divide-y divide-line text-sm text-ink">
                     @forelse($tenants as $t)
-                        <tr class="hover:bg-slate-50/50 transition-colors">
+                        <tr class="hover:bg-surface transition-colors">
                             <td class="px-6 py-4">
-                                <span class="font-bold text-slate-900 block">{{ $t->name }}</span>
-                                <div class="space-y-0.5 mt-1 text-xs text-slate-500">
+                                <span class="font-bold text-ink block">{{ $t->name }}</span>
+                                <div class="space-y-0.5 mt-1 text-xs text-muted">
                                     @foreach($t->domains as $d)
-                                        <a href="{{ \App\Support\TenantUrl::toHost($d->domain) }}" target="_blank" class="hover:underline flex items-center gap-1 text-indigo-600 font-medium">
+                                        <a href="{{ \App\Support\TenantUrl::toHost($d->domain) }}" target="_blank" class="hover:underline flex items-center gap-1 text-accent-text font-medium">
                                             <span>{{ $d->domain }}</span>
-                                            <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 rounded">{{ strtoupper($d->type) }}</span>
+                                            <span class="text-[10px] bg-surface text-muted px-1.5 rounded">{{ strtoupper($d->type) }}</span>
                                             @unless($d->isVerified())
                                                 <span class="text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-100 px-1.5 rounded">PENDING VERIFICATION</span>
                                             @endunless
@@ -76,12 +76,12 @@
                                 </div>
                             </td>
                             <td class="px-6 py-4">
-                                <span class="font-medium block text-slate-800">{{ $t->owner_name }}</span>
-                                <span class="text-xs text-slate-400 block mt-0.5">{{ $t->owner_email }}</span>
+                                <span class="font-medium block text-ink">{{ $t->owner_name }}</span>
+                                <span class="text-xs text-muted block mt-0.5">{{ $t->owner_email }}</span>
                             </td>
                             <td class="px-6 py-4">
-                                <span class="font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-md text-xs">{{ $t->plan->name }}</span>
-                                <span class="block text-xs text-slate-400 mt-1">Created {{ $t->created_at->format('M d, Y') }}</span>
+                                <span class="font-semibold text-accent-text bg-accent-soft border border-accent-line px-2.5 py-0.5 rounded-md text-xs">{{ $t->plan->name }}</span>
+                                <span class="block text-xs text-muted mt-1">Created {{ $t->created_at->format('M d, Y') }}</span>
                             </td>
                             <td class="px-6 py-4">
                                 @if($t->status === 'active')
@@ -93,7 +93,7 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-right space-x-2 whitespace-nowrap">
-                                <a href="{{ route('admin.tenants.edit', $t) }}" class="inline-flex px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors">
+                                <a href="{{ route('admin.tenants.edit', $t) }}" class="inline-flex px-3 py-1.5 bg-surface hover:bg-line text-ink text-xs font-semibold rounded-lg transition-colors">
                                     Edit
                                 </a>
                                 <form action="{{ route('admin.tenants.destroy', $t) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to delete this tenant store? This cannot be undone.')">
@@ -107,7 +107,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-12 text-center text-slate-400">No tenants matching search filters.</td>
+                            <td colspan="5" class="px-6 py-12 text-center text-muted">No tenants matching search filters.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -115,7 +115,7 @@
         </div>
 
         @if($tenants->hasPages())
-            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50">
+            <div class="px-6 py-4 border-t border-line bg-surface">
                 {{ $tenants->links() }}
             </div>
         @endif

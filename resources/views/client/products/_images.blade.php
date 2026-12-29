@@ -9,12 +9,12 @@
         'name' => 'image_urls[]',
         'placeholder' => 'Choose from the library or paste https://…',
         'class' => 'min-w-0 flex-1',
-        'inputClass' => 'px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm',
+        'inputClass' => 'px-3.5 py-2 border border-line rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm',
     ];
 @endphp
 <div class="sm:col-span-2" data-product-images data-upload-url="{{ route('client.media.store') }}">
-    <span class="block text-sm font-semibold text-slate-700">Product Images</span>
-    <p class="mt-1 text-xs text-slate-400">Add as many as you need (up to {{ \App\Http\Controllers\Client\ProductController::MAX_IMAGES }}). The first one is the main image.</p>
+    <span class="block text-sm font-semibold text-ink">Product Images</span>
+    <p class="mt-1 text-xs text-muted">Add as many as you need (up to {{ \App\Http\Controllers\Client\ProductController::MAX_IMAGES }}). The first one is the main image.</p>
 
     {{-- Always sent, so removing every row is saved as "no images". --}}
     <input type="hidden" name="image_urls[]" value="">
@@ -29,12 +29,12 @@
     </template>
 
     <div class="mt-2 flex flex-wrap items-center gap-3">
-        <label class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm cursor-pointer">
+        <label class="px-4 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl cursor-pointer">
             Upload images
             <input type="file" data-image-upload multiple accept="image/jpeg,image/png,image/gif,image/webp" class="sr-only">
         </label>
-        <button type="button" data-image-add class="text-sm font-semibold text-indigo-600 hover:underline">+ Add another image</button>
-        <span data-image-status role="status" class="text-xs text-slate-500"></span>
+        <button type="button" data-image-add class="text-sm font-semibold text-accent-text hover:underline">+ Add another image</button>
+        <span data-image-status role="status" class="text-xs text-muted"></span>
     </div>
 </div>
 

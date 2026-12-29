@@ -27,7 +27,7 @@
     @include('client.products._variant-row', ['v' => []])
 </template>
 
-<button type="button" onclick="addVariantRow()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors">
+<button type="button" onclick="addVariantRow()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface hover:bg-line text-ink text-xs font-semibold rounded-lg transition-colors">
     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
     Add Variant
 </button>
@@ -64,7 +64,7 @@
             const thumb = document.createElement('div');
             thumb.dataset.variantThumb = '';
             thumb.dataset.path = url;
-            thumb.className = 'relative w-12 h-12 rounded-lg overflow-hidden border border-slate-200 bg-white';
+            thumb.className = 'relative w-12 h-12 rounded-lg overflow-hidden border border-line bg-white';
             const img = document.createElement('img');
             img.src = url; img.alt = ''; img.className = 'w-full h-full object-cover';
             const remove = document.createElement('button');

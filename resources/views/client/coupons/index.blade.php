@@ -7,21 +7,21 @@
     <!-- Header -->
     <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Discount Coupons</h1>
-            <p class="text-sm text-slate-500">Configure promotional discount codes for your customers.</p>
+            <h1 class="text-2xl font-bold text-ink">Discount Coupons</h1>
+            <p class="text-sm text-muted">Configure promotional discount codes for your customers.</p>
         </div>
-        <a href="{{ route('client.coupons.create') }}" class="inline-flex items-center justify-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors">
+        <a href="{{ route('client.coupons.create') }}" class="inline-flex items-center justify-center px-4 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl transition-colors">
             <svg class="w-5 h-5 mr-2 -ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
             Add Coupon
         </a>
     </div>
 
     <!-- Table Card -->
-    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+    <div class="bg-white border border-line rounded-2xl overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-100">
-                <thead class="bg-slate-50">
-                    <tr class="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <table class="min-w-full divide-y divide-line">
+                <thead class="bg-surface">
+                    <tr class="text-left text-xs font-semibold text-muted">
                         <th class="px-6 py-4">Coupon Code</th>
                         <th class="px-6 py-4">Discount</th>
                         <th class="px-6 py-4">Starts At</th>
@@ -30,18 +30,18 @@
                         <th class="px-6 py-4 text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+                <tbody class="divide-y divide-line text-sm text-ink">
                     @forelse($coupons as $coup)
-                        <tr class="hover:bg-slate-50/50 transition-colors">
-                            <td class="px-6 py-4 font-mono font-bold text-indigo-600 uppercase tracking-wider">{{ $coup->code }}</td>
-                            <td class="px-6 py-4 font-semibold text-slate-800">
+                        <tr class="hover:bg-surface transition-colors">
+                            <td class="px-6 py-4 font-mono font-bold text-accent-text">{{ $coup->code }}</td>
+                            <td class="px-6 py-4 font-semibold text-ink">
                                 @if($coup->discount_type === 'percentage')
                                     {{ number_format($coup->value, 0) }}% Off
                                 @else
                                     @money($coup->value) Off
                                 @endif
                             </td>
-                            <td class="px-6 py-4 text-slate-500">{{ $coup->starts_at->format('M d, Y') }}</td>
+                            <td class="px-6 py-4 text-muted">{{ $coup->starts_at->format('M d, Y') }}</td>
                             <td class="px-6 py-4">
                                 @if($coup->ends_at->isPast())
                                     <span class="text-rose-600 font-semibold flex items-center gap-1">
@@ -49,7 +49,7 @@
                                         <span class="text-[10px] bg-rose-50 text-rose-800 border border-rose-100 px-1.5 rounded">EXPIRED</span>
                                     </span>
                                 @else
-                                    <span class="text-slate-700 font-medium">{{ $coup->ends_at->format('M d, Y') }}</span>
+                                    <span class="text-ink font-medium">{{ $coup->ends_at->format('M d, Y') }}</span>
                                 @endif
                             </td>
                             <td class="px-6 py-4">
@@ -60,7 +60,7 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-right space-x-2 whitespace-nowrap">
-                                <a href="{{ route('client.coupons.edit', $coup) }}" class="inline-flex px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors">
+                                <a href="{{ route('client.coupons.edit', $coup) }}" class="inline-flex px-3 py-1.5 bg-surface hover:bg-line text-ink text-xs font-semibold rounded-lg transition-colors">
                                     Edit
                                 </a>
                                 <form action="{{ route('client.coupons.destroy', $coup) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to remove this coupon code?')">
@@ -74,7 +74,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-slate-400">No promo coupons created in store yet.</td>
+                            <td colspan="6" class="px-6 py-12 text-center text-muted">No promo coupons created in store yet.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -82,7 +82,7 @@
         </div>
 
         @if($coupons->hasPages())
-            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50">
+            <div class="px-6 py-4 border-t border-line bg-surface">
                 {{ $coupons->links() }}
             </div>
         @endif

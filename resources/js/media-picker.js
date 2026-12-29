@@ -20,7 +20,7 @@ const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content ??
 function status(message, kind = 'info') {
     const el = $('[data-picker-status]');
     el.textContent = message;
-    el.className = 'px-5 pt-3 text-xs ' + (kind === 'error' ? 'text-rose-700' : kind === 'ok' ? 'text-emerald-700' : 'text-slate-500');
+    el.className = 'px-5 pt-3 text-xs ' + (kind === 'error' ? 'text-rose-700' : kind === 'ok' ? 'text-emerald-700' : 'text-muted');
     el.classList.toggle('hidden', !message);
 }
 
@@ -29,15 +29,15 @@ function tile(asset) {
     button.type = 'button';
     button.dataset.assetUrl = asset.url;
     button.title = `${asset.name}${asset.width ? ` (${asset.width}×${asset.height})` : ''}`;
-    button.className = 'group text-left rounded-lg border border-slate-200 hover:border-indigo-500 hover:ring-2 hover:ring-indigo-200 overflow-hidden bg-white';
+    button.className = 'group text-left rounded-lg border border-line hover:border-accent-deep hover:ring-2 hover:ring-accent-line overflow-hidden bg-white';
     const img = document.createElement('img');
     img.src = asset.url;
     img.alt = asset.name;
     img.loading = 'lazy';
-    img.className = 'w-full aspect-square object-contain bg-slate-50';
+    img.className = 'w-full aspect-square object-contain bg-surface';
     const caption = document.createElement('span');
     caption.textContent = asset.name;
-    caption.className = 'block truncate px-1.5 py-1 text-[10px] text-slate-500';
+    caption.className = 'block truncate px-1.5 py-1 text-[10px] text-muted';
     button.append(img, caption);
     button.addEventListener('click', () => choose(asset));
     return button;
