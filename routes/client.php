@@ -9,6 +9,7 @@ use App\Http\Controllers\Client\PageController;
 use App\Http\Controllers\Client\PluginController;
 use App\Http\Controllers\Client\DomainVerificationController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Client\AnalyticsController;
 use App\Http\Controllers\Client\AuthController;
 use App\Http\Controllers\Client\PasswordResetController;
 use App\Http\Controllers\Client\DashboardController;
@@ -46,6 +47,7 @@ Route::post('invitation/{user}', [InvitationController::class, 'accept'])->where
 // Protected Client/Staff Routes
 Route::middleware(['auth:client'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('analytics', AnalyticsController::class)->name('analytics');
     Route::get('search', SearchController::class)->name('search');
 
     // Product Listing & Inventory

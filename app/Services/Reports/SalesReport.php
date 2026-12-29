@@ -105,11 +105,64 @@ class SalesReport
     /** What sold most in the period: [['product', 'qty', 'revenue'], ...]. Cancelled orders don't count. */
     public function topProducts(int $limit = 5): Collection
     {
-        return OrderItem::whereHas('order', fn (Builder $q) => $q->where('status', '!=', 'cancelled')->whereRaw($this->currencySql(), [Currency::current()])
-            ->where('created_at', '>=', $this->from)->where('created_at', '<', $this->to->copy()->addDay()))
+        return OrderItem::whereHas('order', $this->sold(...))
             ->selectRaw('product_id, SUM(qty) as qty, SUM(qty * price) as revenue')
             ->groupBy('product_id')->orderByDesc('qty')->orderByDesc('revenue')->limit($limit)
             ->with('product.images')->get();
+    }
+
+    /**
+     * What sold most by category: [['name', 'qty', 'revenue'], ...]. A product
+     * counts for the category it is in now.
+     */
+    public function topCategories(int $limit = 5): Collection
+    {
+        return OrderItem::whereHas('order', $this->sold(...))
+            ->join('products', 'products.id', '=', 'order_items.product_id')->leftJoin('categories', 'categories.id', '=', 'products.category_id')
+            ->selectRaw('categories.id as category_id, categories.name as name, SUM(order_items.qty) as qty, SUM(order_items.qty * order_items.price) as revenue')
+            ->groupBy('categories.id', 'categories.name')->orderByDesc('revenue')->orderByDesc('qty')->limit($limit)->toBase()->get();
+    }
+
+    /**
+     * Who ordered in the period: new customers, whose first order ever is in
+     * it, and returning ones, who had ordered before it. Cancelled orders
+     * don't count.
+     *
+     * @return array{new: array{customers: int, orders: int, revenue: float}, returning: array{customers: int, orders: int, revenue: float}}
+     */
+    public function customerSplit(): array
+    {
+        $before = Order::query()->from('orders as earlier')->withoutGlobalScopes()->selectRaw('1')
+            ->whereColumn('earlier.customer_id', 'orders.customer_id')->whereColumn('earlier.tenant_id', 'orders.tenant_id')
+            ->where('earlier.status', '!=', 'cancelled')->where('earlier.created_at', '<', $this->from);
+
+        $rows = Order::query()->whereNotNull('customer_id')->where('status', '!=', 'cancelled')->tap($this->placed(...))
+            ->selectRaw("EXISTS ({$before->toSql()}) as returning_customer", $before->getBindings())
+            ->selectRaw('COUNT(DISTINCT customer_id) as customers, COUNT(*) as orders')
+            ->selectRaw("SUM(CASE WHEN payment_status = 'paid' AND {$this->currencySql()} THEN total ELSE 0 END) as revenue", [Currency::current()])
+            ->groupBy('returning_customer')->toBase()->get()->keyBy('returning_customer');
+        $side = fn (int $key) => ['customers' => (int) ($rows[$key]->customers ?? 0), 'orders' => (int) ($rows[$key]->orders ?? 0), 'revenue' => (float) ($rows[$key]->revenue ?? 0)];
+
+        return ['new' => $side(0), 'returning' => $side(1)];
+    }
+
+    /** @return array<string, int> how many of the period's orders have each status now, every status, 0 for none */
+    public function statuses(): array
+    {
+        $counts = Order::query()->tap($this->placed(...))->selectRaw('status, COUNT(*) as orders')->groupBy('status')->toBase()->pluck('orders', 'status');
+
+        return array_map('intval', $counts->only(Order::STATUSES)->all()) + array_fill_keys(Order::STATUSES, 0);
+    }
+
+    private function placed(Builder $orders): void
+    {
+        $orders->where('orders.created_at', '>=', $this->from)->where('orders.created_at', '<', $this->to->copy()->addDay());
+    }
+
+    /** Orders of the period whose goods count as sold, in the store's currency. */
+    private function sold(Builder $orders): void
+    {
+        $orders->where('status', '!=', 'cancelled')->whereRaw($this->currencySql(), [Currency::current()])->tap($this->placed(...));
     }
 
     /** One object per day, also for the days without orders. */

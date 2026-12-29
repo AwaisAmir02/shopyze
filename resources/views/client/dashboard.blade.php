@@ -10,20 +10,7 @@
             <h1 class="text-3xl font-bold text-ink tracking-tight">Store Dashboard</h1>
             <p class="mt-1 text-sm text-muted">{{ $report->from->format('M j, Y') }} – {{ $report->to->format('M j, Y') }}, compared with the {{ $report->days }} days before.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <nav aria-label="Period" class="flex flex-wrap gap-1 bg-white border border-line rounded-xl p-1">
-                @foreach(\App\Services\Reports\SalesReport::RANGES as $days => $name)
-                    <a href="{{ route('client.dashboard', ['range' => $days]) }}" @if($report->range() === $days) aria-current="true" @endif
-                        class="px-3 py-1.5 text-xs font-semibold rounded-lg {{ $report->range() === $days ? 'bg-ink text-white' : 'text-ink hover:bg-surface' }}">{{ $name }}</a>
-                @endforeach
-            </nav>
-            <form action="{{ route('client.dashboard') }}" method="GET" class="flex flex-wrap items-center gap-2 text-xs text-muted">
-                <input type="date" name="from" aria-label="From" required value="{{ $report->from->format('Y-m-d') }}" class="px-2 py-1.5 border border-field rounded-lg bg-white text-ink">
-                <span aria-hidden="true">–</span>
-                <input type="date" name="to" aria-label="To" required value="{{ $report->to->format('Y-m-d') }}" class="px-2 py-1.5 border border-field rounded-lg bg-white text-ink">
-                <button type="submit" class="px-3 py-1.5 border border-line bg-white text-ink font-semibold rounded-lg hover:bg-surface">Show</button>
-            </form>
-        </div>
+        @include('client.partials.report-period', ['route' => 'client.dashboard'])
     </div>
 
     <!-- Figures of the period, and what waits now -->
@@ -60,7 +47,10 @@
         <div class="lg:col-span-2 space-y-8 min-w-0">
         <!-- Top products -->
         <div class="bg-white border border-line rounded-2xl p-6">
-            <h2 class="text-lg font-bold text-ink">Top Products</h2>
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-lg font-bold text-ink">Top Products</h2>
+                <a href="{{ route('client.analytics', ['from' => $report->from->format('Y-m-d'), 'to' => $report->to->format('Y-m-d')]) }}" class="text-xs font-semibold text-accent-text hover:text-ink">More in Analytics</a>
+            </div>
             <p class="text-xs text-muted mb-4">Most sold in these days, without cancelled orders</p>
             <ol class="divide-y divide-line">
                 @forelse($report->topProducts() as $top)
