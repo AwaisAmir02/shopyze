@@ -117,6 +117,6 @@ return [
 
     // Inbox that receives the marketing site's contact form (falls back to
     // the "from" address when CONTACT_EMAIL is not set).
-    'contact_address' => env('CONTACT_EMAIL'),
+    'contact_address' => env('CONTACT_EMAIL') ?: env('MAIL_FROM_ADDRESS', 'hello@example.com'),
 
 ];

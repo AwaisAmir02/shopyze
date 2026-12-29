@@ -13,6 +13,7 @@ use App\Support\TenantUrl;
 use App\Mail\Marketing\ContactMessage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 class MarketingController extends Controller
 {
@@ -93,24 +94,30 @@ class MarketingController extends Controller
             return back()->with('success', 'Thanks! Your message has been sent. We will get back to you shortly.');
         }
 
-        $data = $request->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|max:255',
-            'message' => 'required|string|min:10|max:5000',
-        ]);
+        $form = route('marketing.about') . '#contact'; // the form is far down the page, and so are its errors
+        try {
+            $data = $request->validate([
+                'name' => 'required|string|max:100',
+                'email' => 'required|email|max:255',
+                'message' => 'required|string|min:10|max:5000',
+            ]);
+        } catch (ValidationException $e) {
+            throw $e->redirectTo($form);
+        }
 
-        $to = config('mail.contact_address') ?: config('mail.from.address');
+        $to = config('mail.contact_address');
 
         try {
             Mail::to($to)->send(new ContactMessage($data['name'], $data['email'], $data['message']));
         } catch (\Throwable $e) {
             report($e);
-            return back()->withInput()->withErrors([
+            return redirect()->to($form)->withInput()->withErrors([
                 'message' => 'Sorry, your message could not be sent right now. Please try again later.',
             ]);
         }
 
-        return redirect()->to(route('marketing.about') . '#contact')
+        // The thank-you shows at the top of the page.
+        return redirect()->route('marketing.about')
             ->with('success', 'Thanks! Your message has been sent. We will get back to you shortly.');
     }
 

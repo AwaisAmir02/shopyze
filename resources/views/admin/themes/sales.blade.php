@@ -7,7 +7,7 @@
     <!-- Header -->
     <div>
         <h1 class="text-2xl font-bold text-slate-900">Themes</h1>
-        <p class="text-sm text-slate-500">What stores bought. Refunded purchases don't count as sales or revenue.</p>
+        <p class="text-sm text-slate-500">What stores bought. Refunded purchases don't count as sales or revenue. Our terms promise a full refund within 7 days of buying a theme.</p>
     </div>
     @include('admin.themes.tabs')
 

@@ -1,48 +1,42 @@
 @extends('marketing.layout')
 
 @section('title', 'Privacy Policy | GetShopyze')
-@section('description', 'What information GetShopyze collects from store owners and shoppers, how we use and protect it, and how to ask us to correct or delete it.')
+@section('description', 'What information GetShopyze collects from store owners and shoppers, how payments are handled, and how to ask us to correct or delete your data.')
 
-@php($contact = config('mail.contact_address') ?: config('mail.from.address'))
+@php($contact = config('mail.contact_address'))
 
 @section('content')
-<section class="py-16 bg-white px-4 sm:px-6 lg:px-8">
-    <div class="max-w-3xl mx-auto space-y-8 text-muted leading-relaxed text-sm">
-        <div class="space-y-2">
-            <h1 class="text-4xl font-extrabold text-ink tracking-tight">Privacy Policy</h1>
-            <p class="text-xs text-muted">How {{ config('app.name') }} collects, uses and protects information.</p>
-        </div>
+@component('marketing.partials.legal', ['title' => 'Privacy Policy', 'intro' => 'How GetShopyze collects, uses and protects information.', 'updated' => 'December 29, 2026'])
+    <h2>Information we collect</h2>
+    <ul>
+        <li><strong>When you create a store:</strong> your name, email address, password (stored in a form we can't read) and store name, and then whatever you add to your store.</li>
+        <li><strong>When you contact us:</strong> your message, your name and the address you send it from.</li>
+        <li><strong>When you visit:</strong> your IP address and browser type, which are part of keeping you signed in and the site secure.</li>
+    </ul>
 
-        <div class="space-y-3">
-            <h2 class="text-lg font-bold text-ink">Information we collect</h2>
-            <p>When you create a store we collect your name, email address, store details and billing information needed to run your subscription. When you contact us we keep the message and the address you send it from.</p>
-            <p>Each store on {{ config('app.name') }} is run by an independent merchant. Information that shoppers give to a store (such as their name, email and delivery address) is collected by that merchant and processed by us on the merchant's behalf.</p>
-        </div>
+    <h2>Shoppers</h2>
+    <p>Each store on GetShopyze is run by an independent merchant. What shoppers give to a store, such as their name, email, delivery address and orders, is collected by that merchant. We store and process it for them. Shoppers pay the store in cash on delivery, so we ask them for no card or bank details.</p>
 
-        <div class="space-y-3">
-            <h2 class="text-lg font-bold text-ink">How we use it</h2>
-            <ul class="list-disc pl-5 space-y-1">
-                <li>To provide, secure and support your store and account.</li>
-                <li>To process subscription payments and send service emails such as receipts and password resets.</li>
-                <li>To answer your questions and improve the platform.</li>
-            </ul>
-            <p>We do not sell personal information.</p>
-        </div>
+    <h2 id="payments">Payments</h2>
+    <p>When a store owner buys a theme, the payment is made on the page of Safepay, our payment provider. You enter your card or account details there, not on GetShopyze, and we never receive your full card number. Safepay handles those details under its own privacy policy.</p>
+    <p>Safepay tells us whether the payment went through. We keep a record of what was bought, the amount, the payment's reference number and status, and any refund. We need it to unlock the theme, to give refunds and for our accounts. For a paid plan we keep a record of the plan, its dates and its payments.</p>
 
-        <div class="space-y-3">
-            <h2 class="text-lg font-bold text-ink">Cookies</h2>
-            <p>We use essential cookies to keep you signed in and to protect forms against forgery. We do not use advertising cookies.</p>
-        </div>
+    <h2>How we use information</h2>
+    <ul>
+        <li>To provide, secure and support your store and account.</li>
+        <li>To process payments and refunds.</li>
+        <li>To send emails the service needs, such as order updates and password resets.</li>
+        <li>To answer your questions and improve the platform.</li>
+    </ul>
+    <p>We do not sell personal information. We share it only with the companies that help us run the service, such as Safepay and our hosting and email providers, or when the law requires it.</p>
 
-        <div class="space-y-3">
-            <h2 class="text-lg font-bold text-ink">Data retention and your rights</h2>
-            <p>We keep account data for as long as your store is active and as required by law afterwards. You can ask us to access, correct or delete your personal information at any time.</p>
-        </div>
+    <h2>Cookies</h2>
+    <p>We use essential cookies to keep you signed in and to protect forms from misuse. We do not use advertising cookies.</p>
 
-        <div class="space-y-3">
-            <h2 class="text-lg font-bold text-ink">Contact</h2>
-            <p>Questions about this policy? Email <a href="mailto:{{ $contact }}" class="text-accent-text font-semibold hover:underline">{{ $contact }}</a> or use our <a href="{{ route('marketing.about') }}#contact" class="text-accent-text font-semibold hover:underline">contact form</a>.</p>
-        </div>
-    </div>
-</section>
+    <h2>Keeping and deleting information</h2>
+    <p>We keep a store's information while the store is active or paused, and afterwards for as long as the law requires. You can ask us to show, correct or delete your personal information at any time. If you are a shopper, please ask the store you bought from first.</p>
+
+    <h2>Contact</h2>
+    <p>Questions about this policy? Email <a href="mailto:{{ $contact }}">{{ $contact }}</a> or use our <a href="{{ route('marketing.about') }}#contact">contact form</a>.</p>
+@endcomponent
 @endsection

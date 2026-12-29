@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Marketing;
 
+use App\Mail\Marketing\ContactMessage;
 use App\Models\Admin;
 use App\Models\Plan;
 use App\Models\Tenant;
@@ -9,6 +10,7 @@ use App\Models\ThemeListing;
 use Database\Seeders\DatabaseSeeder;
 use DOMDocument;
 use DOMXPath;
+use Illuminate\Support\Facades\Mail;
 use Tests\Support\StoreTestCase;
 
 /** The platform's own website, on the central domain. */
@@ -211,11 +213,44 @@ class MarketingSiteTest extends StoreTestCase
 
     public function test_no_page_promises_what_the_app_does_not_have(): void
     {
-        foreach (['/', '/features', '/themes', '/pricing'] as $path) {
+        foreach (self::PUBLIC_PAGES as $path) {
             $text = strtolower($this->page($path)->evaluate('string(//main)'));
-            foreach (['analytics', 'phone support', 'priority support', '24/7', 'multi-tenant', 'laravel', 'simulat', 'stripe', 'credit card'] as $claim) {
+            foreach (['analytics', 'phone support', 'priority support', '24/7', 'multi-tenant', 'laravel', 'simulat', 'stripe', 'credit card', 'staff', 'newsletter'] as $claim) {
                 $this->assertStringNotContainsString($claim, $text, "{$path}: {$claim}");
             }
         }
+    }
+
+    public function test_no_page_uses_the_old_colors(): void
+    {
+        foreach ([...self::PUBLIC_PAGES, '/login', '/signup/' . Plan::first()->id] as $path) {
+            $this->assertDoesNotMatchRegularExpression('/\b(indigo|slate|violet|purple|gray)-\d/', $this->get('http://localhost' . $path)->getContent(), $path);
+        }
+    }
+
+    public function test_terms_and_privacy_cover_payments_refunds_and_the_configured_address(): void
+    {
+        config(['mail.contact_address' => 'help@shop.test']);
+        foreach (['/about', '/terms', '/privacy'] as $path) {
+            $this->assertGreaterThan(0, $this->page($path)->evaluate("count(//main//a[@href='mailto:help@shop.test'])"), $path);
+        }
+        $this->get('http://localhost/privacy')->assertSee('Safepay');
+        $refunds = $this->page('/terms')->evaluate("string(//h2[@id='refunds']/following-sibling::ul[1])");
+        foreach (['within 7 days', 'full price', 'Safepay', 'payments for a plan are not refunded'] as $rule) {
+            $this->assertStringContainsString($rule, $refunds);
+        }
+    }
+
+    public function test_the_contact_form_sends_and_says_so(): void
+    {
+        config(['mail.contact_address' => 'help@shop.test']);
+        $send = fn (array $data) => $this->post('http://localhost/contact', $data + ['name' => 'Sana', 'email' => 'sana@a.test', 'message' => 'Do you support my domain?']);
+
+        $send(['message' => 'short'])->assertRedirect('http://localhost/about#contact')->assertSessionHasErrors('message');
+        $send(['website' => 'spam']);
+        Mail::assertNotSent(ContactMessage::class);
+
+        $send([])->assertRedirect('http://localhost/about')->assertSessionHas('success');
+        Mail::assertSent(ContactMessage::class, fn ($mail) => $mail->hasTo('help@shop.test'));
     }
 }

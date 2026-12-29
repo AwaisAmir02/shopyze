@@ -17,13 +17,14 @@
     ]);
     $everywhere = [
         'Free GetShopyze address', $freeThemes . ' free ' . Str::plural('theme', $freeThemes), 'Drag and drop page builder', 'Product options with their own stock',
-        'Orders and customer emails', 'Coupons', 'Delivery methods and tax rates', 'Blog and pages', 'Built-in SEO', 'Media library', 'Support tickets',
+        'Orders and customer emails', 'Cash on delivery', 'Coupons', 'Delivery methods and tax rates', 'Blog and pages', 'Built-in SEO', 'Media library', 'Support tickets',
     ];
     $faqs = [
         ['Will I be charged when the trial ends?', 'No. We never charge you automatically. When the trial ends your store pauses, and everything in it is kept.'],
         ['How do I pay for a plan?', 'Contact us before or after your trial ends. We arrange the payment with you and switch your plan on.'],
         ['What if I reach my product limit?', 'The products you have stay online. To add more, move to a bigger plan: contact us and we will change it.'],
         ['Can I change my plan later?', 'Yes. Send us a message and we will move your store to another plan. Nothing in your store is lost.'],
+        ['Can I get a refund?', 'Payments for a plan are not refunded. A theme you bought is: ask within 7 days and you get the full price back. The details are in our terms of service.'],
         ['What if I want to stop?', 'Just don\'t renew. Your store stays online until the end of the time you paid for, then it pauses.'],
     ];
 @endphp
