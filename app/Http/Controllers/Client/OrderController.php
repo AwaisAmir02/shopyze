@@ -2,41 +2,82 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Http\Controllers\Client\Concerns\ListsRecords;
 use App\Http\Controllers\Controller;
-use App\Models\Order;
-use App\Models\ActivityLog;
 use App\Mail\Orders\OrderStatusChanged;
+use App\Models\ActivityLog;
+use App\Models\Order;
+use App\Support\Csv;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
+    use ListsRecords;
+
+    private const SORTS = ['placed' => 'created_at', 'total' => 'total'];
+
     /**
      * Display a listing of orders.
      */
     public function index(Request $request)
     {
-        $query = Order::with('customer');
+        $orders = $this->applySort($this->filtered($request)->with('customer'), $request, self::SORTS, '-placed');
 
-        if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(function($q) use ($search) {
-                $q->where('order_number', 'like', "%{$search}%")
-                  ->orWhere('shipping_address', 'like', "%{$search}%");
-            });
-        }
+        return view('client.orders.index', [
+            'orders' => $orders->paginate(15)->withQueryString(),
+            'filters' => array_filter(array_map(fn ($key) => $this->filterText($request, $key), array_combine(self::FILTERS, self::FILTERS))),
+        ]);
+    }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
-        }
+    private const FILTERS = ['search', 'status', 'payment_status', 'from', 'to'];
 
-        if ($request->filled('payment_status')) {
-            $query->where('payment_status', $request->input('payment_status'));
-        }
+    /** The orders that the filters of the list leave. */
+    private function filtered(Request $request): Builder
+    {
+        [$search, $status, $payment, $from, $to] = array_map(fn ($key) => $this->filterText($request, $key), self::FILTERS);
+        $like = $this->contains($search);
 
-        $orders = $query->orderBy('created_at', 'desc')->paginate(15);
+        return Order::query()
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('order_number', 'like', $like)
+                ->orWhere('shipping_address', 'like', $like)
+                ->orWhere('tracking_number', 'like', $like)
+                ->orWhereHas('customer', fn ($q) => $q->where('name', 'like', $like)->orWhere('email', 'like', $like))))
+            ->when($status !== '', fn ($q) => $q->where('status', $status))
+            ->when($payment !== '', fn ($q) => $q->where('payment_status', $payment))
+            ->when($this->day($from), fn ($q, $day) => $q->where('created_at', '>=', $day))
+            ->when($this->day($to), fn ($q, $day) => $q->where('created_at', '<', $day->addDay()));
+    }
 
-        return view('client.orders.index', compact('orders'));
+    /** The start of a day given as 2026-12-31; null for anything else. */
+    private function day(string $text): ?Carbon
+    {
+        return Carbon::hasFormat($text, 'Y-m-d') ? Carbon::createFromFormat('!Y-m-d', $text) : null;
+    }
+
+    /** The filtered orders as a CSV file, newest first. */
+    public function export(Request $request)
+    {
+        $rows = function () use ($request) {
+            foreach ($this->filtered($request)->with('customer', 'items.product', 'items.variant')->lazyByIdDesc(200) as $order) {
+                yield [
+                    $order->order_number, $order->created_at->format('Y-m-d H:i'), $order->status, $order->payment_status,
+                    $order->customer?->name, $order->customer?->email, $order->phone(), $order->shipping_address,
+                    $order->items->map(fn ($item) => "{$item->qty} x {$item->label()}")->join('; '),
+                    $order->subtotal, $order->coupon_discount, $order->shipping_cost, $order->tax_cost, $order->total,
+                    $order->currency_code, $order->shipping_method, $order->tracking_number,
+                ];
+            }
+        };
+
+        return Csv::download('orders-' . now()->format('Y-m-d') . '.csv', [
+            'Order', 'Placed', 'Status', 'Payment', 'Customer', 'Email', 'Phone', 'Delivery address', 'Items',
+            'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Currency', 'Shipping method', 'Tracking number',
+        ], $rows());
     }
 
     /**
@@ -44,42 +85,111 @@ class OrderController extends Controller
      */
     public function show(Order $order)
     {
-        $order->load(['customer', 'items.product', 'items.variant']);
-        return view('client.orders.show', compact('order'));
+        $order->load(['customer', 'items.product.images', 'items.variant']);
+
+        return view('client.orders.show', [
+            'order' => $order,
+            'timeline' => ActivityLog::where('subject_type', Order::class)->where('subject_id', $order->id)
+                ->with('causer')->latest()->latest('id')->get(),
+        ]);
     }
 
     /**
-     * Update order status or payment status.
+     * Update order status, payment status or tracking number.
      */
     public function update(Request $request, Order $order)
     {
         $request->validate([
-            'status' => 'required|in:pending,processing,shipped,completed,cancelled',
+            'status' => ['required', Rule::in(Order::STATUSES)],
             'payment_status' => 'required|in:pending,paid,failed',
+            'tracking_number' => 'nullable|string|max:100',
         ]);
 
-        $previousStatus = $order->status;
+        // First, so that the email about the new status has it.
+        if ($request->has('tracking_number')) {
+            $order->tracking_number = trim((string) $request->input('tracking_number')) ?: null;
+            if ($order->isDirty('tracking_number')) {
+                $order->save();
+                ActivityLog::log('order.tracking_changed', $order->tracking_number
+                    ? "Order #{$order->order_number} tracking number: {$order->tracking_number}"
+                    : "Order #{$order->order_number} tracking number removed", $order);
+            }
+        }
+
         $previousPayment = $order->payment_status;
-
-        $order->update([
-            'status' => $request->status,
-            'payment_status' => $request->payment_status,
-        ]);
-
+        $order->update(['payment_status' => $request->payment_status]);
         if ($previousPayment !== $order->payment_status) {
             ActivityLog::log('order.payment_changed', "Order #{$order->order_number} payment: {$previousPayment} → {$order->payment_status}", $order);
         }
 
-        if ($previousStatus !== $order->status) {
-            ActivityLog::log('order.status_changed', "Order #{$order->order_number} status: {$previousStatus} → {$order->status}", $order);
+        $this->changeStatus($order, $request->status);
 
-            $order->loadMissing('customer');
-            if ($order->customer?->email) {
-                Mail::to($order->customer->email)->send(new OrderStatusChanged($order, app('tenant'), $previousStatus));
-            }
+        return redirect()->route('client.orders.show', $order)->with('success', 'Order updated successfully.');
+    }
+
+    /** Sets the order's status, logs it and tells the customer. False if it already had it. */
+    private function changeStatus(Order $order, string $status): bool
+    {
+        $previous = $order->status;
+        if ($previous === $status) {
+            return false;
         }
 
-        return redirect()->route('client.orders.show', $order)->with('success', 'Order status updated successfully.');
+        $order->update(['status' => $status]);
+        ActivityLog::log('order.status_changed', "Order #{$order->order_number} status: {$previous} → {$status}", $order);
+
+        $order->loadMissing('customer');
+        if ($order->customer?->email) {
+            Mail::to($order->customer->email)->send(new OrderStatusChanged($order, app('tenant'), $previous));
+        }
+
+        return true;
+    }
+
+    /** The same status for the orders ticked in the list. */
+    public function bulk(Request $request)
+    {
+        $request->validate(['status' => ['required', Rule::in(Order::STATUSES)]] + self::IDS, ['ids.required' => 'Tick at least one order.']);
+
+        $changed = Order::with('customer')->whereIn('id', $request->input('ids'))->get()
+            ->filter(fn ($order) => $this->changeStatus($order, $request->input('status')))->count();
+
+        return back()->with('success', "{$changed} " . Str::plural('order', $changed) . " set to {$request->input('status')}.");
+    }
+
+    private const IDS = ['ids' => 'required|array|max:100', 'ids.*' => 'integer'];
+
+    /** A page to print and put in the parcel. */
+    public function packingSlip(Order $order)
+    {
+        return $this->slips($order->newCollection([$order]));
+    }
+
+    /** The slips of the orders ticked in the list, one page each. */
+    public function packingSlips(Request $request)
+    {
+        $request->validate(self::IDS);
+
+        return $this->slips(Order::whereIn('id', $request->input('ids'))->latest()->latest('id')->get());
+    }
+
+    private function slips($orders)
+    {
+        abort_if($orders->isEmpty(), 404);
+
+        return view('client.orders.packing-slip', ['orders' => $orders->load('customer', 'items.product', 'items.variant')]);
+    }
+
+    /** What the store writes down for itself. */
+    public function note(Request $request, Order $order)
+    {
+        $order->fill($request->validate(['internal_note' => 'nullable|string|max:5000']));
+        if ($order->isDirty('internal_note')) {
+            $order->save();
+            ActivityLog::log('order.note_changed', "Order #{$order->order_number} note " . ($order->internal_note ? 'updated' : 'removed'), $order);
+        }
+
+        return redirect()->route('client.orders.show', $order)->with('success', 'Note saved.');
     }
 
     /** The store received the cash for this order. Leaves the order's own status alone. */

@@ -52,6 +52,9 @@
                                 @else
                                     <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-800 border border-amber-100">Pending</span>
                                 @endif
+                                @if($o->tracking_number)
+                                    <span class="block text-xs text-slate-500 mt-1.5">Tracking: {{ $o->tracking_number }}</span>
+                                @endif
                             </td>
                             <td class="px-6 py-4">
                                 @if($o->payment_status === 'paid')

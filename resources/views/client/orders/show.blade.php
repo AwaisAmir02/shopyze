@@ -14,6 +14,7 @@
             <h1 class="text-2xl font-bold text-ink">Order #{{ $order->order_number }}</h1>
             <p class="text-sm text-muted">Placed on {{ $order->created_at->format('F d, Y \a\t h:i A') }}</p>
         </div>
+        <a href="{{ route('client.orders.packing-slip', $order) }}" target="_blank" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface text-center">Packing slip</a>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -81,6 +82,8 @@
                     {!! nl2br(e($order->shipping_address)) !!}
                 </div>
             </div>
+
+            @include('client.orders.timeline')
         </div>
 
         <!-- Order Management Sidebar -->
@@ -105,7 +108,7 @@
 
             <!-- Update Status Card -->
             <div class="bg-white border border-line rounded-2xl p-6">
-                <h3 class="font-bold text-ink mb-4">Update Order Status</h3>
+                <h3 class="font-bold text-ink mb-4">Update Order</h3>
                 
                 <form action="{{ route('client.orders.update', $order) }}" method="POST" class="space-y-4">
                     @csrf
@@ -114,11 +117,9 @@
                     <div>
                         <label for="status" class="block text-xs font-semibold text-muted mb-1">Order Status</label>
                         <select name="status" id="status" class="w-full px-3 py-2 border border-field rounded-lg text-sm bg-white">
-                            <option value="pending" {{ $order->status === 'pending' ? 'selected' : '' }}>Pending</option>
-                            <option value="processing" {{ $order->status === 'processing' ? 'selected' : '' }}>Processing</option>
-                            <option value="shipped" {{ $order->status === 'shipped' ? 'selected' : '' }}>Shipped</option>
-                            <option value="completed" {{ $order->status === 'completed' ? 'selected' : '' }}>Completed</option>
-                            <option value="cancelled" {{ $order->status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                            @foreach(\App\Models\Order::STATUSES as $status)
+                                <option value="{{ $status }}" @selected($order->status === $status)>{{ ucfirst($status) }}</option>
+                            @endforeach
                         </select>
                     </div>
 
@@ -131,11 +132,27 @@
                         </select>
                     </div>
 
+                    <div>
+                        <label for="tracking_number" class="block text-xs font-semibold text-muted mb-1">Tracking Number</label>
+                        <input type="text" name="tracking_number" id="tracking_number" maxlength="100" value="{{ old('tracking_number', $order->tracking_number) }}" class="w-full px-3 py-2 border border-field rounded-lg text-sm">
+                        @error('tracking_number')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
+                        <p class="text-xs text-muted mt-1">The customer sees it in their account and in the email about a new status.</p>
+                    </div>
+
                     <button type="submit" class="w-full py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-semibold rounded-lg shadow-sm transition-colors">
-                        Update Status
+                        Update Order
                     </button>
                 </form>
             </div>
+
+            <form action="{{ route('client.orders.note', $order) }}" method="POST" class="bg-white border border-line rounded-2xl p-6 space-y-3">
+                @csrf
+                @method('PATCH')
+                <label for="internal_note" class="block font-bold text-ink">Internal Note</label>
+                <textarea name="internal_note" id="internal_note" rows="3" maxlength="5000" class="block w-full px-3 py-2 border border-field rounded-lg text-sm">{{ old('internal_note', $order->internal_note) }}</textarea>
+                <p class="text-xs text-muted">Only you and your staff see this.</p>
+                <button type="submit" class="w-full py-2 border border-line text-ink text-sm font-semibold rounded-lg hover:bg-surface">Save Note</button>
+            </form>
 
             <!-- Customer details card -->
             <div class="bg-white border border-line rounded-2xl p-6 text-sm text-muted space-y-4">

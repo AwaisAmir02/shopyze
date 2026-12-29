@@ -4,53 +4,50 @@
 
 @section('content')
 <div class="space-y-6">
-    <!-- Header -->
-    <div>
-        <h1 class="text-2xl font-bold text-ink">Orders</h1>
-        <p class="text-sm text-muted">Track and manage customer shopping purchases, shipments, and billing.</p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-ink">Orders</h1>
+            <p class="text-sm text-muted">Track and manage customer shopping purchases, shipments, and billing.</p>
+        </div>
+        <a href="{{ route('client.orders.export', $filters) }}" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface">{{ $filters ? 'Export these orders (CSV)' : 'Export CSV' }}</a>
     </div>
 
-    <!-- Filters & Search -->
-    <div class="bg-white p-4 border border-line rounded-2xl flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
-        <form action="{{ route('client.orders.index') }}" method="GET" class="w-full flex flex-col sm:flex-row gap-3">
-            <div class="relative flex-1">
-                <input type="text" name="search" placeholder="Search by Order #..." value="{{ request('search') }}"
-                    class="w-full pl-10 pr-4 py-2 border border-field rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent">
-                <span class="absolute left-3 top-2.5 text-muted">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                </span>
-            </div>
-            
-            <div class="w-full sm:w-44">
-                <select name="status" class="w-full px-3 py-2 border border-field rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent bg-white">
-                    <option value="">All Order Statuses</option>
-                    <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
-                    <option value="processing" {{ request('status') === 'processing' ? 'selected' : '' }}>Processing</option>
-                    <option value="shipped" {{ request('status') === 'shipped' ? 'selected' : '' }}>Shipped</option>
-                    <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>Completed</option>
-                    <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
-                </select>
-            </div>
+    <form action="{{ route('client.orders.index') }}" method="GET" class="bg-white p-4 border border-line rounded-2xl flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3">
+        @if(is_string(request('sort')))<input type="hidden" name="sort" value="{{ request('sort') }}">@endif
+        <input type="search" name="search" aria-label="Search orders" placeholder="Order #, customer, phone, tracking…" value="{{ $filters['search'] ?? '' }}"
+            class="flex-1 min-w-56 px-3 py-2 border border-field rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-deep">
+        <select name="status" aria-label="Order status" class="px-3 py-2 border border-field rounded-lg text-sm bg-white">
+            <option value="">All order statuses</option>
+            @foreach(\App\Models\Order::STATUSES as $status)
+                <option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ ucfirst($status) }}</option>
+            @endforeach
+        </select>
+        <select name="payment_status" aria-label="Payment status" class="px-3 py-2 border border-field rounded-lg text-sm bg-white">
+            <option value="">All payment statuses</option>
+            @foreach(['pending' => 'Payment pending', 'paid' => 'Paid', 'failed' => 'Payment failed'] as $value => $label)
+                <option value="{{ $value }}" @selected(($filters['payment_status'] ?? '') === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+        <div class="flex flex-wrap gap-3">
+            <label class="text-xs font-semibold text-muted">From <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="block sm:inline-block w-full sm:w-auto sm:ml-1 px-3 py-2 border border-field rounded-lg text-sm font-normal text-ink bg-white"></label>
+            <label class="text-xs font-semibold text-muted">To <input type="date" name="to" value="{{ $filters['to'] ?? '' }}" class="block sm:inline-block w-full sm:w-auto sm:ml-1 px-3 py-2 border border-field rounded-lg text-sm font-normal text-ink bg-white"></label>
+        </div>
+        <button type="submit" class="px-4 py-2 bg-ink hover:bg-ink-soft text-white text-sm font-bold rounded-xl">Apply</button>
+        @if($filters)
+            <a href="{{ route('client.orders.index') }}" class="px-4 py-2 border border-line text-ink text-sm font-semibold rounded-lg hover:bg-surface text-center">Reset</a>
+        @endif
+    </form>
 
-            <div class="w-full sm:w-44">
-                <select name="payment_status" class="w-full px-3 py-2 border border-field rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent bg-white">
-                    <option value="">All Payment Statuses</option>
-                    <option value="pending" {{ request('payment_status') === 'pending' ? 'selected' : '' }}>Payment pending</option>
-                    <option value="paid" {{ request('payment_status') === 'paid' ? 'selected' : '' }}>Paid</option>
-                    <option value="failed" {{ request('payment_status') === 'failed' ? 'selected' : '' }}>Payment failed</option>
-                </select>
-            </div>
-
-            <button type="submit" class="px-4 py-2 bg-ink-soft hover:bg-ink text-white text-sm font-bold rounded-xl transition-colors">
-                Apply Filters
-            </button>
-            @if(request()->anyFilled(['search', 'status', 'payment_status']))
-                <a href="{{ route('client.orders.index') }}" class="px-4 py-2 bg-surface hover:bg-line text-ink text-sm font-semibold rounded-lg transition-colors flex items-center justify-center">
-                    Reset
-                </a>
-            @endif
-        </form>
-    </div>
+    <x-portal.bulk-bar :action="route('client.orders.bulk')">
+        <label for="bulk-status">Set status to</label>
+        <select id="bulk-status" name="status" class="px-3 py-1.5 border border-white/25 rounded-lg text-xs bg-ink text-white">
+            @foreach(\App\Models\Order::STATUSES as $status)
+                <option value="{{ $status }}" @selected($status === 'processing')>{{ ucfirst($status) }}</option>
+            @endforeach
+        </select>
+        <button type="submit" data-confirm="Change the status of {count} orders? Each customer gets an email about it." class="px-3 py-1.5 bg-accent hover:bg-accent-hover text-ink rounded-lg text-xs font-bold">Update</button>
+        <button type="submit" formaction="{{ route('client.orders.packing-slips') }}" formtarget="_blank" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-semibold">Packing slips</button>
+    </x-portal.bulk-bar>
 
     <!-- Orders Table -->
     <div class="bg-white border border-line rounded-2xl overflow-hidden">
@@ -58,9 +55,10 @@
             <table class="min-w-full divide-y divide-line">
                 <thead class="bg-surface">
                     <tr class="text-left text-xs font-semibold text-muted">
-                        <th class="px-6 py-4">Order Details</th>
+                        <th class="pl-6 py-4 w-4"><input type="checkbox" data-bulk-all aria-label="Select all orders on this page" class="w-4 h-4 align-middle accent-accent-deep"></th>
+                        <x-portal.sort-th by="placed" default="-placed" first="desc">Order Details</x-portal.sort-th>
                         <th class="px-6 py-4">Customer</th>
-                        <th class="px-6 py-4">Total Price</th>
+                        <x-portal.sort-th by="total" default="-placed" first="desc">Total Price</x-portal.sort-th>
                         <th class="px-6 py-4">Order Status</th>
                         <th class="px-6 py-4">Payment</th>
                         <th class="px-6 py-4 text-right">Actions</th>
@@ -69,8 +67,9 @@
                 <tbody class="divide-y divide-line text-sm text-ink">
                     @forelse($orders as $o)
                         <tr class="hover:bg-surface transition-colors">
+                            <td class="pl-6 py-4"><input type="checkbox" name="ids[]" value="{{ $o->id }}" form="bulk" data-bulk-item aria-label="Select order {{ $o->order_number }}" class="w-4 h-4 align-middle accent-accent-deep"></td>
                             <td class="px-6 py-4 font-bold text-accent-text">
-                                #{{ $o->order_number }}
+                                <span class="whitespace-nowrap">#{{ $o->order_number }}</span>
                                 <span class="block text-[10px] font-normal text-muted mt-0.5">Placed {{ $o->created_at->format('M d, Y H:i') }}</span>
                             </td>
                             <td class="px-6 py-4">
@@ -92,7 +91,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-muted">No orders found in database matching criteria.</td>
+                            <td colspan="7" class="px-6 py-12 text-center text-muted">{{ $filters ? 'No orders match these filters.' : 'No orders yet.' }}</td>
                         </tr>
                     @endforelse
                 </tbody>

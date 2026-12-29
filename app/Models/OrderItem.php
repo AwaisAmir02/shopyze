@@ -20,6 +20,12 @@ class OrderItem extends Model
         'price' => 'decimal:2',
     ];
 
+    /** "Wool Scarf (Color: Red)" */
+    public function label(): string
+    {
+        return ($this->product?->name ?? 'Deleted Product') . ($this->variant ? " ({$this->variant->name}: {$this->variant->value})" : '');
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

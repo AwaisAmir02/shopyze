@@ -38,9 +38,9 @@
                                 <a href="{{ route('client.customers.show', $c) }}" class="font-semibold text-ink hover:text-accent-text">{{ $c->name }}</a>
                                 <span class="block text-xs text-muted mt-0.5">{{ $c->email }}</span>
                             </td>
-                            <td class="px-6 py-4 text-muted whitespace-nowrap">{{ $c->phone ?: '—' }}</td>
+                            <td class="px-6 py-4 text-muted whitespace-nowrap">{{ $c->contactPhone() ?? '—' }}</td>
                             <td class="px-6 py-4 font-semibold">{{ $c->orders_count }}</td>
-                            <td class="px-6 py-4 text-muted whitespace-nowrap">{{ $c->orders_max_created_at ? \Illuminate\Support\Carbon::parse($c->orders_max_created_at)->format('M d, Y') : '—' }}</td>
+                            <td class="px-6 py-4 text-muted whitespace-nowrap">{{ $c->latestOrder?->created_at->format('M d, Y') ?? '—' }}</td>
                             <td class="px-6 py-4 text-muted whitespace-nowrap">{{ $c->created_at?->format('M d, Y') }}</td>
                             <td class="px-6 py-4 text-right">
                                 <a href="{{ route('client.customers.show', $c) }}" class="inline-flex px-3 py-1.5 bg-surface hover:bg-line text-ink text-xs font-semibold rounded-lg transition-colors">View</a>

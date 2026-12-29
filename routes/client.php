@@ -47,6 +47,11 @@ Route::middleware(['auth:client'])->group(function () {
     Route::resource('categories', CategoryController::class)->except(['show']);
 
     // Order Fulfillment
+    Route::get('orders/export', [OrderController::class, 'export'])->name('orders.export');
+    Route::post('orders/bulk', [OrderController::class, 'bulk'])->name('orders.bulk');
+    Route::post('orders/packing-slips', [OrderController::class, 'packingSlips'])->name('orders.packing-slips');
+    Route::get('orders/{order}/packing-slip', [OrderController::class, 'packingSlip'])->name('orders.packing-slip');
+    Route::patch('orders/{order}/note', [OrderController::class, 'note'])->name('orders.note');
     Route::resource('orders', OrderController::class)->only(['index', 'show', 'update']);
     Route::patch('orders/{order}/paid', [OrderController::class, 'markPaid'])->name('orders.paid');
 

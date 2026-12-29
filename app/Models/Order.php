@@ -11,6 +11,11 @@ class Order extends Model
 {
     use BelongsToTenant;
 
+    public const STATUSES = ['pending', 'processing', 'shipped', 'completed', 'cancelled'];
+
+    /** Internal: never part of what is sent to a shopper. */
+    protected $hidden = ['internal_note'];
+
     protected $fillable = [
         'tenant_id',
         'customer_id',
@@ -25,6 +30,8 @@ class Order extends Model
         'total',
         'payment_status',
         'shipping_address',
+        'tracking_number',
+        'internal_note',
     ];
 
     protected $casts = [
@@ -44,6 +51,12 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /** The phone number the shopper gave, which checkout writes into the delivery address. */
+    public function phone(): ?string
+    {
+        return is_string($this->shipping_address) && preg_match('/^Phone:\s*(\S.*)$/m', $this->shipping_address, $match) ? trim($match[1]) : null;
     }
 
     /**
