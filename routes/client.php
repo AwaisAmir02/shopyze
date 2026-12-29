@@ -78,9 +78,10 @@ Route::middleware(['auth:client'])->group(function () {
 
     // Owner-only: storefront branding
     Route::middleware(['client.owner'])->group(function () {
-        // Header navigation menu builder
+        // Navigation menus (header, footer)
         Route::get('navigation', [NavigationController::class, 'index'])->name('navigation.index');
         Route::post('navigation/items', [NavigationController::class, 'store'])->name('navigation.store');
+        Route::post('navigation/footer-defaults', [NavigationController::class, 'footerDefaults'])->name('navigation.footer-defaults');
         Route::post('navigation/reorder', [NavigationController::class, 'reorder'])->name('navigation.reorder');
         Route::get('navigation/items/{item}/edit', [NavigationController::class, 'edit'])->name('navigation.edit');
         Route::put('navigation/items/{item}', [NavigationController::class, 'update'])->name('navigation.update');

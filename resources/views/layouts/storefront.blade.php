@@ -128,10 +128,11 @@
                     Menu
                 </button>
 
-                <nav class="flex items-center gap-1 overflow-x-auto py-1 no-scrollbar text-xs font-bold text-slate-600 min-w-0">
+                {{-- A scrolling bar would cut the dropdowns off, so with dropdowns it wraps instead. --}}
+                <nav class="flex items-center gap-1 overflow-x-auto{{ collect($headerMenu)->contains(fn ($item) => $item['children']) ? ' md:flex-wrap md:overflow-visible' : '' }} py-1 no-scrollbar text-xs font-bold text-slate-600 min-w-0">
                     @foreach($headerMenu as $navItem)
                         <div class="relative group shrink-0">
-                            <a href="{{ $navItem['url'] }}" class="flex items-center gap-1.5 px-3 py-2.5 hover:text-accent transition-colors whitespace-nowrap {{ $navItem['active'] ? 'text-accent' : '' }}">
+                            <a{!! $navItem['url'] ? ' href="' . e($navItem['url']) . '"' : '' !!} class="flex items-center gap-1.5 px-3 py-2.5 hover:text-accent transition-colors whitespace-nowrap {{ $navItem['active'] ? 'text-accent' : '' }}">
                                 {{ $navItem['label'] }}
                                 @if($navItem['badge'])
                                     <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $navItem['badge'] }}</span>
@@ -141,14 +142,17 @@
                                 @endif
                             </a>
                             @if($navItem['children'])
-                                <div class="absolute left-0 top-full hidden group-hover:block bg-white border border-slate-100 rounded-xl shadow-lg py-2 min-w-[180px] z-50">
+                                <div class="absolute left-0 top-full hidden group-hover:block group-focus-within:block bg-white border border-slate-100 rounded-xl shadow-lg py-2 min-w-[180px] z-50">
                                     @foreach($navItem['children'] as $child)
-                                        <a href="{{ $child['url'] }}" class="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-accent whitespace-nowrap {{ $child['active'] ? 'text-accent' : '' }}">
+                                        <a{!! $child['url'] ? ' href="' . e($child['url']) . '"' : '' !!} class="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-accent whitespace-nowrap {{ $child['active'] ? 'text-accent' : '' }}">
                                             {{ $child['label'] }}
                                             @if($child['badge'])
                                                 <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $child['badge'] }}</span>
                                             @endif
                                         </a>
+                                        @foreach($child['children'] as $grandchild)
+                                            <a href="{{ $grandchild['url'] }}" class="block pl-8 pr-4 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-50 hover:text-accent whitespace-nowrap {{ $grandchild['active'] ? 'text-accent' : '' }}">{{ $grandchild['label'] }}</a>
+                                        @endforeach
                                     @endforeach
                                 </div>
                             @endif
@@ -194,7 +198,7 @@
             @forelse($headerMenu as $navItem)
                 <details class="border-b border-slate-50" @if(! $navItem['children']) open @endif>
                     <summary class="flex items-center justify-between px-3 py-3 cursor-pointer text-sm font-bold text-slate-800 hover:text-accent">
-                        <a href="{{ $navItem['url'] }}" class="hover:text-accent flex items-center gap-1.5">
+                        <a{!! $navItem['url'] ? ' href="' . e($navItem['url']) . '"' : '' !!} class="hover:text-accent flex items-center gap-1.5">
                             {{ $navItem['label'] }}
                             @if($navItem['badge'])
                                 <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $navItem['badge'] }}</span>
@@ -205,12 +209,15 @@
                         @endif
                     </summary>
                     @foreach($navItem['children'] as $child)
-                        <a href="{{ $child['url'] }}" class="flex items-center gap-1.5 px-6 py-2 text-xs font-semibold text-slate-500 hover:text-accent">
+                        <a{!! $child['url'] ? ' href="' . e($child['url']) . '"' : '' !!} class="flex items-center gap-1.5 px-6 py-2 text-xs font-semibold text-slate-500 hover:text-accent">
                             {{ $child['label'] }}
                             @if($child['badge'])
                                 <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $child['badge'] }}</span>
                             @endif
                         </a>
+                        @foreach($child['children'] as $grandchild)
+                            <a href="{{ $grandchild['url'] }}" class="block pl-10 pr-6 py-1.5 text-xs font-medium text-slate-500 hover:text-accent">{{ $grandchild['label'] }}</a>
+                        @endforeach
                     @endforeach
                 </details>
             @empty
@@ -298,8 +305,42 @@
                         </a>
                     @endif
                 </div>
+                @if($footerMenu && (app('tenant')->footer_address || app('tenant')->contact_phone || app('tenant')->contact_email))
+                    <div class="text-xs text-slate-400 font-medium">
+                        <span class="block font-semibold text-slate-500">Contact Us</span>
+                        @foreach(array_filter([app('tenant')->footer_address, app('tenant')->contact_phone, app('tenant')->contact_email]) as $line)
+                            <span class="block break-words">{{ $line }}</span>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
+            @if($footerMenu)
+                @php
+                    // The store's footer menu: a column per item that has links under it, and one for the rest.
+                    [$footerColumns, $footerLinks] = collect($footerMenu)->partition(fn ($item) => $item['children']);
+                    $footerColumns = $footerLinks->isEmpty() ? $footerColumns : $footerColumns->push(['label' => 'Quick Links', 'url' => null, 'children' => $footerLinks->all()]);
+                @endphp
+                @foreach($footerColumns as $column)
+                    <div class="space-y-4">
+                        <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">@if($column['url'])<a href="{{ $column['url'] }}" class="hover:text-accent transition-colors">{{ $column['label'] }}</a>@else{{ $column['label'] }}@endif</h4>
+                        <ul class="space-y-2 text-xs font-semibold text-slate-500">
+                            @foreach($column['children'] as $link)
+                                <li>
+                                    @if($link['url'])<a href="{{ $link['url'] }}" class="hover:text-accent transition-colors">{{ $link['label'] }}</a>@else{{ $link['label'] }}@endif
+                                    @if($link['children'])
+                                        <ul class="mt-2 pl-3 space-y-2 font-medium text-slate-400">
+                                            @foreach($link['children'] as $sub)
+                                                <li><a href="{{ $sub['url'] }}" class="hover:text-accent transition-colors">{{ $sub['label'] }}</a></li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endforeach
+            @else
             <!-- Column 2: Shop -->
             <div class="space-y-4">
                 <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">Shop</h4>
@@ -343,6 +384,7 @@
                     <li><a href="{{ route('storefront.page', 'terms') }}" class="hover:text-accent transition-colors">Terms &amp; Conditions</a></li>
                 </ul>
             </div>
+            @endif
         </div>
 
         <!-- Payment Icons & Copyright -->

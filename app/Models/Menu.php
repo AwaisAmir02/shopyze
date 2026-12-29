@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A store's navigation menu for one location of the storefront. Only the
- * header menu (also shown in the menu drawer) exists today.
+ * A store's navigation menu for one location of the storefront: the header
+ * (also shown in the menu drawer) or the footer. A menu has up to MAX_DEPTH
+ * levels of items. To add a location, name it here and render it in the layout.
  */
 class Menu extends Model
 {
@@ -16,7 +18,11 @@ class Menu extends Model
 
     public const LOCATION_HEADER = 'header';
 
-    public const LOCATIONS = [self::LOCATION_HEADER => 'Header menu'];
+    public const LOCATION_FOOTER = 'footer';
+
+    public const LOCATIONS = [self::LOCATION_HEADER => 'Header menu', self::LOCATION_FOOTER => 'Footer menu'];
+
+    public const MAX_DEPTH = 3;
 
     protected $fillable = ['tenant_id', 'location', 'name'];
 
@@ -25,14 +31,14 @@ class Menu extends Model
         return $this->hasMany(MenuItem::class)->orderBy('sort_order')->orderBy('id');
     }
 
-    /** Top-level items, in order, with their children and targets loaded. */
-    public function tree()
+    /** Top-level items, in order, with the items below them and all targets loaded. */
+    public function tree(): Collection
     {
-        $with = ['page', 'category', 'product', 'post'];
+        $all = $this->items()->with('page', 'category', 'product', 'post')->get();
+        $below = $all->groupBy(fn ($item) => (string) $item->parent_id);
+        $all->each(fn ($item) => $item->setRelation('children', $below->get((string) $item->id, new Collection())));
 
-        return $this->items()->whereNull('parent_id')
-            ->with(array_merge($with, ['children' => fn ($q) => $q->with($with)]))
-            ->get();
+        return $below->get('', new Collection());
     }
 
     /** The current store's menu for $location, created empty if missing. */

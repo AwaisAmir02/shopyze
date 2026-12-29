@@ -5,7 +5,7 @@
 @section('content')
 <div class="max-w-2xl mx-auto space-y-6">
     <div>
-        <a href="{{ route('client.navigation.index') }}" class="text-xs font-semibold text-muted hover:text-muted flex items-center gap-1.5 mb-2">
+        <a href="{{ route('client.navigation.index', $item->menu->location === 'header' ? [] : ['menu' => $item->menu->location]) }}" class="text-xs font-semibold text-muted hover:text-muted flex items-center gap-1.5 mb-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
             Back to Navigation
         </a>
@@ -20,7 +20,7 @@
         @include('client.partials.form-errors')
         @include('client.navigation._form', ['item' => $item])
         <div class="flex justify-end gap-3">
-            <a href="{{ route('client.navigation.index') }}" class="px-4 py-2 border border-line text-ink text-sm font-semibold rounded-lg hover:bg-surface">Cancel</a>
+            <a href="{{ route('client.navigation.index', $item->menu->location === 'header' ? [] : ['menu' => $item->menu->location]) }}" class="px-4 py-2 border border-line text-ink text-sm font-semibold rounded-lg hover:bg-surface">Cancel</a>
             <button type="submit" class="px-5 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl">Save</button>
         </div>
     </form>

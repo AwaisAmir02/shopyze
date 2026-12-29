@@ -1,8 +1,8 @@
 {{--
-    One menu item in the builder. Expects $item, $parents (top-level items)
-    and $isChild. A top-level row contains its own sortable list of dropdown
-    items; sortable-list.js only moves direct children of a list, so the two
-    levels reorder independently.
+    One menu item in the builder. Expects $item, $menu, $isChild and $parents
+    (NavigationController::parentChoices). A row contains its own sortable list
+    of the items below it; sortable-list.js only moves direct children of a
+    list, so each level reorders independently.
 --}}
 @php
     $missing = $item->targetMissing();
@@ -12,8 +12,9 @@
         ($item->type === 'blog_post' && ! $item->post->isPublished())
     );
     $typeLabel = \App\Models\MenuItem::TYPES[$item->type] ?? $item->type;
+    $below = $item->countBelow();
 @endphp
-<div class="bg-white {{ $isChild ? 'pl-10 border-t border-line' : '' }}" draggable="true" data-id="{{ $item->id }}">
+<div class="bg-white {{ $isChild ? 'pl-6 sm:pl-10 border-t border-line' : '' }}" draggable="true" data-id="{{ $item->id }}">
     <div class="p-3 flex items-center gap-3">
         <span class="cursor-grab text-muted hover:text-muted shrink-0" title="Drag to reorder">
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
@@ -43,6 +44,7 @@
                     @case('category') {{ $item->category ? 'Category: ' . $item->category->name : '—' }} @break
                     @case('product') {{ $item->product ? 'Product: ' . $item->product->name : '—' }} @break
                     @case('blog_post') {{ $item->post ? '/blog/' . $item->post->slug : '—' }} @break
+                    @case('heading') {{ $below ? 'Title of the items below' : 'Hidden until you put an item under it' }} @break
                     @default {{ $item->url }}
                 @endswitch
                 @if($item->label && $item->targetName() && $item->label !== $item->targetName())
@@ -55,12 +57,10 @@
             @csrf
             @method('PATCH')
             <label class="sr-only" for="nest-{{ $item->id }}">Position of {{ $item->displayLabel() }}</label>
-            <select id="nest-{{ $item->id }}" name="parent_id" onchange="this.form.submit()" class="text-xs border border-field rounded-lg px-2 py-1.5 bg-white max-w-[11rem]"
-                @disabled(! $isChild && $item->children->isNotEmpty()) title="{{ ! $isChild && $item->children->isNotEmpty() ? 'Has its own dropdown, so it stays top-level' : 'Top level or inside a dropdown' }}">
+            <select id="nest-{{ $item->id }}" name="parent_id" onchange="this.form.submit()" class="text-xs border border-field rounded-lg px-2 py-1.5 bg-white max-w-[11rem]" title="Top level, or under another item">
                 <option value="" @selected(! $item->parent_id)>Top level</option>
-                @foreach($parents as $p)
-                    @continue($p->id === $item->id)
-                    <option value="{{ $p->id }}" @selected($item->parent_id === $p->id)>In “{{ \Illuminate\Support\Str::limit($p->displayLabel(), 22) }}”</option>
+                @foreach(\App\Http\Controllers\Client\NavigationController::choicesFor($parents, $item) as $p)
+                    <option value="{{ $p['id'] }}" @selected($item->parent_id === $p['id'])>Under “{{ \Illuminate\Support\Str::limit($p['label'], 40) }}”</option>
                 @endforeach
             </select>
         </form>
@@ -68,7 +68,7 @@
         <div class="flex items-center gap-2 shrink-0">
             <a href="{{ route('client.navigation.edit', $item) }}" class="px-3 py-1.5 bg-surface hover:bg-line text-ink text-xs font-semibold rounded-lg">Edit</a>
             <form action="{{ route('client.navigation.destroy', $item) }}" method="POST"
-                  onsubmit="return confirm(@js($item->children->isNotEmpty() ? 'Remove “' . $item->displayLabel() . '” and the ' . $item->children->count() . ' item(s) in its dropdown?' : 'Remove “' . $item->displayLabel() . '” from the menu?'))">
+                  onsubmit="return confirm(@js($below ? 'Remove “' . $item->displayLabel() . '” and the ' . $below . ' item(s) below it?' : 'Remove “' . $item->displayLabel() . '” from the menu?'))">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold rounded-lg">Remove</button>
@@ -76,8 +76,8 @@
         </div>
     </div>
 
-    @if(! $isChild && $item->children->isNotEmpty())
-        <div class="pb-2" data-sortable data-reorder-url="{{ route('client.navigation.reorder') }}" data-reorder-extra='@json(['parent_id' => $item->id])'>
+    @if($item->children->isNotEmpty())
+        <div class="pb-2" data-sortable data-reorder-url="{{ route('client.navigation.reorder') }}" data-reorder-extra='@json(['menu' => $menu->location, 'parent_id' => $item->id])'>
             @foreach($item->children as $child)
                 @include('client.navigation._row', ['item' => $child, 'isChild' => true])
             @endforeach

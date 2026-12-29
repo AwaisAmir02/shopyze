@@ -7,13 +7,14 @@ use App\Models\MenuItem;
 use App\Models\Page;
 
 /**
- * Resolves the current store's menu into links for the storefront layout:
+ * Resolves the current store's menus into links for the storefront layout:
  *
  *     [['label', 'url', 'badge', 'active', 'children' => [...]], ...]
  *
  * An item is skipped when its target can't be shown: a deleted page,
  * category, product or post, a draft page or post, or an inactive product. A skipped
- * top-level item takes its dropdown with it. Labels come from the item, else
+ * item takes the items below it with it. A heading has no 'url' (null), and is
+ * skipped when nothing below it can be shown. Labels come from the item, else
  * the target's current name. Category items show the category's nav badge.
  */
 class NavigationMenu
@@ -30,27 +31,24 @@ class NavigationMenu
         $menu = Menu::where('location', $location)->first();
 
         return $this->resolved[$location] = $menu
-            ? array_values(array_filter($menu->tree()->map(fn ($item) => $this->resolve($item, true))->all()))
+            ? array_values(array_filter($menu->tree()->map(fn ($item) => $this->resolve($item))->all()))
             : [];
     }
 
-    private function resolve(MenuItem $item, bool $withChildren): ?array
+    private function resolve(MenuItem $item): ?array
     {
         $url = $this->url($item);
+        $children = array_values(array_filter($item->children->map(fn ($child) => $this->resolve($child))->all()));
 
-        if ($url === null) {
+        if ($url === null && ($item->type !== MenuItem::TYPE_HEADING || ! $children)) {
             return null;
         }
-
-        $children = $withChildren
-            ? array_values(array_filter($item->children->map(fn ($child) => $this->resolve($child, false))->all()))
-            : [];
 
         return [
             'label' => $item->displayLabel(),
             'url' => $url,
             'badge' => $item->type === MenuItem::TYPE_CATEGORY ? $item->category?->nav_badge : null,
-            'active' => $this->isActive($item, $url),
+            'active' => $url !== null && $this->isActive($item, $url),
             'children' => $children,
         ];
     }

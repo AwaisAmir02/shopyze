@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Category;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Models\Page;
 use App\Models\Tenant;
 
 /**
@@ -56,5 +57,43 @@ class DefaultNavigation
         }
 
         return $count;
+    }
+
+    /**
+     * Fill a store's empty footer menu with the columns the footer shows
+     * without one, for the owner to change. Returns whether it was empty.
+     */
+    public static function seedFooter(Menu $menu): bool
+    {
+        if ($menu->items()->exists()) {
+            return false;
+        }
+
+        $scope = ['tenant_id' => $menu->tenant_id, 'menu_id' => $menu->id];
+        $categories = Category::whereNull('parent_id')->orderBy('name')->get()
+            ->map(fn ($category) => ['type' => MenuItem::TYPE_CATEGORY, 'category_id' => $category->id])->all();
+        $pages = Page::published()->get()->keyBy('slug');
+        $page = fn (string $slug, string $label) => ($found = $pages->get($slug))
+            ? ['type' => MenuItem::TYPE_PAGE, 'page_id' => $found->id, 'label' => $label] : null;
+
+        $columns = [
+            'Shop' => $categories ?: [['type' => MenuItem::TYPE_URL, 'label' => 'All Products', 'url' => '/']],
+            'Customer Service' => [
+                ['type' => MenuItem::TYPE_URL, 'label' => 'Track Your Order', 'url' => '/account'],
+                $page('returns', 'Returns & Refunds Policy'),
+                $page('faq', 'Frequently Asked Questions'),
+            ],
+            'Company' => [$page('about', 'About Us'), $page('privacy', 'Privacy Policy'), $page('terms', 'Terms & Conditions')],
+        ];
+
+        $order = 0;
+        foreach (array_filter(array_map(fn ($links) => array_values(array_filter($links)), $columns)) as $heading => $links) {
+            $parent = MenuItem::create($scope + ['type' => MenuItem::TYPE_HEADING, 'label' => $heading, 'sort_order' => $order++]);
+            foreach ($links as $i => $link) {
+                MenuItem::create($scope + $link + ['parent_id' => $parent->id, 'sort_order' => $i]);
+            }
+        }
+
+        return true;
     }
 }

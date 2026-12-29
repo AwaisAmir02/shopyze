@@ -1,6 +1,7 @@
 {{--
     Add / edit a menu item. Expects $item (MenuItem, possibly new), $pages,
-    $categories, $products, $posts, $parents. One target field is shown per type.
+    $categories, $products, $posts, $parents (see NavigationController::parentChoices).
+    One target field is shown per type.
 --}}
 @php($type = old('type', $item->type ?? 'page'))
 <div class="space-y-5" data-menu-item-form>
@@ -18,7 +19,7 @@
             <select name="parent_id" id="parent_id" class="mt-1 block w-full px-3 py-2 border border-field rounded-lg text-sm bg-white">
                 <option value="">Top level</option>
                 @foreach($parents as $p)
-                    <option value="{{ $p->id }}" @selected((string) old('parent_id', $item->parent_id) === (string) $p->id)>In the “{{ $p->displayLabel() }}” dropdown</option>
+                    <option value="{{ $p['id'] }}" @selected((string) old('parent_id', $item->parent_id) === (string) $p['id'])>Under “{{ $p['label'] }}”</option>
                 @endforeach
             </select>
         </div>
@@ -73,8 +74,10 @@
         <p class="text-xs text-muted mt-1">A full web address, or a path on your store starting with “/”.</p>
     </div>
 
+    <p data-target="heading" class="text-xs text-muted {{ $type === 'heading' ? '' : 'hidden' }}">A title without a link, for the items you put under it. It shows once it has one.</p>
+
     <div>
-        <label for="label" class="block text-sm font-semibold text-ink">Label <span class="font-normal text-muted" data-label-hint>{{ $type === 'url' ? '(required)' : '(optional: defaults to the page/category/product/post name)' }}</span></label>
+        <label for="label" class="block text-sm font-semibold text-ink">Label <span class="font-normal text-muted" data-label-hint>{{ in_array($type, \App\Models\MenuItem::WITHOUT_TARGET, true) ? '(required)' : '(optional: defaults to the page/category/product/post name)' }}</span></label>
         <input type="text" name="label" id="label" maxlength="100" value="{{ old('label', $item->label) }}"
             class="mt-1 block w-full px-3 py-2 border border-field rounded-lg text-sm">
     </div>
@@ -87,7 +90,7 @@
         const hint = form.querySelector('[data-label-hint]');
         const show = () => {
             form.querySelectorAll('[data-target]').forEach((el) => el.classList.toggle('hidden', el.dataset.target !== typeSelect.value));
-            hint.textContent = typeSelect.value === 'url' ? '(required)' : '(optional: defaults to the page/category/product/post name)';
+            hint.textContent = @js(\App\Models\MenuItem::WITHOUT_TARGET).includes(typeSelect.value) ? '(required)' : '(optional: defaults to the page/category/product/post name)';
         };
         typeSelect.addEventListener('change', show);
         show();

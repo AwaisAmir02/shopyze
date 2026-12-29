@@ -10,15 +10,16 @@ use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Product;
+use App\Support\DefaultNavigation;
 use App\Support\TenantRule;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * The store owner's header menu builder. Items target a page, category or
- * product of this store (by id), or a custom link. Items are ordered and
- * nest one level deep. Nothing is added automatically: the owner curates
- * the menu.
+ * The store owner's menu builder, one menu at a time (?menu=footer). Items
+ * target a page, category, product or post of this store (by id), or a custom
+ * link, or are a heading. Items are ordered and nest up to Menu::MAX_DEPTH
+ * levels. Nothing is added automatically: the owner curates the menus.
  *
  * Every id that comes in (item, parent, page, category, product, post) is checked
  * against the current store: route model binding and TenantRule apply the
@@ -26,27 +27,26 @@ use Illuminate\Validation\Rule;
  */
 class NavigationController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $menu = Menu::forLocation(Menu::LOCATION_HEADER);
+        $location = $request->query('menu', Menu::LOCATION_HEADER);
+        abort_unless(is_string($location) && isset(Menu::LOCATIONS[$location]), 404);
+        $menu = Menu::forLocation($location);
 
-        return view('client.navigation.index', $this->formData($menu) + [
-            'menu' => $menu,
-            'items' => $menu->tree(),
-        ]);
+        return view('client.navigation.index', $this->formData($menu) + ['menu' => $menu]);
     }
 
     public function store(Request $request)
     {
-        $menu = Menu::forLocation(Menu::LOCATION_HEADER);
+        $menu = $this->menu($request);
         $data = $this->validated($request, $menu);
 
         $data['sort_order'] = (int) (MenuItem::where('menu_id', $menu->id)->where('parent_id', $data['parent_id'])->max('sort_order') ?? -1) + 1;
         $item = MenuItem::create($data + ['menu_id' => $menu->id]);
 
-        ActivityLog::log('menu_item.created', "Added \"{$item->displayLabel()}\" to the header menu", $item);
+        ActivityLog::log('menu_item.created', "Added \"{$item->displayLabel()}\" to the {$this->nameOf($menu)}", $item);
 
-        return redirect()->route('client.navigation.index')->with('success', "Added \"{$item->displayLabel()}\" to the menu.");
+        return $this->backTo($menu)->with('success', "Added \"{$item->displayLabel()}\" to the menu.");
     }
 
     public function edit(MenuItem $item)
@@ -67,10 +67,23 @@ class NavigationController extends Controller
         $item->update($data);
         ActivityLog::log('menu_item.updated', "Updated menu item \"{$item->displayLabel()}\"", $item);
 
-        return redirect()->route('client.navigation.index')->with('success', 'Menu item saved.');
+        return $this->backTo($item->menu)->with('success', 'Menu item saved.');
     }
 
-    /** "Nest under ___": move an item to the top level or under another top-level item. */
+    /** Fill the empty footer menu with the links the footer shows without one. */
+    public function footerDefaults()
+    {
+        $menu = Menu::forLocation(Menu::LOCATION_FOOTER);
+
+        if (! DefaultNavigation::seedFooter($menu)) {
+            return $this->backTo($menu)->with('error', 'The footer menu already has items.');
+        }
+        ActivityLog::log('menu.filled', 'Filled the footer menu with the standard links', $menu);
+
+        return $this->backTo($menu)->with('success', 'The standard footer links are now in the menu, ready to change.');
+    }
+
+    /** "Nest under ___": move an item to the top level or under another item. */
     public function move(Request $request, MenuItem $item)
     {
         $request->validate(['parent_id' => $this->parentRules($item->menu, $item)]);
@@ -83,30 +96,30 @@ class NavigationController extends Controller
             ]);
         }
 
-        return redirect()->route('client.navigation.index')->with('success', $parentId
-            ? "Moved \"{$item->displayLabel()}\" into the \"{$item->parent->displayLabel()}\" dropdown."
+        return $this->backTo($item->menu)->with('success', $parentId
+            ? "Moved \"{$item->displayLabel()}\" under \"{$item->parent->displayLabel()}\"."
             : "Moved \"{$item->displayLabel()}\" to the top level.");
     }
 
     public function destroy(MenuItem $item)
     {
         $label = $item->displayLabel();
-        $children = $item->children()->count();
-        $item->delete(); // nested items go with it (FK cascade)
+        $children = $item->countBelow();
+        $item->delete(); // the items below it go with it (FK cascade)
 
-        ActivityLog::log('menu_item.deleted', "Removed \"{$label}\" from the header menu");
+        ActivityLog::log('menu_item.deleted', "Removed \"{$label}\" from the {$this->nameOf($item->menu)}");
 
-        return redirect()->route('client.navigation.index')->with('success', "Removed \"{$label}\"" . ($children ? " and its {$children} dropdown item(s)." : '.'));
+        return $this->backTo($item->menu)->with('success', "Removed \"{$label}\"" . ($children ? " and the {$children} item(s) below it." : '.'));
     }
 
     /**
-     * Save a new order for one level: the top level (no parent_id) or one
-     * dropdown's children. Same contract as section reordering, used by
+     * Save a new order for one level: the top level (no parent_id) or the
+     * items directly below one item. Same contract as section reordering, used by
      * resources/js/sortable-list.js.
      */
     public function reorder(Request $request)
     {
-        $menu = Menu::forLocation(Menu::LOCATION_HEADER);
+        $menu = $this->menu($request);
 
         $request->validate([
             'parent_id' => ['nullable', 'integer', TenantRule::exists('menu_items')->where('menu_id', $menu->id)],
@@ -146,7 +159,7 @@ class NavigationController extends Controller
 
         $data = $request->validate([
             'type' => ['required', Rule::in(array_keys(MenuItem::TYPES))],
-            'label' => [$type === MenuItem::TYPE_URL ? 'required' : 'nullable', 'string', 'max:100'],
+            'label' => [in_array($type, MenuItem::WITHOUT_TARGET, true) ? 'required' : 'nullable', 'string', 'max:100'],
             'page_id' => ['exclude_unless:type,page', 'required', 'integer', TenantRule::exists('pages')],
             'category_id' => ['exclude_unless:type,category', 'required', 'integer', TenantRule::exists('categories')],
             'product_id' => ['exclude_unless:type,product', 'required', 'integer', TenantRule::exists('products')],
@@ -154,7 +167,7 @@ class NavigationController extends Controller
             'url' => ['exclude_unless:type,url', 'required', 'string', 'max:2048', 'regex:' . MenuItem::URL_PATTERN],
             'parent_id' => $this->parentRules($menu, $item),
         ], [
-            'label.required' => 'Give the custom link a label.',
+            'label.required' => 'Give it a label.',
             'page_id.required' => 'Choose a page.',
             'category_id.required' => 'Choose a category.',
             'product_id.required' => 'Choose a product.',
@@ -175,37 +188,87 @@ class NavigationController extends Controller
     }
 
     /**
-     * A parent must be a top-level item of this store's menu, not the item
-     * itself. An item that has its own dropdown can't be nested (one level).
+     * A parent must be an item of the same menu that is not the item itself or
+     * below it, with room for the item and everything below it.
      */
     private function parentRules(Menu $menu, ?MenuItem $item): array
     {
-        return [
-            'nullable', 'integer',
-            TenantRule::exists('menu_items')->where('menu_id', $menu->id)->whereNull('parent_id'),
-            function ($attribute, $value, $fail) use ($item) {
-                if (! $item || $value === null || $value === '') {
-                    return;
-                }
-                if ((int) $value === $item->id) {
-                    $fail('An item can’t be nested under itself.');
-                } elseif ($item->children()->exists()) {
-                    $fail('This item has its own dropdown, so it can’t be nested. Move its dropdown items out first.');
-                }
-            },
-        ];
+        return ['nullable', 'integer', function ($attribute, $value, $fail) use ($menu, $item) {
+            $tree = $menu->tree();
+            if (! collect($this->parentChoices($tree))->contains('id', (int) $value)) {
+                $fail('Choose an item of this menu that is above the last level.');
+            } elseif ($item && ! collect(self::choicesFor($this->parentChoices($tree), self::find($tree, $item->id)))->contains('id', (int) $value)) {
+                $fail((int) $value === $item->id ? 'An item can’t be nested under itself.'
+                    : 'It doesn’t fit there: a menu has at most ' . Menu::MAX_DEPTH . ' levels, counting the items below this one.');
+            }
+        }];
+    }
+
+    /** @return list<array{id: int, level: int, path: list<int>, label: string}> items that others may go under, in menu order */
+    private function parentChoices(iterable $items, array $path = [], string $prefix = ''): array
+    {
+        $choices = [];
+        foreach ($items as $item) {
+            $here = [...$path, $item->id];
+            if (count($here) >= Menu::MAX_DEPTH) {
+                continue;
+            }
+            $label = $prefix . $item->displayLabel();
+            $choices[] = ['id' => $item->id, 'level' => count($here), 'path' => $here, 'label' => $label];
+            array_push($choices, ...$this->parentChoices($item->children, $here, $label . ' › '));
+        }
+
+        return $choices;
+    }
+
+    /** The choices that $item (from Menu::tree()) fits under with everything below it. */
+    public static function choicesFor(array $choices, MenuItem $item): array
+    {
+        return array_values(array_filter($choices, fn ($choice) => ! in_array($item->id, $choice['path'], true)
+            && $choice['level'] + $item->height() <= Menu::MAX_DEPTH));
+    }
+
+    private static function find(iterable $items, int $id): ?MenuItem
+    {
+        foreach ($items as $item) {
+            if ($found = $item->id === $id ? $item : self::find($item->children, $id)) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
+    /** The menu a form or a reorder is about; the header menu when it doesn't say. */
+    private function menu(Request $request): Menu
+    {
+        $request->validate(['menu' => ['nullable', Rule::in(array_keys(Menu::LOCATIONS))]]);
+
+        return Menu::forLocation($request->input('menu') ?: Menu::LOCATION_HEADER);
+    }
+
+    private function nameOf(Menu $menu): string
+    {
+        return lcfirst(Menu::LOCATIONS[$menu->location] ?? $menu->name);
+    }
+
+    private function backTo(Menu $menu)
+    {
+        return redirect()->route('client.navigation.index', $menu->location === Menu::LOCATION_HEADER ? [] : ['menu' => $menu->location]);
     }
 
     private function formData(Menu $menu, ?MenuItem $except = null): array
     {
+        $tree = $menu->tree();
+        $choices = $this->parentChoices($tree);
+
         return [
+            'items' => $tree,
             'pages' => Page::orderBy('title')->get(['id', 'title', 'slug', 'status']),
             'categories' => Category::with('parent:id,name')->orderBy('name')->get(['id', 'name', 'parent_id']),
             'products' => Product::orderBy('name')->get(['id', 'name', 'sku', 'status']),
             'posts' => Post::orderByDesc('published_at')->orderByDesc('id')->get(['id', 'title', 'slug', 'status']),
-            'parents' => MenuItem::where('menu_id', $menu->id)->whereNull('parent_id')
-                ->when($except, fn ($q) => $q->whereKeyNot($except->id))
-                ->with('page', 'category', 'product', 'post')->orderBy('sort_order')->get(),
+            'parents' => $except ? self::choicesFor($choices, self::find($tree, $except->id)) : $choices,
         ];
     }
 }

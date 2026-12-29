@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One link in a navigation Menu. It targets a Page, Category, Product or Post by
- * id, or a raw URL. It is either top-level (parent_id null) or nested one
- * level under a top-level item, which then renders as a dropdown.
+ * id, or a raw URL; a heading has no link. It is top-level (parent_id null) or
+ * below another item, up to Menu::MAX_DEPTH levels. In the header the items
+ * below a top-level one are its dropdown, in the footer they are its column.
  */
 class MenuItem extends Model
 {
@@ -21,6 +22,7 @@ class MenuItem extends Model
     public const TYPE_PRODUCT = 'product';
     public const TYPE_URL = 'url';
     public const TYPE_POST = 'blog_post';
+    public const TYPE_HEADING = 'heading';
 
     public const TYPES = [
         self::TYPE_PAGE => 'Page',
@@ -28,7 +30,11 @@ class MenuItem extends Model
         self::TYPE_PRODUCT => 'Product',
         self::TYPE_POST => 'Blog post',
         self::TYPE_URL => 'Custom link',
+        self::TYPE_HEADING => 'Heading (no link)',
     ];
+
+    /** Types with no record behind them: they need a label of their own. */
+    public const WITHOUT_TARGET = [self::TYPE_URL, self::TYPE_HEADING];
 
     /**
      * Allowed custom-link forms: http(s) URLs, site-relative paths ("/cart",
@@ -89,10 +95,22 @@ class MenuItem extends Model
         };
     }
 
+    /** How many levels this item takes up: 1 for an item with nothing below it. */
+    public function height(): int
+    {
+        return 1 + (int) $this->children->max(fn ($child) => $child->height());
+    }
+
+    /** How many items are below this one, at any level. */
+    public function countBelow(): int
+    {
+        return $this->children->sum(fn ($child) => 1 + $child->countBelow());
+    }
+
     /** True when the page/category/product/post this item pointed at was deleted. */
     public function targetMissing(): bool
     {
-        return $this->type !== self::TYPE_URL && $this->targetName() === null;
+        return ! in_array($this->type, self::WITHOUT_TARGET, true) && $this->targetName() === null;
     }
 
     /** Label shown to shoppers: the custom label, else the target's live name. */

@@ -54,11 +54,10 @@ class AppServiceProvider extends ServiceProvider
         // Order amounts use $order->money() instead (the order's own currency).
         \Illuminate\Support\Facades\Blade::directive('money', fn (string $expression) => "<?php echo e(\\App\\Support\\Currency::format({$expression})); ?>");
 
-        // Storefront header + menu drawer links, from the store's header menu.
+        // The store's menus: header (also the menu drawer) and footer (empty: the standard columns).
         View::composer('layouts.storefront', function ($view) {
-            $view->with('headerMenu', app()->bound('tenant')
-                ? app(\App\Services\Storefront\NavigationMenu::class)->items(\App\Models\Menu::LOCATION_HEADER)
-                : []);
+            $menu = fn (string $location) => app()->bound('tenant') ? app(\App\Services\Storefront\NavigationMenu::class)->items($location) : [];
+            $view->with('headerMenu', $menu(\App\Models\Menu::LOCATION_HEADER))->with('footerMenu', $menu(\App\Models\Menu::LOCATION_FOOTER));
         });
 
         // The store's theme, for the pages that write its colors and fonts.

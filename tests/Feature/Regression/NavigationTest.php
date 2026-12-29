@@ -14,18 +14,71 @@ class NavigationTest extends StoreTestCase
         return $this->asOwner()->post($this->url('admin/navigation/items'), $data);
     }
 
-    public function test_items_show_in_the_header_and_nest_once(): void
+    /** The home page as a new request: menus are resolved once per request. */
+    private function freshHome()
+    {
+        $this->app->forgetScopedInstances();
+
+        return $this->shop('/');
+    }
+
+    public function test_items_show_in_the_header_and_nest_three_levels(): void
     {
         $page = Page::where('slug', 'about')->first();
         $this->add(['type' => 'page', 'page_id' => $page->id, 'label' => 'Our Story'])->assertSessionHasNoErrors();
         $parent = MenuItem::latest('id')->first();
         $this->add(['type' => 'url', 'label' => 'Nested Link', 'url' => '/cart', 'parent_id' => $parent->id])->assertSessionHasNoErrors();
         $child = MenuItem::latest('id')->first();
-        $this->add(['type' => 'url', 'label' => 'Too deep', 'url' => '/cart', 'parent_id' => $child->id])->assertSessionHasErrors('parent_id');
-        $this->shop('/')->assertSee('Our Story')->assertSee('Nested Link');
+        $this->add(['type' => 'url', 'label' => 'Third Level', 'url' => '/cart', 'parent_id' => $child->id])->assertSessionHasNoErrors();
+        $third = MenuItem::latest('id')->first();
+        $this->add(['type' => 'url', 'label' => 'Too deep', 'url' => '/cart', 'parent_id' => $third->id])->assertSessionHasErrors('parent_id');
+        $this->shop('/')->assertSeeInOrder(['Our Story', 'Nested Link', 'Third Level']);
+
+        // What is below an item counts, and nothing goes under itself or its own items.
+        $this->add(['type' => 'url', 'label' => 'Other', 'url' => '/cart'])->assertSessionHasNoErrors();
+        $other = MenuItem::latest('id')->first();
+        $move = fn ($item, $to) => $this->asOwner()->patch($this->url("admin/navigation/items/{$item->id}/parent"), ['parent_id' => $to?->id]);
+        $move($parent, $other)->assertSessionHasErrors('parent_id');
+        $move($parent, $parent)->assertSessionHasErrors('parent_id');
+        $move($child, $third)->assertSessionHasErrors('parent_id');
+        $move($child, $other)->assertSessionHasNoErrors();
+        $this->assertSame($other->id, $child->fresh()->parent_id);
+        $move($child, $parent)->assertSessionHasNoErrors();
+        $this->asOwner()->get($this->url('admin/navigation'))->assertOk()->assertSee('Third Level');
+        $this->asOwner()->get($this->url("admin/navigation/items/{$child->id}/edit"))->assertOk();
 
         $this->asOwner()->delete($this->url("admin/navigation/items/{$parent->id}"));
         $this->assertNull(MenuItem::find($child->id));
+        $this->assertNull(MenuItem::find($third->id));
+    }
+
+    public function test_the_footer_has_its_own_menu(): void
+    {
+        $this->freshHome()->assertSee('Customer Service')->assertSee('Track Your Order');
+        $this->asOwner()->get($this->url('admin/navigation?menu=footer'))->assertOk()->assertSee('Start from the standard links');
+        $this->asOwner()->get($this->url('admin/navigation?menu=sidebar'))->assertNotFound();
+        $header = MenuItem::count();
+
+        // The standard links, as items: the shop shows the same links.
+        $this->asOwner()->post($this->url('admin/navigation/footer-defaults'))->assertRedirect($this->url('admin/navigation?menu=footer'));
+        $this->assertGreaterThan($header + 5, $filled = MenuItem::count());
+        $this->freshHome()->assertSee('Customer Service')->assertSee('Track Your Order')->assertSee('Returns &amp; Refunds Policy', false);
+        $this->asOwner()->post($this->url('admin/navigation/footer-defaults'))->assertSessionHas('error');
+        $this->assertSame($filled, MenuItem::count());
+
+        // The owner's own: a heading shows with its links only, a header item is no parent here.
+        $menu = Menu::forLocation(Menu::LOCATION_FOOTER);
+        $menu->items()->reorder()->delete();
+        $this->add(['menu' => 'footer', 'type' => 'heading'])->assertSessionHasErrors('label');
+        $this->add(['menu' => 'footer', 'type' => 'heading', 'label' => 'Our Help'])->assertSessionHasNoErrors();
+        $heading = $menu->items()->first();
+        $this->freshHome()->assertDontSee('Our Help')->assertSee('Customer Service');
+        $this->add(['menu' => 'footer', 'type' => 'url', 'label' => 'Size Guide', 'url' => '/pages/faq', 'parent_id' => $heading->id])->assertSessionHasNoErrors();
+        $this->add(['menu' => 'footer', 'type' => 'url', 'label' => 'Loose Link', 'url' => '/blog'])->assertSessionHasNoErrors();
+        $this->freshHome()->assertSeeInOrder(['Our Help', 'Size Guide', 'Quick Links', 'Loose Link'])->assertDontSee('Customer Service');
+        $this->add(['type' => 'url', 'label' => 'X', 'url' => '/cart', 'parent_id' => $heading->id])->assertSessionHasErrors('parent_id');
+        $this->asOwner()->postJson($this->url('admin/navigation/reorder'), ['order' => [$heading->id]])->assertStatus(422);
+        $this->asOwner()->postJson($this->url('admin/navigation/reorder'), ['menu' => 'footer', 'order' => [$heading->id]])->assertOk();
     }
 
     public function test_custom_link_rules(): void
