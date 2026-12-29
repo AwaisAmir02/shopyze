@@ -10,6 +10,7 @@ use App\Http\Controllers\Client\PageController;
 use App\Http\Controllers\Client\PluginController;
 use App\Http\Controllers\Client\DomainVerificationController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Client\AbandonedCheckoutController;
 use App\Http\Controllers\Client\AnalyticsController;
 use App\Http\Controllers\Client\AuthController;
 use App\Http\Controllers\Client\PasswordResetController;
@@ -81,6 +82,11 @@ Route::middleware(['auth:client'])->group(function () {
         Route::patch('orders/{order}/note', [OrderController::class, 'note'])->name('orders.note');
         Route::resource('orders', OrderController::class)->only(['index', 'show', 'update']);
         Route::patch('orders/{order}/paid', [OrderController::class, 'markPaid'])->name('orders.paid');
+
+        // Shoppers who left at checkout
+        Route::get('abandoned-checkouts', [AbandonedCheckoutController::class, 'index'])->name('abandoned.index');
+        Route::post('abandoned-checkouts/{checkout}/remind', [AbandonedCheckoutController::class, 'remind'])->name('abandoned.remind');
+        Route::delete('abandoned-checkouts/{checkout}', [AbandonedCheckoutController::class, 'destroy'])->name('abandoned.destroy');
     });
 
     // Shoppers

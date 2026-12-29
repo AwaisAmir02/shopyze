@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\AbandonedCheckout;
 use App\Models\Page;
 use App\Models\StorefrontSection;
 use App\Models\Tenant;
@@ -86,7 +87,7 @@ class DefaultPages
             . '<li>Once we receive and check the item, your refund is issued to the original payment method.</li></ul>'
             . '<div>Faulty or incorrect items are always replaced or refunded at no cost to you.</div>';
 
-        $privacy = '<div>' . $name . ' uses the details you provide (name, email, delivery address) only to process and deliver your orders, provide customer support and, if you subscribe, send our newsletter.</div>'
+        $privacy = '<div>' . $name . ' uses the details you provide (name, email, delivery address) only to process and deliver your orders, provide customer support and, if you subscribe, send our newsletter. If you give your email at checkout and leave without ordering, we may send you a reminder of your bag; we forget that bag after ' . AbandonedCheckout::KEEP_DAYS . ' days.</div>'
             . '<div>We never sell your personal information. Payment and account data are handled securely, and we use essential cookies only to keep your cart and sign-in working.</div>'
             . '<div>You can ask us to access, correct or delete your information at any time.</div>';
 

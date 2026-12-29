@@ -7,6 +7,8 @@ use App\Support\TenantRule;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Plugins\StorePlugins;
+use App\Services\Checkout\AbandonedCheckouts;
+use App\Services\Checkout\Bag;
 use App\Services\Storefront\ShopEvent;
 use Illuminate\Http\Request;
 
@@ -62,11 +64,11 @@ class CartController extends Controller
         $cart = session()->get('cart', []);
 
         // Create unique key for item based on product and variant
-        $cartKey = $product->id . '_' . ($variant ? $variant->id : 'none');
+        $cartKey = Bag::key($product, $variant);
 
         // Never let the bag hold more than is in stock (variant stock when a
         // variant is chosen, otherwise product stock - same rule checkout uses).
-        $available = (int) ($variant ? $variant->stock_qty : $product->stock_qty);
+        $available = Bag::stock($product, $variant);
         $alreadyInBag = (int) ($cart[$cartKey]['qty'] ?? 0);
         if ($alreadyInBag + $qty > $available) {
             $label = $product->name . ($variantName ? " ({$variantName})" : '');
@@ -82,18 +84,10 @@ class CartController extends Controller
         if (isset($cart[$cartKey])) {
             $cart[$cartKey]['qty'] += $qty;
         } else {
-            $cart[$cartKey] = [
-                'product_id' => $product->id,
-                'variant_id' => $variant ? $variant->id : null,
-                'name' => $product->name,
-                'variant_name' => $variantName,
-                'price' => $price,
-                'qty' => $qty,
-                'image' => $product->images->first() ? $product->images->first()->path : 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop&q=60',
-            ];
+            $cart[$cartKey] = Bag::line($product, $variant, (int) $qty);
         }
 
-        session()->put('cart', $cart);
+        $this->keep($cart);
         $events = $plugins->tell(fn () => ShopEvent::addedToCart($product, $variant, (int) $qty, $price));
 
         if ($this->wantsJson($request)) {
@@ -131,7 +125,7 @@ class CartController extends Controller
             } else {
                 unset($cart[$cartKey]);
             }
-            session()->put('cart', $cart);
+            $this->keep($cart);
         }
 
         if ($this->wantsJson($request)) {
@@ -155,7 +149,7 @@ class CartController extends Controller
 
         if (isset($cart[$cartKey])) {
             unset($cart[$cartKey]);
-            session()->put('cart', $cart);
+            $this->keep($cart);
         }
 
         if ($this->wantsJson($request)) {
@@ -163,6 +157,12 @@ class CartController extends Controller
         }
 
         return redirect()->route('storefront.cart.index')->with('success', 'Item removed from bag.');
+    }
+
+    private function keep(array $cart): void
+    {
+        session()->put('cart', $cart);
+        app(AbandonedCheckouts::class)->bagChanged();
     }
 
     /**

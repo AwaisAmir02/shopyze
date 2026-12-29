@@ -31,10 +31,11 @@
                     <h3 class="text-base font-bold text-slate-900 border-b border-slate-50 pb-2">1. Contact Details</h3>
                     <div>
                         <label for="email" class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
-                        <input type="email" name="email" id="email" required placeholder="buyer@domain.com" value="{{ old('email', auth('customer')->check() ? auth('customer')->user()->email : '') }}"
+                        <input type="email" name="email" id="email" required placeholder="buyer@domain.com" value="{{ old('email', auth('customer')->check() ? auth('customer')->user()->email : session(\App\Services\Checkout\AbandonedCheckouts::EMAIL)) }}"
                             class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                         @guest('customer')
                             <p class="text-[10px] text-slate-400 mt-1">Already have an account? <a href="{{ route('storefront.login') }}" class="text-indigo-600 font-semibold hover:underline">Sign in</a> to keep this order in your history.</p>
+                            <p class="text-[10px] text-slate-400 mt-1">If you leave before ordering, we may email you a reminder of your bag.</p>
                         @endguest
                     </div>
 
@@ -294,6 +295,13 @@
         }
 
         form.addEventListener('change', function(e) { if (e.target.name === 'shipping_method_id') update(); });
+        // With an email, the store can bring the shopper back to this bag.
+        form.email.addEventListener('change', function() {
+            if (form.email.checkValidity()) {
+                fetch(@json(route('storefront.checkout.contact', [], false)), { method: 'POST', keepalive: true, headers: { 'Accept': 'application/json' },
+                    body: new URLSearchParams({ _token: form._token.value, email: form.email.value }) }).catch(function() {});
+            }
+        });
         form.country_code.addEventListener('input', update);
         // After Back or a reload the browser may put back an earlier choice.
         window.addEventListener('pageshow', function(e) {

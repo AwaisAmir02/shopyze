@@ -27,9 +27,12 @@ Route::post('/cart/remove', [CartController::class, 'remove'])->name('cart.remov
 // Checkout Routes
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
 Route::get('/checkout/total', [CheckoutController::class, 'total'])->name('checkout.total');
+// The limits have names: without one all routes count together
+Route::post('/checkout/contact', [CheckoutController::class, 'contact'])->middleware('throttle:30,10,checkout-contact')->name('checkout.contact');
+Route::get('/checkout/resume/{token}', [CheckoutController::class, 'resume'])->middleware('throttle:30,10,checkout-resume')->name('checkout.resume');
 Route::post('/checkout/coupon', [CheckoutController::class, 'applyCoupon'])->name('checkout.coupon');
 Route::post('/checkout/coupon/remove', [CheckoutController::class, 'removeCoupon'])->name('checkout.coupon.remove');
-Route::post('/checkout/gift-card', [CheckoutController::class, 'applyGiftCard'])->middleware('throttle:20,10')->name('checkout.gift-card');
+Route::post('/checkout/gift-card', [CheckoutController::class, 'applyGiftCard'])->middleware('throttle:20,10,gift-card')->name('checkout.gift-card');
 Route::post('/checkout/gift-card/remove', [CheckoutController::class, 'removeGiftCard'])->name('checkout.gift-card.remove');
 Route::post('/checkout/place', [CheckoutController::class, 'placeOrder'])->name('checkout.place');
 Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, 'confirmation'])->name('checkout.confirmation');

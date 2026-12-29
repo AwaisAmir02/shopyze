@@ -8,6 +8,7 @@ use App\Support\TenantRule;
 use App\Exceptions\CouponRefused;
 use App\Exceptions\GiftCardRefused;
 use App\Exceptions\InsufficientStock;
+use App\Models\AbandonedCheckout;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Coupon;
@@ -18,6 +19,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Mail\Orders\OrderPlaced;
 use App\Plugins\StorePlugins;
+use App\Services\Checkout\AbandonedCheckouts;
 use App\Services\Checkout\CartTotals;
 use App\Services\Storefront\ShopEvent;
 use Illuminate\Http\Request;
@@ -34,11 +36,15 @@ class CheckoutController extends Controller
     /**
      * Display checkout checkout page.
      */
-    public function index()
+    public function index(AbandonedCheckouts $abandoned)
     {
         $cart = session()->get('cart', []);
         if (count($cart) === 0) {
             return redirect()->route('storefront.cart.index')->with('error', 'Your shopping bag is empty.');
+        }
+
+        if ($email = auth('customer')->user()?->email ?? session(AbandonedCheckouts::EMAIL)) {
+            $abandoned->remember($email);
         }
 
         $coupon = $this->coupon();
@@ -70,6 +76,27 @@ class CheckoutController extends Controller
             'shippingMethods',
             'totals'
         ));
+    }
+
+    /** The shopper typed an email: from now on their bag can be brought back to them. */
+    public function contact(Request $request, AbandonedCheckouts $abandoned)
+    {
+        $abandoned->remember($request->validate(['email' => 'required|email|max:255'])['email']);
+
+        return response()->noContent();
+    }
+
+    /** The link of a reminder. */
+    public function resume(string $token, AbandonedCheckouts $abandoned)
+    {
+        $checkout = AbandonedCheckout::where('token', $token)->first();
+        if (! $checkout || $checkout->recovered_at) {
+            return redirect()->route('storefront.cart.index')->with('error', 'This link no longer works.');
+        }
+
+        return $abandoned->resume($checkout)
+            ? redirect()->route('storefront.checkout.index')->with('success', 'Welcome back! Here is your bag, at today\'s prices.')
+            : redirect()->route('storefront.catalog.index')->with('error', 'Sorry, what was in your bag is no longer available.');
     }
 
     /** What the order would cost with this delivery method and country, for the checkout page's live total. */
@@ -164,7 +191,7 @@ class CheckoutController extends Controller
      * Place the order. It is paid in cash on delivery, so it starts unpaid
      * and the store marks it paid when the money arrives.
      */
-    public function placeOrder(Request $request, StorePlugins $plugins)
+    public function placeOrder(Request $request, StorePlugins $plugins, AbandonedCheckouts $abandoned)
     {
         $request->validate([
             'email' => 'required|email|max:255',
@@ -295,6 +322,8 @@ class CheckoutController extends Controller
         session()->forget('cart');
         session()->forget(['coupon', 'gift_card']);
         session()->push(self::PLACED_ORDERS, $order->id);
+
+        $abandoned->ordered($order, $request->email);
 
         $order->loadMissing('customer');
         if ($order->customer?->email) {
