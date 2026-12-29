@@ -76,8 +76,9 @@ Route::middleware(['auth:client'])->group(function () {
     Route::post('media', [MediaController::class, 'store'])->middleware('throttle:60,1')->name('media.store');
     Route::delete('media/{asset}', [MediaController::class, 'destroy'])->name('media.destroy');
 
-    Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
-    Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::get('settings/{section?}', [SettingsController::class, 'index'])->whereIn('section', array_keys(SettingsController::SECTIONS))->name('settings.index');
+    Route::put('settings/shipping', [SettingsController::class, 'shipping'])->name('settings.shipping');
+    Route::put('settings/tax', [SettingsController::class, 'tax'])->name('settings.tax');
     Route::put('settings/currency', [SettingsController::class, 'currency'])->name('settings.currency');
 
     // Support tickets raised with Shopyze

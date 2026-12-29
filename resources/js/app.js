@@ -5,6 +5,7 @@ import { initClientMenu } from './client-menu';
 import { initBuyForms } from './buy-forms';
 import { initBulkSelect } from './bulk-select';
 import { initLineCharts } from './line-chart';
+import { initRepeatRows } from './repeat-rows';
 
 document.addEventListener('DOMContentLoaded', () => {
     initAllSortables();
@@ -13,4 +14,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initBuyForms();
     initBulkSelect();
     initLineCharts();
+    initRepeatRows();
 });

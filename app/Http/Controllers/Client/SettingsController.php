@@ -13,17 +13,18 @@ use Illuminate\Support\Facades\DB;
 
 class SettingsController extends Controller
 {
-    /**
-     * Show general, shipping, and tax configurations for the tenant.
-     */
-    public function index()
-    {
-        $shippingMethods = ShippingMethod::all();
-        $taxSettings = TaxSetting::all();
-        $domains = app('tenant')->domains()->orderByRaw("type = 'custom'")->orderBy('id')->get();
-        $isOwner = (bool) auth('client')->user()?->hasRole('Owner');
+    /** The screens of the settings: address => name. */
+    public const SECTIONS = ['general' => 'General', 'shipping' => 'Shipping', 'tax' => 'Tax', 'domains' => 'Domains'];
 
-        return view('client.settings.index', compact('shippingMethods', 'taxSettings', 'domains', 'isOwner'));
+    public function index(string $section = 'general')
+    {
+        return view('client.settings.index', [
+            'section' => $section,
+            'shippingMethods' => ShippingMethod::orderBy('id')->get(),
+            'taxSettings' => TaxSetting::orderBy('id')->get(),
+            'domains' => app('tenant')->domains()->orderByRaw("type = 'custom'")->orderBy('id')->get(),
+            'isOwner' => (bool) auth('client')->user()?->hasRole('Owner'),
+        ]);
     }
 
     /** The store's display currency (owner only). Prices are not converted. */
@@ -46,56 +47,51 @@ class SettingsController extends Controller
         return redirect()->route('client.settings.index')->with('success', 'Currency set to ' . $data['currency_code'] . '. Prices now show as ' . Currency::format(1500, $data['currency_code']) . '.');
     }
 
-    /**
-     * Update/Create shipping and tax configurations.
-     */
-    public function update(Request $request)
+    /** The delivery options shoppers choose from: the submitted rows replace the saved ones. */
+    public function shipping(Request $request)
     {
-        $request->validate([
-            // Shipping methods
-            'shipping_names' => 'required|array',
-            'shipping_costs' => 'required|array',
-            'shipping_days' => 'required|array',
-            // Tax rates
-            'tax_countries' => 'required|array',
-            'tax_rates' => 'required|array',
-        ]);
+        $rows = $request->validate([
+            'rows' => 'required|array|max:50',
+            'rows.*.name' => 'required|string|max:255',
+            'rows.*.cost' => 'required|numeric|min:0|max:99999999.99',
+            'rows.*.estimated_days' => 'required|string|max:100',
+        ], ['rows.required' => 'Add at least one delivery option: without one nobody can order.'], $this->names([
+            'name' => 'method name', 'cost' => 'cost', 'estimated_days' => 'estimate',
+        ]))['rows'];
 
-        DB::transaction(function() use ($request) {
-            // 1. Sync Shipping Methods (Delete and recreate)
-            ShippingMethod::query()->delete();
+        $this->replace(ShippingMethod::class, $rows);
 
-            $names = $request->input('shipping_names');
-            $costs = $request->input('shipping_costs');
-            $days = $request->input('shipping_days');
+        return redirect()->route('client.settings.index', 'shipping')->with('success', 'Shipping options saved.');
+    }
 
-            foreach ($names as $index => $name) {
-                if (!empty(trim($name)) && isset($costs[$index])) {
-                    ShippingMethod::create([
-                        'name' => $name,
-                        'cost' => $costs[$index],
-                        'estimated_days' => $days[$index] ?? '3-5 days',
-                    ]);
-                }
-            }
+    /** The tax added per country. No rows: no tax. */
+    public function tax(Request $request)
+    {
+        $rows = $request->validate([
+            'rows' => 'nullable|array|max:250',
+            'rows.*.country_code' => 'required|string|alpha:ascii|size:2|distinct:ignore_case',
+            'rows.*.rate_percentage' => 'required|numeric|min:0|max:100',
+        ], [], $this->names(['country_code' => 'country code', 'rate_percentage' => 'rate']))['rows'] ?? [];
 
-            // 2. Sync Tax Settings (Delete and recreate)
-            TaxSetting::query()->delete();
+        $this->replace(TaxSetting::class, array_map(fn ($row) => ['country_code' => strtoupper($row['country_code']), 'is_active' => true] + $row, $rows));
 
-            $countries = $request->input('tax_countries');
-            $rates = $request->input('tax_rates');
+        return redirect()->route('client.settings.index', 'tax')->with('success', 'Tax rates saved.');
+    }
 
-            foreach ($countries as $index => $country) {
-                if (!empty(trim($country)) && isset($rates[$index])) {
-                    TaxSetting::create([
-                        'country_code' => strtoupper(trim($country)),
-                        'rate_percentage' => $rates[$index],
-                        'is_active' => true,
-                    ]);
-                }
+    /** @param class-string<ShippingMethod|TaxSetting> $model */
+    private function replace(string $model, array $rows): void
+    {
+        DB::transaction(function () use ($model, $rows) {
+            $model::query()->delete();
+            foreach ($rows as $row) {
+                $model::create($row);
             }
         });
+    }
 
-        return redirect()->route('client.settings.index')->with('success', 'Store configuration settings updated.');
+    /** What messages call the fields of a row. */
+    private function names(array $fields): array
+    {
+        return collect($fields)->mapWithKeys(fn ($name, $field) => ["rows.*.{$field}" => $name])->all();
     }
 }
