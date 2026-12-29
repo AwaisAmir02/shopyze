@@ -35,8 +35,7 @@ class ProductController extends Controller
      */
     public function index(Request $request)
     {
-        $tags = Product::whereNotNull('tags')->distinct()->pluck('tags')->flatMap(fn ($tags) => explode(', ', $tags))
-            ->unique(fn ($tag) => mb_strtolower($tag))->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
+        $tags = Product::usedTags();
 
         return view('client.products.index', [
             'products' => $this->applySort($this->filtered($request)->with(['category', 'images']), $request, self::SORTS, '-added')->paginate(15)->withQueryString(),

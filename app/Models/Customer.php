@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\Search;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasTags;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use App\Notifications\ResetPasswordLink;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Customer extends Authenticatable
 {
-    use Notifiable, BelongsToTenant;
+    use Notifiable, BelongsToTenant, HasTags;
 
     protected $fillable = [
         'tenant_id',
@@ -21,10 +22,13 @@ class Customer extends Authenticatable
         'password',
         'phone',
         'note',
+        'tags',
     ];
 
+    /** Notes and tags are the store's own words about the shopper. */
     protected $hidden = [
         'note',
+        'tags',
         'password',
         'remember_token',
     ];

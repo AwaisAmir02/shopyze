@@ -5,10 +5,15 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Client\Concerns\ListsRecords;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\CustomerSegment;
+use App\Services\Customers\CustomerFilters;
+use App\Support\Csv;
 use App\Support\Currency;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
-/** The store's shoppers (whoever ordered or made an account), and a note about each. */
+/** The store's shoppers (whoever ordered or made an account), with the store's own note and tags. */
 class CustomerController extends Controller
 {
     use ListsRecords;
@@ -17,15 +22,53 @@ class CustomerController extends Controller
 
     public function index(Request $request)
     {
+        [$filters, $segment] = $this->filters($request);
         $search = $this->filterText($request, 'search');
-
-        $query = Customer::withCount('orders')->with('latestOrder')
-            ->when($search !== '', fn ($q) => $q->search($search));
+        $query = $this->filtered($filters, $search)->withCount('orders')->with('latestOrder');
 
         return view('client.customers.index', [
             'customers' => $this->applySort($query, $request, self::SORTS, '-joined')->paginate(15)->withQueryString(),
             'search' => $search,
+            'filters' => $filters,
+            'segment' => $segment,
+            'segments' => CustomerSegment::orderBy('name')->get(),
+            'tags' => Customer::usedTags(),
         ]);
+    }
+
+    /** The customers of the list, or of a segment, as a CSV file. */
+    public function export(Request $request)
+    {
+        [$filters, $segment] = $this->filters($request);
+        $query = $this->filtered($filters, $this->filterText($request, 'search'))->with('latestOrder')
+            ->withCount(['orders' => fn ($q) => $q->where('status', '!=', 'cancelled')])
+            ->withSum(['orders as paid' => fn ($q) => $q->where('status', '!=', 'cancelled')->where('payment_status', 'paid')
+                ->where(fn ($q) => $q->where('currency_code', Currency::current())->orWhereNull('currency_code'))], 'total');
+
+        $rows = function () use ($query) {
+            foreach ($query->lazyById(200) as $customer) {
+                yield [
+                    $customer->name, $customer->email, $customer->contactPhone(), $customer->tags, $customer->orders_count,
+                    number_format((float) $customer->paid, 2, '.', ''), $customer->latestOrder?->created_at->format('Y-m-d'), $customer->created_at?->format('Y-m-d'),
+                ];
+            }
+        };
+
+        return Csv::download(($segment ? Str::slug($segment->name) ?: 'segment' : 'customers') . '-' . now()->format('Y-m-d') . '.csv',
+            ['Name', 'Email', 'Phone', 'Tags', 'Orders', 'Paid (' . Currency::current() . ')', 'Last order', 'Customer since'], $rows());
+    }
+
+    /** @return array{0: CustomerFilters, 1: ?CustomerSegment} those of ?segment=1, else the ones in the address */
+    private function filters(Request $request): array
+    {
+        $segment = ctype_digit($id = $this->filterText($request, 'segment')) ? CustomerSegment::findOrFail($id) : null;
+
+        return [$segment ? $segment->filters() : CustomerFilters::from($request->query()), $segment];
+    }
+
+    private function filtered(CustomerFilters $filters, string $search): Builder
+    {
+        return $filters->customers()->when($search !== '', fn ($q) => $q->search($search));
     }
 
     public function show(Customer $customer)
@@ -38,15 +81,20 @@ class CustomerController extends Controller
             'customer' => $customer,
             'orders' => $customer->orders()->withCount('items')->latest()->latest('id')->paginate(10),
             'wishlist' => $customer->wishlists()->with('product.images')->latest()->limit(24)->get()->filter->product,
+            'tags' => Customer::usedTags(),
             'paid' => $paid->map(fn ($total, $currency) => Currency::format($total, $currency ?: Currency::current()))->join(' + ') ?: Currency::format(0),
         ]);
     }
 
-    /** Only the note: the rest is the customer's own to change. */
+    /** Only the store's own words: the rest is the customer's to change. */
     public function update(Request $request, Customer $customer)
     {
-        $customer->update($request->validate(['note' => 'nullable|string|max:5000']));
+        $data = $request->validate(['note' => 'nullable|string|max:5000', 'tags' => Customer::tagRules()]);
+        if (array_key_exists('tags', $data)) {
+            $data['tags'] = Customer::cleanTags($data['tags']);
+        }
+        $customer->update($data);
 
-        return redirect()->route('client.customers.show', $customer)->with('success', 'Note saved.');
+        return redirect()->route('client.customers.show', $customer)->with('success', 'Saved.');
     }
 }

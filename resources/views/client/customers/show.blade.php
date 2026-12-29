@@ -69,11 +69,15 @@
             <form action="{{ route('client.customers.update', $customer) }}" method="POST" class="bg-white border border-line rounded-2xl p-6 space-y-3">
                 @csrf
                 @method('PUT')
-                <label for="note" class="block font-bold text-ink">Note</label>
+                <label for="tags" class="block font-bold text-ink">Tags</label>
+                <input type="text" name="tags" id="tags" value="{{ old('tags', $customer->tags) }}" placeholder="VIP, wholesale" class="block w-full px-3 py-2 border border-field rounded-lg text-sm">
+                @error('tags')<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
+                <p class="text-xs text-muted">Separate them with commas.{{ $tags->isNotEmpty() ? ' In use: ' . $tags->take(12)->join(', ') . ($tags->count() > 12 ? '…' : '') . '.' : '' }}</p>
+                <label for="note" class="block font-bold text-ink pt-2">Note</label>
                 <textarea name="note" id="note" rows="5" maxlength="5000" class="block w-full px-3 py-2 border border-field rounded-lg text-sm">{{ old('note', $customer->note) }}</textarea>
                 @error('note')<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
-                <p class="text-xs text-muted">Only you and your staff see this.</p>
-                <button type="submit" class="w-full px-5 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl">Save Note</button>
+                <p class="text-xs text-muted">Only you and your staff see the tags and the note.</p>
+                <button type="submit" class="w-full px-5 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl">Save</button>
             </form>
         </div>
     </div>

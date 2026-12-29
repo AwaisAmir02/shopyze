@@ -17,6 +17,7 @@ use App\Http\Controllers\Client\CategoryController;
 use App\Http\Controllers\Client\OrderController;
 use App\Http\Controllers\Client\CouponController;
 use App\Http\Controllers\Client\CustomerController;
+use App\Http\Controllers\Client\CustomerSegmentController;
 use App\Http\Controllers\Client\SearchController;
 use App\Http\Controllers\Client\SettingsController;
 use App\Http\Controllers\Client\StaffController;
@@ -69,6 +70,8 @@ Route::middleware(['auth:client'])->group(function () {
     Route::patch('orders/{order}/paid', [OrderController::class, 'markPaid'])->name('orders.paid');
 
     // Shoppers
+    Route::get('customers/export', [CustomerController::class, 'export'])->name('customers.export');
+    Route::resource('customers/segments', CustomerSegmentController::class)->only(['index', 'store', 'destroy'])->names('customers.segments');
     Route::resource('customers', CustomerController::class)->only(['index', 'show', 'update']);
 
     // Promotional discount coupons
