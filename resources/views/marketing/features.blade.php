@@ -18,7 +18,7 @@
             ['shipping', 'Delivery and tax on your terms', 'Offer the delivery options you really have and charge the tax rate you need.', ['As many delivery methods as you like, each with its price and time', 'Tax rates by country', 'Prices in US dollars or Pakistani rupees'], 'The store settings, with two delivery methods and a tax rate'],
         ]],
         'content' => ['Blog and SEO', [
-            ['blog-post', 'Write, publish, get found', 'A blog and pages with a simple editor. The technical side of search is already done.', ['A sitemap that updates itself', 'Product prices and stock in a form search engines understand', 'A title, picture and text ready for when a link is shared'], 'The blog post editor, with title, address, excerpt and formatting tools'],
+            ['blog-post', 'Write, publish, get found', 'A blog and pages with a simple editor. The technical side of search is already done.', ['A sitemap that updates itself', 'Product prices and stock in a form search engines understand', 'A title, picture and text ready for when a link is shared', 'SEO Tools, a plugin that is free on every plan: search previews, redirects, broken links and a checkup'], 'The blog post editor, with title, address, excerpt and formatting tools'],
         ]],
     ];
     $more = [

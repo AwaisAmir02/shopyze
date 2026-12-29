@@ -34,7 +34,7 @@ class SeoToolsPlugin extends Plugin
 
     public function description(): string
     {
-        return 'Choose how your pages look in search results and when shared, redirect old addresses, find broken links, and verify your store with Google and Bing.';
+        return 'Choose how your pages look in search results and when shared, redirect old addresses, find what to improve, and verify your store with Google and Bing.';
     }
 
     public function settingsView(): ?string
@@ -72,6 +72,7 @@ class SeoToolsPlugin extends Plugin
             'client.plugins.seo-tools.search-appearance.index' => 'Search appearance',
             'client.plugins.seo-tools.redirects.index' => 'Redirects',
             'client.plugins.seo-tools.broken-links.index' => 'Broken links',
+            'client.plugins.seo-tools.checkup.index' => 'Checkup',
         ];
     }
 

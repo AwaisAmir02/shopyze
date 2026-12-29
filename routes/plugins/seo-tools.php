@@ -3,6 +3,7 @@
 use App\Http\Controllers\Client\Plugins\BrokenLinkController;
 use App\Http\Controllers\Client\Plugins\RedirectController;
 use App\Http\Controllers\Client\Plugins\SearchAppearanceController;
+use App\Http\Controllers\Client\Plugins\SeoCheckupController;
 use App\Plugins\SeoTools\SearchAppearance;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +15,8 @@ Route::prefix('search-appearance')->name('search-appearance.')->controller(Searc
         Route::put('/', 'update')->name('update');
     });
 });
+
+Route::get('checkup', SeoCheckupController::class)->name('checkup.index');
 
 Route::prefix('redirects')->name('redirects.')->controller(RedirectController::class)->group(function () {
     Route::get('/', 'index')->name('index');
