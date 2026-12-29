@@ -9,6 +9,7 @@ use App\Models\ThemePurchase;
 use App\Services\Payments\PaymentStatus;
 use App\Services\Theme\ThemeRegistry;
 use App\Services\Theme\ThemeSales;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\StoreTestCase;
 
 class ThemeSalesTest extends StoreTestCase
@@ -102,6 +103,30 @@ class ThemeSalesTest extends StoreTestCase
         $this->use('bold')->assertSessionHas('success');
     }
 
+    /** Listings and purchases share their tables with other kinds of products, whose keys may be the same. */
+    public function test_other_products_are_not_mistaken_for_themes(): void
+    {
+        $this->list('bold');
+        $other = ['product_type' => 'other', 'currency' => 'PKR', 'created_at' => now(), 'updated_at' => now()];
+        DB::table('product_listings')->insert($other + ['product_key' => 'fresh', 'price' => 777, 'is_for_sale' => true]);
+        DB::table('purchases')->insert($other + [
+            'tenant_id' => $this->tenant->id, 'tenant_slug' => 'acme', 'product_key' => 'bold',
+            'price_paid' => 777, 'status' => 'paid', 'gateway' => 'fake', 'gateway_reference' => 'fake_1',
+        ]);
+        $id = DB::table('purchases')->value('id');
+
+        $this->assertSame(['bold'], array_keys(app(ThemeSales::class)->locked($this->tenant)));
+        $this->use('bold')->assertSessionHas('error');
+        $this->asOwner()->get($this->url(self::SCREEN))->assertDontSee('Purchase history')->assertDontSee('777');
+        $this->asOwner()->get($this->url(self::SCREEN . "/purchases/{$id}/return"))->assertNotFound();
+        $this->artisan('themes:check-payments')->expectsOutput('No unpaid theme purchases.');
+
+        $this->asSuperAdmin()->get('http://localhost/admin/themes/sales')->assertOk()->assertSee('No theme has been bought yet.')->assertDontSee('777');
+        $this->post("http://localhost/admin/themes/purchases/{$id}/refund")->assertNotFound();
+        $this->assertSame(0, app(ThemeSales::class)->totals()['bold']['sales']);
+        $this->assertDatabaseHas('purchases', ['id' => $id, 'status' => 'paid']);
+    }
+
     public function test_a_purchase_outlives_its_store(): void
     {
         $purchase = $this->purchase($this->tenant, PaymentStatus::Paid);
@@ -110,7 +135,7 @@ class ThemeSalesTest extends StoreTestCase
         $purchase = $purchase->fresh();
         $this->assertSame([null, 'acme', '2500.00', PaymentStatus::Paid], [$purchase->tenant_id, $purchase->tenant_slug, $purchase->price_paid, $purchase->status]);
         $this->list('bold');
-        $this->assertDatabaseCount('theme_purchases', 1);
+        $this->assertDatabaseCount('purchases', 1);
     }
 
     public function test_the_super_admin_sets_prices(): void
@@ -135,7 +160,7 @@ class ThemeSalesTest extends StoreTestCase
         }
         $this->save('classic', ['price' => '10', 'is_for_sale' => '1'])->assertForbidden();
         $this->save('nope', ['price' => '10', 'is_for_sale' => '1'])->assertNotFound();
-        $this->assertDatabaseCount('theme_listings', 0);
+        $this->assertDatabaseCount('product_listings', 0);
     }
 
     public function test_only_the_super_admin_can_set_prices(): void
@@ -143,6 +168,6 @@ class ThemeSalesTest extends StoreTestCase
         $this->get('http://localhost/admin/themes')->assertRedirect('http://localhost/admin/login');
         $this->put('http://localhost/admin/themes/bold', ['price' => '1', 'is_for_sale' => '1'])->assertRedirect('http://localhost/admin/login');
         $this->asOwner()->put($this->url('admin/themes/bold'), ['price' => '1', 'is_for_sale' => '1'])->assertNotFound();
-        $this->assertDatabaseCount('theme_listings', 0);
+        $this->assertDatabaseCount('product_listings', 0);
     }
 }

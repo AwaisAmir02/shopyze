@@ -64,7 +64,7 @@ class ThemeController extends Controller
 
         try {
             // They may have paid already, in another tab or with the confirmation still on its way.
-            ThemePurchase::where('theme_key', $theme->key)->open()->latest('id')->take(3)->get()
+            ThemePurchase::where('product_key', $theme->key)->open()->latest('id')->take(3)->get()
                 ->each(fn (ThemePurchase $purchase) => $checkout->confirm($purchase));
 
             $listing = $sales->locked($tenant)[$theme->key] ?? null;

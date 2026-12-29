@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Theme;
 
+use App\Models\ActivityLog;
+use App\Models\ClientUser;
 use App\Models\PaymentEvent;
 use App\Models\ThemePurchase;
 use App\Services\Payments\FakeGateway;
@@ -85,6 +87,34 @@ class ThemeCheckoutTest extends StoreTestCase
 
         $this->asOwner()->put($this->url(self::SCREEN . '/bold'))->assertSessionHas('success');
         $this->assertSame('bold', $this->tenant->fresh()->theme);
+    }
+
+    public function test_a_purchase_is_logged_once_however_it_was_confirmed(): void
+    {
+        $logs = fn () => ActivityLog::withoutGlobalScopes()->where('action', 'theme.purchased')->orderBy('id')->get();
+
+        // The owner comes back, and then the webhook and the scheduled check say the same.
+        $this->buy();
+        $purchase = $this->latest();
+        $this->assertCount(0, $logs());
+        $this->asOwner()->get($this->returnUrl($purchase));
+        $this->webhook($purchase)->assertOk();
+        $this->artisan('themes:check-payments');
+        $log = $logs()->sole();
+        $this->assertSame(
+            ['acme bought the Bold theme for Rs 2,500.00', $this->tenant->id, ThemePurchase::class, $purchase->id, ClientUser::class],
+            [$log->description, $log->tenant_id, $log->subject_type, (int) $log->subject_id, $log->causer_type],
+        );
+
+        // Only a webhook: no store is bound, and nobody is signed in.
+        auth()->forgetGuards();
+        $other = ThemePurchase::create($purchase->only('tenant_id', 'tenant_slug', 'theme_key', 'price_paid', 'currency', 'gateway') + ['status' => 'pending', 'gateway_reference' => 'fake_2']);
+        $this->webhook($other, ['id' => 'evt_2', 'status' => 'failed'])->assertOk();
+        $this->assertCount(1, $logs());
+        $this->webhook($other, ['id' => 'evt_3'])->assertOk();
+        $log = $logs()->last();
+        $this->assertCount(2, $logs());
+        $this->assertSame([$this->tenant->id, ThemePurchase::class, $other->id], [$log->tenant_id, $log->subject_type, (int) $log->subject_id]);
     }
 
     public function test_the_return_address_proves_nothing(): void
@@ -197,13 +227,13 @@ class ThemeCheckoutTest extends StoreTestCase
     public function test_an_owned_or_free_theme_is_not_charged_again(): void
     {
         $this->buy('paid', 'fresh')->assertRedirect($this->url(self::SCREEN));
-        $this->assertDatabaseCount('theme_purchases', 0);
+        $this->assertDatabaseCount('purchases', 0);
         $this->buy('paid', 'nope')->assertNotFound();
 
         // Paid, but the owner never came back: buying again finds that payment.
         $this->buy();
         $this->buy()->assertRedirect($this->url(self::SCREEN))->assertSessionHas('success');
-        $this->assertDatabaseCount('theme_purchases', 1);
+        $this->assertDatabaseCount('purchases', 1);
         $this->assertLocked(false);
     }
 
@@ -211,7 +241,7 @@ class ThemeCheckoutTest extends StoreTestCase
     {
         config(['payments.gateway' => 'nope']);
         $this->buy()->assertRedirect($this->url(self::SCREEN))->assertSessionHas('error');
-        $this->assertDatabaseCount('theme_purchases', 0);
+        $this->assertDatabaseCount('purchases', 0);
     }
 
     public function test_only_this_stores_owner_can_buy_and_return(): void
@@ -224,7 +254,7 @@ class ThemeCheckoutTest extends StoreTestCase
         $staff = $this->makeStaff();
         $this->actingAs($staff, 'client')->post($this->url(self::SCREEN . '/bold/buy'))->assertForbidden();
         $this->actingAs($staff, 'client')->get($this->returnUrl($purchase))->assertForbidden();
-        $this->assertDatabaseCount('theme_purchases', 1);
+        $this->assertDatabaseCount('purchases', 1);
     }
 
     public function test_the_purchase_history_shows_this_stores_purchases(): void

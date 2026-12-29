@@ -5,22 +5,14 @@ namespace App\Services\Theme;
 use App\Models\Tenant;
 use App\Models\ThemeListing;
 use App\Models\ThemePurchase;
-use App\Services\Payments\PaymentStatus;
+use App\Services\Sales\ProductSales;
 use Illuminate\Support\Facades\DB;
 
-/** Which themes are for sale, and which of those a store may use. */
-class ThemeSales
+/** Which themes are for sale, and which of those a store may use. A theme never listed is free. */
+class ThemeSales extends ProductSales
 {
     public function __construct(private ThemeRegistry $themes)
     {
-    }
-
-    /** Every theme's listing; one never listed is free. @return array<string, ThemeListing> key => listing */
-    public function listings(): array
-    {
-        $saved = ThemeListing::all()->keyBy('theme_key');
-
-        return array_map(fn (Theme $theme) => $saved[$theme->key] ?? new ThemeListing(['theme_key' => $theme->key]), $this->themes->all());
     }
 
     /** The themes this store would have to buy first. @return array<string, ThemeListing> key => listing */
@@ -28,7 +20,7 @@ class ThemeSales
     {
         $forSale = array_filter($this->listings(), fn (ThemeListing $listing) => $listing->is_for_sale);
 
-        return $forSale ? array_diff_key($forSale, array_flip($this->owners()->where('tenant_id', $tenant->id)->pluck('theme_key')->all())) : [];
+        return $forSale ? array_diff_key($forSale, array_flip($this->ownedBy($tenant))) : [];
     }
 
     /** The default theme stays free: every new store starts on it, and any store can fall back to it. */
@@ -41,7 +33,7 @@ class ThemeSales
     public function list(Theme $theme, string $price, bool $forSale): void
     {
         DB::transaction(function () use ($theme, $price, $forSale) {
-            $listing = ThemeListing::firstOrNew(['theme_key' => $theme->key]);
+            $listing = ThemeListing::firstOrNew(['product_key' => $theme->key]);
             $goesOnSale = $forSale && ! $listing->is_for_sale;
             $listing->fill(['price' => $price, 'is_for_sale' => $forSale])->save();
 
@@ -62,67 +54,26 @@ class ThemeSales
         });
     }
 
-    /**
-     * What every theme sold. Refunded and free ones are counted apart.
-     *
-     * @return array<string, array{sales: int, revenue: array<string, float>, refunded: int, free: int}> by theme key; revenue by currency
-     */
-    public function totals(): array
+    protected function keys(): array
     {
-        $totals = array_fill_keys(array_keys($this->themes->all()), ['sales' => 0, 'revenue' => [], 'refunded' => 0, 'free' => 0]);
-        $rows = ThemePurchase::withoutGlobalScopes()->toBase()
-            ->whereIn('status', [PaymentStatus::Paid->value, PaymentStatus::Refunded->value])
-            ->groupBy('theme_key', 'currency', 'status', 'gateway')
-            ->selectRaw('theme_key, currency, status, gateway, COUNT(*) as purchases, SUM(price_paid) as amount')->get();
-
-        foreach ($rows as $row) {
-            $total = &$totals[$row->theme_key];
-            $total ??= ['sales' => 0, 'revenue' => [], 'refunded' => 0, 'free' => 0]; // a theme that no longer exists
-            if ($row->gateway === ThemePurchase::GATEWAY_EXISTING) {
-                $total['free'] += $row->purchases;
-            } elseif ($row->status === PaymentStatus::Refunded->value) {
-                $total['refunded'] += $row->purchases;
-            } else {
-                $total['sales'] += $row->purchases;
-                $total['revenue'][$row->currency] = ($total['revenue'][$row->currency] ?? 0) + (float) $row->amount;
-            }
-            unset($total);
-        }
-
-        return $totals;
+        return array_keys($this->themes->all());
     }
 
-    /** Themes a store paid for more than once, e.g. in two tabs. @return list<array{int, string}> [tenant id, theme key] */
-    public function paidTwice(array $tenantIds): array
+    protected function listingModel(): string
     {
-        return $this->owners()->whereIn('tenant_id', $tenantIds)->where('gateway', '!=', ThemePurchase::GATEWAY_EXISTING)
-            ->groupBy('tenant_id', 'theme_key')->havingRaw('COUNT(*) > 1')->toBase()->get(['tenant_id', 'theme_key'])
-            ->map(fn ($row) => [(int) $row->tenant_id, $row->theme_key])->all();
+        return ThemeListing::class;
+    }
+
+    protected function purchaseModel(): string
+    {
+        return ThemePurchase::class;
     }
 
     private function giveToCurrentUsers(Theme $theme, ThemeListing $listing): void
     {
-        $owners = $this->owners()->where('theme_key', $theme->key)->whereNotNull('tenant_id')->select('tenant_id');
+        $owners = $this->paid()->where('product_key', $theme->key)->whereNotNull('tenant_id')->select('tenant_id');
 
         Tenant::where('theme', $theme->key)->whereNotIn('id', $owners)->get(['id', 'slug'])
             ->each(fn (Tenant $tenant) => $this->give($tenant, $listing));
-    }
-
-    private function give(Tenant $tenant, ThemeListing $listing): ThemePurchase
-    {
-        return ThemePurchase::create([
-            'tenant_id' => $tenant->id,
-            'tenant_slug' => $tenant->slug,
-            'theme_key' => $listing->theme_key,
-            'price_paid' => 0,
-            'currency' => $listing->currency,
-            'status' => PaymentStatus::Paid,
-            'gateway' => ThemePurchase::GATEWAY_EXISTING,
-        ]);
-    }
-
-    private function owners()
-    {
-        return ThemePurchase::withoutGlobalScopes()->where('status', PaymentStatus::Paid);
     }
 }

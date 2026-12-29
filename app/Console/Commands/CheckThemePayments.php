@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Scopes\TenantScope;
 use App\Models\ThemePurchase;
 use App\Services\Payments\PaymentStatus;
 use App\Services\Theme\ThemeCheckout;
@@ -27,7 +28,7 @@ class CheckThemePayments extends Command
     public function handle(ThemeCheckout $checkout): int
     {
         $abandoned = now()->subDays(self::ABANDONED_AFTER_DAYS);
-        $unpaid = ThemePurchase::withoutGlobalScopes()->open()
+        $unpaid = ThemePurchase::withoutGlobalScope(TenantScope::class)->open()
             ->where(fn ($query) => $query->where('status', PaymentStatus::Pending)
                 ->orWhere(fn ($failed) => $failed->whereNotNull('gateway_reference')->where('created_at', '>=', $abandoned)))
             ->orderBy('id')->get();

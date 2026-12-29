@@ -2,23 +2,13 @@
 
 namespace App\Models;
 
-use App\Support\Currency;
-use Illuminate\Database\Eloquent\Model;
+use App\Services\Sales\ProductType;
+use App\Traits\HasThemeKey;
 
-/** The price of a theme (a key of config/themes.php), set by the super admin. */
-class ThemeListing extends Model
+/** The price of a theme (a key of config/themes.php). */
+class ThemeListing extends ProductListing
 {
-    protected $fillable = ['theme_key', 'price', 'currency', 'is_for_sale'];
+    use HasThemeKey;
 
-    protected $attributes = ['price' => 0, 'currency' => 'PKR', 'is_for_sale' => false];
-
-    protected $casts = [
-        'price' => 'decimal:2',
-        'is_for_sale' => 'boolean',
-    ];
-
-    public function formattedPrice(): string
-    {
-        return Currency::format($this->price, $this->currency);
-    }
+    public const TYPE = ProductType::Theme;
 }
