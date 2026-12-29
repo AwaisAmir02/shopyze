@@ -198,6 +198,17 @@ class PaidPluginsTest extends StoreTestCase
         $this->asOwner()->get($this->url(self::PLUGIN . '/settings'))->assertSee('value="abc"', false);
     }
 
+    public function test_a_refund_only_the_gateway_knows_of_turns_the_plugin_off(): void
+    {
+        $this->buy();
+        $this->comeBack();
+        app(FakeGateway::class)->record($this->latest()->gateway_reference, PaymentStatus::Refunded, '1500.00', 'PKR');
+        $this->central(fn () => $this->artisan('payments:check --paid')->assertSuccessful()->run());
+        $this->assertSame(PaymentStatus::Refunded, $this->latest()->status);
+        $this->assertOn(false);
+        $this->assertSame(['plugin.refunded', 'plugin.disabled'], array_slice($this->logged(), -2));
+    }
+
     public function test_a_plugin_paid_for_twice_survives_one_refund_and_stays_as_the_owner_left_it(): void
     {
         $this->buy('pending');

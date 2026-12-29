@@ -127,7 +127,7 @@ On shared hosting these are in hPanel → Advanced → PHP Configuration. SVG is
 * * * * * cd /path/to/app && php artisan queue:work --stop-when-empty --max-time=55 >> /dev/null 2>&1
 ```
 
-`schedule:run` drives the hourly `subscriptions:expire`, and `payments:check` every ten minutes, which asks the payment gateway about purchases of themes and plugins still pending. The `queue:work` line is not needed if `QUEUE_CONNECTION=sync`.
+`schedule:run` drives the hourly `subscriptions:expire`, and `payments:check` every ten minutes, which asks the payment gateway about purchases of themes and plugins still pending. Once a day (04:00 UTC) `payments:check --paid` asks about the paid ones of the last 100 days, to find refunds made in the gateway's dashboard whose webhook never arrived. The `queue:work` line is not needed if `QUEUE_CONNECTION=sync`.
 
 ## 5. Data check (one-off)
 
@@ -163,7 +163,7 @@ If this returns no rows, nothing to do.
 - [ ] Super-admin creates a test tenant → welcome email arrives → its `https://` link opens the store login → owner signs in → dashboard. No "Page Expired".
 - [ ] If "Page Expired" still appears: browser DevTools → Network → the failing `POST /admin/login`. Check the request URL scheme (`https`), whether the `shopyze-session` cookie was sent, and the response `Set-Cookie`.
 - [ ] "Forgot your password?" email arrives for the super-admin, a store admin and a customer.
-- [ ] `php artisan schedule:list` shows `subscriptions:expire` and `payments:check`.
+- [ ] `php artisan schedule:list` shows `subscriptions:expire`, `payments:check` and `payments:check --paid`.
 - [ ] `https://<a store>/robots.txt` lists `Disallow: /admin` etc. and ends with a `Sitemap:` line, and `https://<a store>/sitemap.xml` is XML. If robots.txt only says `User-agent: * / Disallow:`, the old static `public/robots.txt` is still on the server: delete it. It was removed from the repo, but an upload-based deploy won't remove it, and it shadows every store's own robots.txt.
 - [ ] A store's header category links point to `/category/<name>`, and an old `/?category=<id>` link redirects there.
 - [ ] A store's page source has `<link rel="canonical" href="https://…">` on its custom domain, if it has a verified one, otherwise on its subdomain. All sitemap URLs are on that same host.

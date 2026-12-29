@@ -80,6 +80,24 @@ abstract class ProductCheckout
     }
 
     /**
+     * Ask the gateway whether a paid purchase was refunded there, without us hearing of it. Nothing but a
+     * full refund counts: any other answer leaves the store what it paid for.
+     *
+     * @return PaymentStatus the purchase's status after that
+     */
+    public function confirmPaid(Purchase $purchase): PaymentStatus
+    {
+        if ($purchase->isRefundable() && $purchase->gateway_reference) {
+            $result = $this->gateways->get($purchase->gateway)->status($purchase->gateway_reference);
+            if ($result->status === PaymentStatus::Refunded) {
+                $this->settle($purchase, $result);
+            }
+        }
+
+        return $purchase->status;
+    }
+
+    /**
      * Ask about a store's latest unpaid purchases of a product before it starts another one: they may have
      * paid already, in another tab or with the confirmation still on its way.
      */

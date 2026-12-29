@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Payments;
 
+use App\Models\ActivityLog;
 use App\Models\Admin;
 use App\Models\PaymentEvent;
 use App\Models\ThemePurchase;
@@ -9,6 +10,7 @@ use App\Services\Payments\PaymentStatus;
 use App\Services\Payments\SafepayGateway;
 use App\Services\Theme\ThemeRegistry;
 use App\Services\Theme\ThemeSales;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\StoreTestCase;
@@ -181,8 +183,8 @@ class SafepayGatewayTest extends StoreTestCase
         $meanings = [
             'TRACKER_STARTED' => 'pending', 'TRACKER_AUTHORIZED' => 'pending', 'TRACKER_ENROLLED' => 'pending', 'TRACKER_DISPUTED' => 'pending',
             'TRACKER_ENDED' => 'paid', 'TRACKER_PARTIAL_REFUND' => 'paid',
-            'TRACKER_REFUNDED' => 'refunded', 'TRACKER_VOIDED' => 'refunded',
-            'TRACKER_CANCELLED' => 'failed', 'TRACKER_EXPIRED' => 'failed', 'TRACKER_REVERSED' => 'failed',
+            'TRACKER_REFUNDED' => 'refunded', 'TRACKER_VOIDED' => 'refunded', 'TRACKER_REVERSED' => 'refunded',
+            'TRACKER_CANCELLED' => 'failed', 'TRACKER_EXPIRED' => 'failed',
         ];
         foreach ([true, false] as $this->nested) {
             foreach ($meanings as $this->state => $status) {
@@ -270,6 +272,62 @@ class SafepayGatewayTest extends StoreTestCase
         $this->assertSame('classic', $this->tenant->fresh()->theme);
         $this->webhook('payment.succeeded', [], 'evt_late')->assertOk();
         $this->assertStatus(PaymentStatus::Refunded);
+    }
+
+    public function test_a_refund_in_safepays_dashboard_whose_webhook_got_lost_is_found_by_the_daily_check(): void
+    {
+        foreach (['TRACKER_REFUNDED', 'TRACKER_VOIDED', 'TRACKER_REVERSED'] as $givenBack) {
+            $this->buyAndUse();
+            $this->state = $givenBack;
+            $this->artisan('payments:check')->assertSuccessful();
+            $this->assertStatus(PaymentStatus::Paid); // the frequent check is about unpaid ones only
+
+            $this->artisan('payments:check --paid --dry-run')->assertSuccessful();
+            $this->assertStatus(PaymentStatus::Paid);
+            $this->artisan('payments:check --paid')->assertSuccessful();
+            $this->assertStatus(PaymentStatus::Refunded);
+            $this->assertSame('classic', $this->tenant->fresh()->theme, $givenBack);
+
+            $this->artisan('payments:check --paid')->expectsOutput('No paid purchases to check.')->assertSuccessful();
+            $this->assertSame(1, ActivityLog::where('action', 'theme.refunded')->where('subject_id', $this->purchase()->id)->count());
+            $this->purchase()->update(['gateway_reference' => null]); // Safepay is faked with one tracker
+        }
+    }
+
+    public function test_the_daily_check_takes_nothing_away_without_a_full_refund(): void
+    {
+        $this->buyAndUse();
+        foreach (['TRACKER_ENDED', 'TRACKER_PARTIAL_REFUND', 'TRACKER_DISPUTED', 'TRACKER_CANCELLED', 'TRACKER_EXPIRED', 'TRACKER_STARTED'] as $this->state) {
+            $this->artisan('payments:check --paid')->assertSuccessful();
+            $this->assertStatus(PaymentStatus::Paid);
+        }
+        $this->assertSame('bold', $this->tenant->fresh()->theme);
+
+        // Safepay doesn't know it, or doesn't answer.
+        $this->state = '';
+        $this->artisan('payments:check --paid')->assertFailed();
+        $this->assertStatus(PaymentStatus::Paid);
+        $this->assertSame([], $this->moneyCalls());
+    }
+
+    public function test_the_daily_check_asks_once_a_day_and_only_while_a_refund_is_possible(): void
+    {
+        $this->buyAndUse();
+        ThemePurchase::create(['tenant_id' => $this->tenant->id, 'tenant_slug' => 'acme', 'product_key' => 'boutique', 'price_paid' => 0, 'currency' => 'PKR', 'status' => PaymentStatus::Paid, 'gateway' => ThemePurchase::GATEWAY_EXISTING]);
+        $asked = fn () => Http::recorded(fn (Request $request) => str_contains($request->url(), '/reporter/'))->count();
+        $before = $asked();
+        $this->artisan('payments:check')->assertSuccessful();
+        $this->assertSame($before, $asked());
+        $this->travel(90)->days(); // the last day of a card refund
+        $this->artisan('payments:check --paid')->assertSuccessful();
+        $this->assertSame($before + 1, $asked(), 'the paid one, not the free one');
+        $this->travel(11)->days();
+        $this->artisan('payments:check --paid')->assertSuccessful();
+        $this->assertSame($before + 1, $asked());
+
+        $schedule = collect(app(Schedule::class)->events())->filter(fn ($event) => str_contains($event->command, 'payments:check'))
+            ->mapWithKeys(fn ($event) => [trim(strstr($event->command, 'payments:check')) => $event->expression])->all();
+        $this->assertSame(['payments:check' => '*/10 * * * *', 'payments:check --paid' => '0 4 * * *'], $schedule);
     }
 
     public function test_the_super_admin_refunds_through_safepay(): void

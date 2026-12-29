@@ -12,3 +12,4 @@ Artisan::command('inspire', function () {
 // (see DEPLOYMENT.md). withoutOverlapping uses the cache lock store.
 Schedule::command('subscriptions:expire')->hourly()->withoutOverlapping();
 Schedule::command('payments:check')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('payments:check --paid')->dailyAt('04:00'); // refunds we were not told about

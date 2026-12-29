@@ -64,10 +64,10 @@ class SafepayGateway implements PaymentGateway
 
         return $this->result(
             match ($payment['state']) {
-                // Part of the money back is still a paid theme.
+                // With part of the money back it is still paid for.
                 'TRACKER_ENDED', 'TRACKER_PARTIAL_REFUND' => PaymentStatus::Paid,
-                'TRACKER_REFUNDED', 'TRACKER_VOIDED' => PaymentStatus::Refunded,
-                'TRACKER_CANCELLED', 'TRACKER_EXPIRED', 'TRACKER_REVERSED' => PaymentStatus::Failed,
+                'TRACKER_REFUNDED', 'TRACKER_VOIDED', 'TRACKER_REVERSED' => PaymentStatus::Refunded,
+                'TRACKER_CANCELLED', 'TRACKER_EXPIRED' => PaymentStatus::Failed,
                 default => PaymentStatus::Pending,
             },
             data_get($payment, 'purchase_totals.quote_amount.amount'),
