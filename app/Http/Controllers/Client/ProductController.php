@@ -103,6 +103,7 @@ class ProductController extends Controller
             $name = Str::limit($product->name, 240, '') . ' (copy)';
             $copy = $product->replicate()->fill(['name' => $name, 'slug' => Product::uniqueSlug($name), 'sku' => $this->copySku($product), 'status' => 'inactive']);
             $copy->save();
+            $copy->staff()->sync($product->staff->modelKeys());
             foreach ($product->images as $image) {
                 $copy->images()->create($image->only(['path', 'sort_order']));
             }
@@ -205,8 +206,9 @@ class ProductController extends Controller
                 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop&q=60',
             ]);
 
-            // 4. Create Product Variants
+            // 4. Create Product Variants, or who does the service
             $this->saveVariants($product, $request);
+            $this->saveStaff($product, $request);
 
             return $product;
         });
@@ -246,6 +248,7 @@ class ProductController extends Controller
 
             // Variants are updated in place (orders and carts point at their ids)
             $this->saveVariants($product, $request);
+            $this->saveStaff($product, $request);
         });
 
         ActivityLog::log('product.updated', "Updated product \"{$product->name}\"", $product);
@@ -286,7 +289,17 @@ class ProductController extends Controller
             $request->merge(['slug' => strtolower(trim($request->input('slug'))) ?: null]);
         }
 
+        $request->mergeIfMissing(['product_type' => $product?->product_type ?? Product::PHYSICAL]);
+
         $request->validate([
+            'product_type' => ['required', Rule::in(array_keys(Product::TYPES)), function ($attribute, $value, $fail) use ($product) {
+                if ($value === Product::SERVICE && $product && ! $product->isService() && $product->variants()->exists()) {
+                    $fail('A service has no variants. Remove the variants first, or add the service as a new product.');
+                }
+            }],
+            'duration_minutes' => 'exclude_unless:product_type,service|required|integer|min:5|max:720',
+            'staff_ids' => 'exclude_unless:product_type,service|required|array',
+            'staff_ids.*' => ['integer', TenantRule::exists('client_users')],
             'name' => 'required|string|max:255',
             // An address that stays as it was is not checked again.
             'slug' => $product && $request->input('slug') === $product->slug ? [] : ['nullable', 'string', 'max:255',
@@ -299,7 +312,7 @@ class ProductController extends Controller
             'is_featured' => 'nullable|boolean',
             // Unique within this store only (DB index is (tenant_id, sku)).
             'sku' => ['required', 'string', 'max:255', TenantRule::unique('products', 'sku')->ignore($product?->id)],
-            'stock_qty' => 'required|integer|min:0',
+            'stock_qty' => 'exclude_if:product_type,service|required|integer|min:0',
             'category_id' => ['required', TenantRule::exists('categories')],
             'status' => 'required|in:active,inactive',
             // One per image, plus the form's always-sent blank entry.
@@ -338,6 +351,7 @@ class ProductController extends Controller
         ], [
             'compare_at_price.gt' => 'The compare-at price is the price before the sale, so it must be higher than the price.',
             'slug.regex' => 'The URL may only contain lowercase letters, numbers and single hyphens (e.g. wool-scarf).',
+            'staff_ids.required' => 'Choose who does this service.',
             'slug.unique' => 'Another product already uses this URL.',
         ]);
     }
@@ -345,9 +359,17 @@ class ProductController extends Controller
     /** The product's own columns from the form (not its address, images or variants). */
     private function attributes(Request $request): array
     {
-        return $request->only(['category_id', 'name', 'description', 'price', 'compare_at_price', 'sku', 'stock_qty', 'status'])
+        $isService = $request->input('product_type') === Product::SERVICE;
+
+        return $request->only(['product_type', 'category_id', 'name', 'description', 'price', 'compare_at_price', 'sku', $isService ? 'duration_minutes' : 'stock_qty', 'status'])
+            + ($isService ? ['stock_qty' => 0] : [])
             + ($request->has('tags') ? ['tags' => Product::cleanTags($request->input('tags'))] : [])
             + ($request->has('is_featured') ? ['is_featured' => $request->boolean('is_featured')] : []);
+    }
+
+    private function saveStaff(Product $product, Request $request): void
+    {
+        $product->staff()->sync($product->isService() ? $request->input('staff_ids') : []);
     }
 
     /**
@@ -362,7 +384,7 @@ class ProductController extends Controller
         $existing = $product->variants()->get()->keyBy('id');
         $keep = [];
 
-        foreach ((array) $request->input('variant_names', []) as $index => $name) {
+        foreach (($product->isService() ? [] : (array) $request->input('variant_names', [])) as $index => $name) {
             $value = trim((string) $request->input("variant_values.$index"));
             if (blank($name) || $value === '') {
                 continue;

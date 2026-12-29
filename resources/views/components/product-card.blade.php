@@ -69,7 +69,9 @@
                 @endif
             </div>
 
-            @if($hasVariants)
+            @if($product->isService())
+                <a href="{{ route('storefront.catalog.show', $product->slug) }}" class="flex items-center justify-center w-full py-2 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-bold transition-colors shadow-sm">Book Now</a>
+            @elseif($hasVariants)
                 <a href="{{ route('storefront.catalog.show', $product->slug) }}" class="flex items-center justify-center gap-1.5 w-full py-2 rounded-xl bg-accent-light text-accent hover:bg-accent hover:text-white text-xs font-bold transition-colors">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
                     Select Options

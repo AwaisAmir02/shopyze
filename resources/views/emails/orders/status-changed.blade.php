@@ -13,6 +13,9 @@
             <p style="font-size:13px; color:#1c211d; margin:0 0 4px;">
                 Status changed from <strong>{{ ucfirst($previousStatus) }}</strong> to <strong>{{ ucfirst($order->status) }}</strong>.
             </p>
+            @if($order->booking)
+                <p style="font-size:13px; color:#1c211d; margin:12px 0 0;">Your appointment: <strong>{{ $order->booking->product->name }}, {{ \App\Support\StoreTime::format($order->booking->starts_at, $tenant) }}</strong> with {{ $order->booking->staff_name }}</p>
+            @endif
             @if($order->tracking_number)
                 <p style="font-size:13px; color:#1c211d; margin:12px 0 0;">Tracking number: <strong>{{ $order->tracking_number }}</strong></p>
             @endif

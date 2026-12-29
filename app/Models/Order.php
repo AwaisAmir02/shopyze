@@ -7,6 +7,7 @@ use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
 class Order extends Model
@@ -19,10 +20,13 @@ class Order extends Model
     protected $hidden = ['internal_note'];
 
     /** Where an order came from => how the admin calls it. */
-    public const SOURCES = ['online' => 'Online store', 'draft' => 'Created by you', self::IN_PERSON => 'In person'];
+    public const SOURCES = ['online' => 'Online store', 'draft' => 'Created by you', self::IN_PERSON => 'In person', self::BOOKING => 'Appointment'];
 
     /** Sold over the counter. */
     public const IN_PERSON = 'in_person';
+
+    /** An appointment for a service (Booking). */
+    public const BOOKING = 'booking';
 
     public const PAYMENT_METHODS = ['cash' => 'In cash', 'card' => 'By card'];
 
@@ -81,6 +85,17 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function booking(): HasOne
+    {
+        return $this->hasOne(Booking::class);
+    }
+
+    /** Whether goods go to the customer, or wait for them: not after a sale at the counter or an appointment. */
+    public function needsDelivery(): bool
+    {
+        return ! in_array($this->source, [self::IN_PERSON, self::BOOKING], true);
+    }
+
     public function returns(): HasMany
     {
         return $this->hasMany(OrderReturn::class)->latest('id');
@@ -125,7 +140,7 @@ class Order extends Model
     /** Customers can ask once they have the goods; the store can open a return at any time. */
     public function customerMayReturn(): bool
     {
-        return in_array($this->status, ['shipped', 'completed'], true) && array_sum($this->returnable()) > 0;
+        return $this->source !== self::BOOKING && in_array($this->status, ['shipped', 'completed'], true) && array_sum($this->returnable()) > 0;
     }
 
     /**

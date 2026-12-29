@@ -6,6 +6,7 @@ use App\Http\Controllers\Client\Concerns\ListsRecords;
 use App\Http\Controllers\Controller;
 use App\Mail\Orders\OrderStatusChanged;
 use App\Models\ActivityLog;
+use App\Models\ClientUser;
 use App\Models\DraftOrder;
 use App\Models\Order;
 use App\Models\OrderReturn;
@@ -13,6 +14,7 @@ use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -87,7 +89,7 @@ class OrderController extends Controller
      */
     public function show(Order $order)
     {
-        $order->load(['customer', 'items.product.images', 'items.variant', 'giftCard', 'returns']);
+        $order->load(['customer', 'items.product.images', 'items.variant', 'giftCard', 'returns', 'booking.product']);
         $order->returns->each->setRelation('order', $order);
 
         return view('client.orders.show', [
@@ -125,12 +127,16 @@ class OrderController extends Controller
             ActivityLog::log('order.payment_changed', "Order #{$order->order_number} payment: {$previousPayment} → {$order->payment_status}", $order);
         }
 
-        $this->changeStatus($order, $request->status);
+        if (! $this->changeStatus($order, $request->status) && $order->status !== $request->status) {
+            return redirect()->route('client.orders.show', $order)->with('error', self::TIME_TAKEN);
+        }
 
         return redirect()->route('client.orders.show', $order)->with('success', 'Order updated successfully.');
     }
 
-    /** Sets the order's status, logs it and tells the customer. False if it already had it. */
+    private const TIME_TAKEN = 'Someone else has booked the time of this appointment since it was cancelled, so it stays cancelled.';
+
+    /** Sets the order's status, logs it and tells the customer. False if it already had it, or its appointment can't be taken up again. */
     private function changeStatus(Order $order, string $status): bool
     {
         $previous = $order->status;
@@ -138,7 +144,21 @@ class OrderController extends Controller
             return false;
         }
 
-        $order->update(['status' => $status]);
+        $booking = $order->booking;
+        $isSet = DB::transaction(function () use ($order, $status, $previous, $booking) {
+            if ($previous === 'cancelled' && $booking) {
+                // Nobody books this person until the order has its time back.
+                ClientUser::whereKey($booking->client_user_id)->lockForUpdate()->first();
+                if ($booking->isTaken()) {
+                    return false;
+                }
+            }
+
+            return $order->update(['status' => $status]);
+        });
+        if (! $isSet) {
+            return false;
+        }
         ActivityLog::log('order.status_changed', "Order #{$order->order_number} status: {$previous} → {$status}", $order);
 
         $order->settleGiftCard();
@@ -156,10 +176,13 @@ class OrderController extends Controller
     {
         $request->validate(['status' => ['required', Rule::in(Order::STATUSES)]] + self::IDS, ['ids.required' => 'Tick at least one order.']);
 
-        $changed = Order::with('customer')->whereIn('id', $request->input('ids'))->get()
-            ->filter(fn ($order) => $this->changeStatus($order, $request->input('status')))->count();
+        $orders = Order::with('customer', 'booking')->whereIn('id', $request->input('ids'))->get();
+        $changed = $orders->filter(fn ($order) => $this->changeStatus($order, $request->input('status')))->count();
+        $taken = $orders->where('status', '!=', $request->input('status'))->pluck('order_number');
 
-        return back()->with('success', "{$changed} " . Str::plural('order', $changed) . " set to {$request->input('status')}.");
+        $back = back()->with('success', "{$changed} " . Str::plural('order', $changed) . " set to {$request->input('status')}.");
+
+        return $taken->isEmpty() ? $back : $back->with('error', '#' . $taken->join(', #') . ': ' . self::TIME_TAKEN);
     }
 
     private const IDS = ['ids' => 'required|array|max:100', 'ids.*' => 'integer'];

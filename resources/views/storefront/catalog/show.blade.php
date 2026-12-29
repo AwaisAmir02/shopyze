@@ -59,7 +59,9 @@
                 <!-- Stock Badges -->
                 @php $stock = $product->availableStock(); @endphp
                 <div class="flex items-center gap-2 py-1">
-                    @if($stock > 10)
+                    @if($product->isService())
+                        <span class="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-bold rounded-full">{{ \App\Support\StoreTime::length($product->duration_minutes) }}, by appointment</span>
+                    @elseif($stock > 10)
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-250">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> In Stock ({{ $stock }} available)
                         </span>
@@ -87,6 +89,9 @@
                 <p class="text-sm text-slate-500 leading-relaxed pt-2">{{ $product->description }}</p>
             </div>
 
+            @if($product->isService())
+                @include('storefront.catalog.booking')
+            @else
             <!-- Form -->
             <form action="{{ route('storefront.cart.add') }}" method="POST" class="add-to-cart-form pt-6 border-t border-slate-100 space-y-6">
                 @csrf
@@ -154,6 +159,7 @@
                     </div>
                 </div>
             </form>
+            @endif
 
             <form action="{{ route($inWishlist ? 'storefront.wishlist.remove' : 'storefront.wishlist.add') }}" method="POST">
                 @csrf

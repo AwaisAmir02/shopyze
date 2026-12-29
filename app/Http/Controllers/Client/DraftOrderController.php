@@ -163,8 +163,8 @@ class DraftOrderController extends Controller
         $found = Product::search($this->filterText($request, 'q'))->with('images', 'variants')->orderBy('name')->limit(10)->get();
 
         return response()->json($found->flatMap(fn ($product) => ($product->variants->isEmpty() ? collect([null]) : $product->variants)->map(
-            fn ($variant) => OrderForm::line(Bag::line($product, $variant, 1)) + ['stock' => Bag::stock($product, $variant)]
-        ))->map(fn ($line) => $line + ['about' => Currency::format($line['price']) . " · {$line['stock']} in stock"])->values());
+            fn ($variant) => OrderForm::line(Bag::line($product, $variant, 1)) + ['stock' => $product->isService() ? 'Service' : Bag::stock($product, $variant) . ' in stock']
+        ))->map(fn ($line) => $line + ['about' => Currency::format($line['price']) . " · {$line['stock']}"])->values());
     }
 
     /** Customers to write the order for. */

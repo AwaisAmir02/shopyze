@@ -14,7 +14,7 @@
             <h1 class="text-2xl font-bold text-ink">Order #{{ $order->order_number }}</h1>
             <p class="text-sm text-muted">Placed on {{ $order->created_at->format('F d, Y \a\t h:i A') }}{{ $order->source === 'online' ? '' : ' · ' . (\App\Models\Order::SOURCES[$order->source] ?? $order->source) }}</p>
         </div>
-        @if($order->source !== \App\Models\Order::IN_PERSON)
+        @if($order->needsDelivery())
         <a href="{{ route('client.orders.packing-slip', $order) }}" target="_blank" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface text-center">Packing slip</a>
         @endif
     </div>
@@ -22,6 +22,14 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Order Items -->
         <div class="lg:col-span-2 space-y-6">
+            @if($order->booking)
+                <div class="bg-white border border-line rounded-2xl p-6">
+                    <h2 class="font-bold text-ink">Appointment{{ $order->status === 'cancelled' ? ' (cancelled)' : '' }}</h2>
+                    <p class="mt-2 text-lg font-bold text-ink">{{ \App\Support\StoreTime::format($order->booking->starts_at) }}</p>
+                    <p class="text-sm text-muted">{{ $order->booking->product->name }}, {{ $order->booking->length() }}, with {{ $order->booking->staff_name }}</p>
+                    <p class="mt-2 text-xs text-muted">{{ $order->status === 'cancelled' ? 'Its time is free for others again.' : 'Cancel the order to free its time. To move it, cancel it and book the new time.' }}</p>
+                </div>
+            @endif
             <div class="bg-white border border-line rounded-2xl overflow-hidden">
                 <div class="p-6 border-b border-line">
                     <h2 class="font-bold text-ink">Purchased Items</h2>
@@ -62,7 +70,7 @@
                             <span>-{{ $order->money($order->coupon_discount) }}</span>
                         </div>
                     @endif
-                    @if($order->source !== \App\Models\Order::IN_PERSON)
+                    @if($order->needsDelivery())
                     <div class="flex justify-between">
                         <span>Shipping ({{ $order->shipping_method ?? 'Standard' }}):</span>
                         <span class="font-medium text-ink">{{ $order->money($order->shipping_cost) }}</span>
@@ -99,7 +107,7 @@
 
             <!-- Shipping Address -->
             <div class="bg-white border border-line rounded-2xl p-6 space-y-4">
-                <h3 class="font-bold text-ink">{{ $order->source === \App\Models\Order::IN_PERSON ? 'Sold in person to' : 'Delivery Address' }}</h3>
+                <h3 class="font-bold text-ink">{{ $order->needsDelivery() ? 'Delivery Address' : ($order->booking ? 'Booked by' : 'Sold in person to') }}</h3>
                 <div class="text-sm text-muted leading-relaxed bg-surface p-4 rounded-xl border border-line font-mono">
                     {!! nl2br(e($order->shipping_address)) !!}
                 </div>
@@ -120,7 +128,7 @@
                     <p class="text-sm text-muted mt-3">{{ \App\Models\Order::PAYMENT_METHODS[$order->payment_method] ?? $order->payment_method }}, at the counter.</p>
                 @endif
                 @if($order->payment_status !== 'paid' && $order->status !== 'cancelled')
-                    <p class="text-sm text-muted mt-3">Collect <strong class="text-ink">{{ $order->money($order->amountDue()) }}</strong> {{ $order->shipping_method === \App\Models\Order::PICKUP ? 'in cash' : 'in cash on delivery' }}, then mark the order as paid.</p>
+                    <p class="text-sm text-muted mt-3">Collect <strong class="text-ink">{{ $order->money($order->amountDue()) }}</strong> {{ $order->shipping_method === \App\Models\Order::PICKUP || ! $order->needsDelivery() ? 'in cash' : 'in cash on delivery' }}, then mark the order as paid.</p>
                     <form action="{{ route('client.orders.paid', $order) }}" method="POST" class="mt-4">
                         @csrf
                         @method('PATCH')
@@ -143,6 +151,7 @@
                         <label for="status" class="block text-xs font-semibold text-muted mb-1">Order Status</label>
                         <select name="status" id="status" class="w-full px-3 py-2 border border-field rounded-lg text-sm bg-white">
                             @foreach(\App\Models\Order::STATUSES as $status)
+                                @continue($order->booking && $status === 'shipped' && $order->status !== $status)
                                 <option value="{{ $status }}" @selected($order->status === $status)>{{ ucfirst($status) }}</option>
                             @endforeach
                         </select>
@@ -157,12 +166,14 @@
                         </select>
                     </div>
 
+                    @unless($order->booking)
                     <div>
                         <label for="tracking_number" class="block text-xs font-semibold text-muted mb-1">Tracking Number</label>
                         <input type="text" name="tracking_number" id="tracking_number" maxlength="100" value="{{ old('tracking_number', $order->tracking_number) }}" class="w-full px-3 py-2 border border-field rounded-lg text-sm">
                         @error('tracking_number')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                         <p class="text-xs text-muted mt-1">The customer sees it in their account and in the email about a new status.</p>
                     </div>
+                    @endunless
 
                     <button type="submit" class="w-full py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-semibold rounded-lg shadow-sm transition-colors">
                         Update Order

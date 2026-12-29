@@ -227,6 +227,9 @@ class ProductCsv
         if (isset($data['category'])) {
             $this->checkCategory($data['category'], $group['row'], $createCategories);
         }
+        if ($group['options'] && $product?->isService()) {
+            $this->errors[] = "Row {$group['row']}: {$product->name} is a service, and those have no options.";
+        }
         foreach ($group['options'] as &$option) {
             $this->checkOption($option);
         }

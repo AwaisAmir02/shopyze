@@ -30,8 +30,13 @@ final class Bag
         ];
     }
 
+    /** How many can go into a bag. Services are booked instead. */
     public static function stock(Product $product, ?ProductVariant $variant): int
     {
+        if ($product->isService()) {
+            return 0;
+        }
+
         return (int) ($variant ? $variant->stock_qty : $product->stock_qty);
     }
 

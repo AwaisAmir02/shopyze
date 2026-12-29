@@ -47,6 +47,9 @@ class CartController extends Controller
 
         $product = Product::findOrFail($request->product_id);
         $qty = $request->input('qty', 1);
+        if ($product->isService()) {
+            return $this->stockNotice($request, "{$product->name} is by appointment. Please book it on its own page.");
+        }
 
         $variant = null;
         $price = $product->price;

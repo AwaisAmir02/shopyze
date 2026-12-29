@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Storefront\BookingController;
 use App\Http\Controllers\Storefront\CatalogController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CheckoutController;
@@ -21,6 +22,10 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 Route::get('/', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('/product/{slug}', [CatalogController::class, 'show'])->name('catalog.show');
 Route::get('/category/{slug}', [CatalogController::class, 'category'])->name('catalog.category');
+
+// Appointments for services
+Route::get('/product/{slug}/times', [BookingController::class, 'slots'])->middleware('throttle:60,1,booking-times')->name('booking.slots');
+Route::post('/product/{slug}/book', [BookingController::class, 'store'])->middleware('throttle:10,10,booking')->name('booking.store');
 
 // Cart Routes
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');

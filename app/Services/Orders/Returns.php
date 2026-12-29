@@ -86,7 +86,7 @@ final class Returns
 
             if ($restock) {
                 foreach ($return->lines() as ['item' => $item, 'qty' => $qty]) {
-                    OrderWriter::stockRow($item->only('product_id', 'variant_id'), lock: true)?->increment('stock_qty', $qty);
+                    OrderWriter::moveStock($item->only('product_id', 'variant_id'), $qty);
                 }
             }
             $return->update(['status' => OrderReturn::REFUNDED, 'refund_amount' => $amount, 'restocked' => $restock]);

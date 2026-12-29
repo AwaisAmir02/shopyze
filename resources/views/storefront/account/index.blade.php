@@ -39,6 +39,9 @@
                             <td class="px-6 py-4">
                                 <span class="font-mono font-bold text-indigo-600 block">#{{ $o->order_number }}</span>
                                 <span class="text-xs text-slate-400 block mt-0.5">Placed {{ $o->created_at->format('M d, Y') }}</span>
+                                @if($o->booking)
+                                    <span class="text-xs text-slate-600 block mt-0.5">{{ $o->booking->product->name }}: {{ \App\Support\StoreTime::format($o->booking->starts_at) }}</span>
+                                @endif
                             </td>
                             <td class="px-6 py-4">
                                 @if($o->status === 'completed')

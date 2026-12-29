@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\URL;
@@ -20,7 +21,7 @@ class ClientUser extends Authenticatable
     public const AREAS = [
         'analytics' => ['Sales figures', 'The numbers on the dashboard, and Analytics'],
         'products' => ['Products', 'Products and categories'],
-        'orders' => ['Orders', 'Orders, their status and payment'],
+        'orders' => ['Orders', 'Orders and appointments, their status and payment'],
         'customers' => ['Customers', 'Customers, their tags, notes and segments'],
         'coupons' => ['Discounts', 'Coupon codes and gift cards'],
         'campaigns' => ['Campaigns', 'Emails to all customers or a segment'],
@@ -58,6 +59,17 @@ class ClientUser extends Authenticatable
                 $user->invited_at = null;
             }
         });
+    }
+
+    /** When they take appointments. */
+    public function hours(): HasMany
+    {
+        return $this->hasMany(StaffHours::class);
+    }
+
+    public function timeOff(): HasMany
+    {
+        return $this->hasMany(StaffTimeOff::class);
     }
 
     public function isOwner(): bool

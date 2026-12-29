@@ -98,7 +98,9 @@
                                 @if($p->hasDiscount())<span class="block text-xs font-normal text-muted line-through">@money($p->compare_at_price)</span>@endif
                             </td>
                             <td class="px-6 py-4">
-                                @if($p->stock_qty <= 5)
+                                @if($p->isService())
+                                    <span class="text-muted whitespace-nowrap">Service · {{ \App\Support\StoreTime::length($p->duration_minutes) }}</span>
+                                @elseif($p->stock_qty <= 5)
                                     <span class="text-rose-600 font-bold">{{ $p->stock_qty }} left</span>
                                 @else
                                     <span class="text-muted whitespace-nowrap">{{ $p->stock_qty }} units</span>

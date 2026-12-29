@@ -8,6 +8,7 @@ use App\Traits\HasTags;
 use App\Traits\HasUniqueSlug;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
@@ -16,11 +17,22 @@ class Product extends Model
 
     public const SLUG_PATTERN = Page::SLUG_PATTERN;
 
+    public const PHYSICAL = 'physical';
+
+    /** Booked for a time with a member of staff instead of sent; it has no stock and no variants. */
+    public const SERVICE = 'service';
+
+    public const TYPES = [self::PHYSICAL => 'Physical product', self::SERVICE => 'Service, by appointment'];
+
+    protected $attributes = ['product_type' => self::PHYSICAL];
+
     protected $fillable = [
         'tenant_id',
         'category_id',
         'name',
         'slug',
+        'product_type',
+        'duration_minutes',
         'description',
         'price',
         'compare_at_price',
@@ -35,6 +47,7 @@ class Product extends Model
         'price' => 'decimal:2',
         'compare_at_price' => 'decimal:2',
         'stock_qty' => 'integer',
+        'duration_minutes' => 'integer',
         'is_featured' => 'boolean',
     ];
 
@@ -51,6 +64,17 @@ class Product extends Model
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class);
+    }
+
+    /** Who does this service. */
+    public function staff(): BelongsToMany
+    {
+        return $this->belongsToMany(ClientUser::class, 'product_staff')->orderBy('client_users.id');
+    }
+
+    public function isService(): bool
+    {
+        return $this->product_type === self::SERVICE;
     }
 
     public function testimonials(): HasMany
@@ -101,7 +125,7 @@ class Product extends Model
     /** <meta name="description"> of the product's page. */
     public function seoDescription(): string
     {
-        return $this->plainDescription() ?: "Buy {$this->name} at " . app('tenant')->name . '.';
+        return $this->plainDescription() ?: ($this->isService() ? 'Book' : 'Buy') . " {$this->name} at " . app('tenant')->name . '.';
     }
 
     /**

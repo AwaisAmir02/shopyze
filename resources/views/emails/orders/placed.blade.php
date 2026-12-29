@@ -32,7 +32,7 @@
                 @if($order->coupon_discount > 0)
                     <tr><td style="padding:2px 0; color:#5c655e;">Discount</td><td style="padding:2px 0; text-align:right;">-{{ $order->money($order->coupon_discount) }}</td></tr>
                 @endif
-                @if($order->source !== \App\Models\Order::IN_PERSON)
+                @if($order->needsDelivery())
                 <tr><td style="padding:2px 0; color:#5c655e;">Shipping ({{ $order->shipping_method ?? 'Standard' }})</td><td style="padding:2px 0; text-align:right;">{{ $order->money($order->shipping_cost) }}</td></tr>
                 @endif
                 <tr><td style="padding:2px 0; color:#5c655e;">Tax</td><td style="padding:2px 0; text-align:right;">{{ $order->money($order->tax_cost) }}</td></tr>
@@ -50,7 +50,7 @@
             @endif
         </div>
 
-        @if($order->source !== \App\Models\Order::IN_PERSON)
+        @if($order->needsDelivery())
         <div style="background:#ffffff; border:1px solid #e3e5df; border-radius:12px; padding:24px; margin-top:16px; font-size:13px;">
             <h2 style="font-size:14px; margin:0 0 8px;">{{ $order->shipping_method === \App\Models\Order::PICKUP ? 'For' : 'Delivering to' }}</h2>
             {!! nl2br(e($order->shipping_address)) !!}

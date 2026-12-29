@@ -12,6 +12,7 @@ class Tenant extends Model
         'name',
         'currency_code',
         'currencies',
+        'timezone',
         'slug',
         'status',
         'plan_id',

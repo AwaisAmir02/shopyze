@@ -25,7 +25,11 @@ final class OrderWriter
     {
         $short = [];
         foreach ($cart as $line) {
-            $available = max(0, (int) self::stockRow($line, lock: true)?->stock_qty);
+            $row = self::stockRow($line, lock: true);
+            if (! self::isCounted($row)) {
+                continue;
+            }
+            $available = max(0, (int) $row?->stock_qty);
             if ($available < (int) $line['qty']) {
                 $short[] = [
                     'label' => $line['name'] . (! empty($line['variant_name']) ? " ({$line['variant_name']})" : ''),
@@ -44,7 +48,7 @@ final class OrderWriter
         $order = Order::create($order + ['order_number' => 'ORD-' . strtoupper(Str::random(8)), 'status' => 'pending', 'payment_status' => 'pending']);
         foreach ($cart as $line) {
             $order->items()->create(['product_id' => $line['product_id'], 'variant_id' => $line['variant_id'], 'qty' => $line['qty'], 'price' => $line['price']]);
-            self::stockRow($line)?->decrement('stock_qty', $line['qty']);
+            self::moveStock($line, -$line['qty']);
         }
 
         return $order;
@@ -62,8 +66,23 @@ final class OrderWriter
         return Customer::firstOrCreate(['email' => strtolower($email)], ['name' => $name, 'phone' => $phone, 'password' => Str::random(40)]);
     }
 
+    /** Takes goods out of stock (less than 0) or puts them back. */
+    public static function moveStock(array $line, int $by): void
+    {
+        $row = self::stockRow($line, lock: true);
+        if ($row && self::isCounted($row)) {
+            $row->increment('stock_qty', $by);
+        }
+    }
+
+    /** Services have no stock. */
+    private static function isCounted(Product|ProductVariant|null $row): bool
+    {
+        return ! ($row instanceof Product && $row->isService());
+    }
+
     /** Where the stock of a line is counted. */
-    public static function stockRow(array $line, bool $lock = false): Product|ProductVariant|null
+    private static function stockRow(array $line, bool $lock = false): Product|ProductVariant|null
     {
         $query = $line['variant_id']
             ? ProductVariant::where('product_id', $line['product_id'])->whereKey($line['variant_id'])

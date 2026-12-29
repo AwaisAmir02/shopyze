@@ -14,6 +14,7 @@ use App\Models\GiftCard;
 use App\Models\ShippingMethod;
 use App\Models\Customer;
 use App\Models\Order;
+use App\Models\Product;
 use App\Mail\Orders\OrderPlaced;
 use App\Plugins\StorePlugins;
 use App\Services\Checkout\AbandonedCheckouts;
@@ -29,7 +30,7 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 class CheckoutController extends Controller
 {
     /** Session key: ids of the orders placed in this browser, so a guest can see their confirmation. */
-    private const PLACED_ORDERS = 'placed_orders';
+    public const PLACED_ORDERS = 'placed_orders';
 
     /**
      * Display checkout checkout page.
@@ -368,6 +369,10 @@ class CheckoutController extends Controller
      */
     private function assertStockAvailable(array $cart): void
     {
+        // It was goods when it went into the bag.
+        if ($service = Product::whereIn('id', array_column($cart, 'product_id'))->where('product_type', Product::SERVICE)->first()) {
+            throw new InsufficientStock("{$service->name} is by appointment now. Please take it out of your bag and book it on its own page.");
+        }
         $problems = array_map(fn ($line) => $line['available'] > 0
             ? "Only {$line['available']} left of {$line['label']} (you have {$line['wanted']} in your bag)."
             : "{$line['label']} is now out of stock.", OrderWriter::lockStock($cart));

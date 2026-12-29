@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Client\AbandonedCheckoutController;
 use App\Http\Controllers\Client\AnalyticsController;
 use App\Http\Controllers\Client\AuthController;
+use App\Http\Controllers\Client\AvailabilityController;
+use App\Http\Controllers\Client\BookingController;
 use App\Http\Controllers\Client\PasswordResetController;
 use App\Http\Controllers\Client\DashboardController;
 use App\Http\Controllers\Client\ProductController;
@@ -99,6 +101,9 @@ Route::middleware(['auth:client'])->group(function () {
         Route::resource('orders', OrderController::class)->only(['index', 'show', 'update']);
         Route::patch('orders/{order}/paid', [OrderController::class, 'markPaid'])->name('orders.paid');
 
+        // Appointments
+        Route::get('bookings', [BookingController::class, 'index'])->name('bookings.index');
+
         // Shoppers who left at checkout
         Route::get('abandoned-checkouts', [AbandonedCheckoutController::class, 'index'])->name('abandoned.index');
         Route::post('abandoned-checkouts/{checkout}/remind', [AbandonedCheckoutController::class, 'remind'])->name('abandoned.remind');
@@ -169,6 +174,12 @@ Route::middleware(['auth:client'])->group(function () {
         Route::post('staff/{user}/resend', [StaffController::class, 'resend'])->middleware('throttle:20,60')->name('staff.resend');
         Route::put('staff/{user}', [StaffController::class, 'update'])->name('staff.update');
         Route::delete('staff/{user}', [StaffController::class, 'destroy'])->name('staff.destroy');
+
+        // When each person takes appointments
+        Route::get('availability', [AvailabilityController::class, 'edit'])->name('availability.edit');
+        Route::put('availability/timezone', [AvailabilityController::class, 'timezone'])->name('availability.timezone');
+        Route::put('availability/{user}/hours', [AvailabilityController::class, 'hours'])->name('availability.hours');
+        Route::put('availability/{user}/time-off', [AvailabilityController::class, 'timeOff'])->name('availability.time-off');
 
         // Navigation menus (header, footer)
         Route::get('navigation', [NavigationController::class, 'index'])->name('navigation.index');

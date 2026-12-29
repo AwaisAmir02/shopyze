@@ -18,6 +18,33 @@
                     <p class="mt-1 text-xs text-muted">Lowercase letters, numbers and hyphens. @if($product) Renaming the product keeps this URL. @include('client.partials.address-change-note') @else Leave blank to make one from the name. @endif</p>
                 </div>
 
+                <!-- Type -->
+                <div class="sm:col-span-2">
+                    <label for="product_type" class="block text-sm font-semibold text-ink">Type</label>
+                    <select name="product_type" id="product_type"
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm bg-white">
+                        @foreach(\App\Models\Product::TYPES as $type => $label)<option value="{{ $type }}" @selected(old('product_type', $product?->product_type) === $type)>{{ $label }}</option>@endforeach
+                    </select>
+                </div>
+
+                <!-- Service: how long, and who -->
+                <div data-show-when="product_type=service" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-6 p-4 bg-surface border border-line rounded-xl [&[hidden]]:hidden">
+                    <div>
+                        <label for="duration_minutes" class="block text-sm font-semibold text-ink">Duration (minutes)</label>
+                        <input type="number" min="5" max="720" name="duration_minutes" id="duration_minutes" required value="{{ old('duration_minutes', $product->duration_minutes ?? 60) }}" class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg text-sm bg-white">
+                        <p class="mt-1 text-xs text-muted">Shoppers choose a free time of this length on the product's page, and pay at the appointment.</p>
+                    </div>
+                    <fieldset>
+                        <legend class="text-sm font-semibold text-ink">Who does it</legend>
+                        <div class="mt-1 space-y-1.5 max-h-48 overflow-y-auto">
+                            @foreach(\App\Models\ClientUser::select('id', 'name')->withExists('hours')->orderBy('name')->get() as $person)
+                                <label class="flex items-center gap-2.5 text-sm text-ink"><input type="checkbox" name="staff_ids[]" value="{{ $person->id }}" @checked(in_array($person->id, array_map(intval(...), (array) old('staff_ids', $product?->staff->modelKeys())))) class="h-4 w-4 accent-ink"> {{ $person->name }}{{ $person->hours_exists ? '' : ' (no opening hours yet)' }}</label>
+                            @endforeach
+                        </div>
+                        <p class="mt-1 text-xs text-muted">Shoppers see these names. They can book once a person has @if(auth('client')->user()->isOwner())<a href="{{ route('client.availability.edit') }}" class="font-semibold text-accent-text hover:text-ink">opening hours</a>@else opening hours, which the owner sets @endif.</p>
+                    </fieldset>
+                </div>
+
                 <!-- Category -->
                 <div>
                     <label for="category_id" class="block text-sm font-semibold text-ink">Category</label>
@@ -65,7 +92,7 @@
                 </div>
 
                 <!-- Stock Qty -->
-                <div>
+                <div data-show-when="product_type=physical">
                     <label for="stock_qty" class="block text-sm font-semibold text-ink">Stock Quantity</label>
                     <input type="number" name="stock_qty" id="stock_qty" required value="{{ old('stock_qty', $product->stock_qty ?? 10) }}"
                         class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
@@ -100,7 +127,7 @@
             </div>
 
             <!-- Product Variants -->
-            <div class="pt-6 border-t border-line space-y-4">
+            <div data-show-when="product_type=physical" class="pt-6 border-t border-line space-y-4 [&[hidden]]:hidden">
                 <div>
                     <h3 class="text-base font-bold text-ink">Product Variants (optional)</h3>
                     <p class="text-xs text-muted">Configure options like size or color with pricing adjustments.</p>

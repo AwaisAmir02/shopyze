@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Mail\Staff\StaffInvitation;
 use App\Models\ActivityLog;
+use App\Models\Booking;
 use App\Models\ClientUser;
 use App\Support\TenantRule;
 use Illuminate\Http\Request;
@@ -81,10 +82,13 @@ class StaffController extends Controller
     public function destroy(ClientUser $user)
     {
         abort_if($user->hasRole('Owner'), 403, 'The store owner cannot be removed.');
+        $booked = Booking::active()->where('client_user_id', $user->id)->where('ends_at', '>=', now())->count();
         $user->delete();
         ActivityLog::log('staff.removed', "Removed {$user->name} ({$user->email}) from the staff");
 
-        return back()->with('success', "{$user->name} can no longer sign in.");
+        $back = back()->with('success', "{$user->name} can no longer sign in.");
+
+        return $booked ? $back->with('error', "{$user->name} had {$booked} upcoming " . Str::plural('appointment', $booked) . '. They are still in Bookings: do them yourself, or cancel their orders.') : $back;
     }
 
     private function send(ClientUser $user): void
