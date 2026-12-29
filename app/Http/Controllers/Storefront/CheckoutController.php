@@ -25,6 +25,9 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class CheckoutController extends Controller
 {
+    /** Session key: ids of the orders placed in this browser, so a guest can see their confirmation. */
+    private const PLACED_ORDERS = 'placed_orders';
+
     /**
      * Display checkout checkout page.
      */
@@ -260,6 +263,7 @@ class CheckoutController extends Controller
         // Clear session cart/coupon
         session()->forget('cart');
         session()->forget('coupon');
+        session()->push(self::PLACED_ORDERS, $order->id);
 
         $order->loadMissing('customer');
         if ($order->customer?->email) {
@@ -282,12 +286,23 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Show order confirmation page.
+     * Show order confirmation page. It has the shopper's name, phone and
+     * address, so to anyone else the order doesn't exist.
      */
     public function confirmation($orderNumber)
     {
         $order = Order::where('order_number', $orderNumber)->firstOrFail();
+        abort_unless($this->maySee($order), 404);
+
         return view('storefront.checkout.confirmation', compact('order'));
+    }
+
+    /** Whoever placed the order in this browser, the customer it belongs to, and the store's own team. */
+    private function maySee(Order $order): bool
+    {
+        return in_array($order->id, session()->get(self::PLACED_ORDERS, []), true)
+            || auth('customer')->user()?->is($order->customer)
+            || auth('client')->check();
     }
 
     /**
