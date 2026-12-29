@@ -93,7 +93,7 @@ class MarketingSiteTest extends StoreTestCase
         $admin = 'http://localhost/admin/login';
         $this->assertSame(0.0, $page->evaluate("count(//header//a[@href='{$admin}'])"));
         $this->assertSame(1.0, $page->evaluate("count(//footer//a[@href='{$admin}'])"));
-        foreach (['Features', 'Themes', 'Pricing', 'About', 'Contact', 'Store login', 'Get started'] as $label) {
+        foreach (['Features', 'Themes', 'Pricing', 'About', 'Contact', 'Store login', 'Start free trial'] as $label) {
             $this->assertSame(2.0, $page->evaluate("count(//header//a[normalize-space()='{$label}'])"), "{$label}: desktop and phone menu");
         }
     }

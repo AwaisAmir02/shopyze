@@ -142,6 +142,12 @@
                     <span>Current Plan:</span>
                     <span class="font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded">{{ app('tenant')->plan->name }}</span>
                 </div>
+                @if(($trial = app('tenant')->activeSubscription())?->is_trial)
+                    <div class="flex items-center justify-between text-xs">
+                        <span>Free trial ends:</span>
+                        <a href="{{ route('client.billing') }}" class="font-semibold text-indigo-600 underline">{{ $trial->ends_at->format('M d, Y') }}</a>
+                    </div>
+                @endif
                 <div class="flex items-center justify-between text-xs">
                     <span>Products Limit:</span>
                     <span class="font-semibold text-slate-800">{{ $stats['total_products'] }} / {{ app('tenant')->plan->max_products }}</span>

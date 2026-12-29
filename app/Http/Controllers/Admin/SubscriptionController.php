@@ -40,12 +40,14 @@ class SubscriptionController extends Controller
             'plan_id' => 'required|exists:plans,id',
             'status' => 'required|in:active,expired,suspended',
             'ends_at' => 'required|date',
+            'is_trial' => 'required|boolean',
         ]);
 
         $subscription->update([
             'plan_id' => $request->plan_id,
             'status' => $request->status,
             'ends_at' => $request->ends_at,
+            'is_trial' => $request->boolean('is_trial'),
         ]);
 
         // Keep tenant status in sync with subscription status

@@ -32,7 +32,7 @@
 
             <div class="hidden items-center gap-5 lg:flex">
                 <a href="{{ route('marketing.login') }}" class="py-2 text-[0.9375rem] font-semibold hover:text-accent-text">Store login</a>
-                <a href="{{ route('marketing.pricing') }}" class="btn btn-primary">Get started</a>
+                <a href="{{ route('marketing.pricing') }}" class="btn btn-primary">Start free trial</a>
             </div>
 
             <details class="site-menu lg:hidden">
@@ -45,7 +45,7 @@
                             <a href="{{ $href }}" class="block border-b border-line py-3.5 font-medium">{{ $label }}</a>
                         @endforeach
                     </nav>
-                    <a href="{{ route('marketing.pricing') }}" class="btn btn-primary mt-5 w-full">Get started</a>
+                    <a href="{{ route('marketing.pricing') }}" class="btn btn-primary mt-5 w-full">Start free trial</a>
                 </div>
             </details>
         </div>

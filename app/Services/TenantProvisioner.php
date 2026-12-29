@@ -15,7 +15,6 @@ use App\Models\ProductImage;
 use App\Models\ShippingMethod;
 use App\Models\StorefrontSection;
 use App\Models\Subscription;
-use App\Models\SubscriptionInvoice;
 use App\Models\TaxSetting;
 use App\Models\Tenant;
 use App\Support\TenantUrl;
@@ -35,9 +34,9 @@ class TenantProvisioner
      * Create the tenant, its subdomain, subscription, owner account and the
      * default catalogue/settings, then email the owner their login link.
      *
-     * @param  bool  $recordPayment  Self-signup records a paid invoice for the
-     *                               (simulated) card payment; admin-created
-     *                               stores do not.
+     * @param  int|null  $trialDays  Start with a free trial this long
+     *                               (self-signup), or null for a normal month
+     *                               (stores the super admin creates).
      * @return array{0: Tenant, 1: ClientUser}
      *
      * @throws \App\Exceptions\CentralDomainNotConfigured when CENTRAL_DOMAIN is not configured (nothing is created).
@@ -49,7 +48,7 @@ class TenantProvisioner
         string $ownerName,
         string $ownerEmail,
         string $ownerPassword,
-        bool $recordPayment = false,
+        ?int $trialDays = null,
     ): array {
         $centralDomain = TenantUrl::requireCentralDomain();
         $slug = strtolower($slug);
@@ -61,7 +60,7 @@ class TenantProvisioner
 
         try {
             [$tenant, $owner] = DB::transaction(function () use (
-                $storeName, $slug, $plan, $ownerName, $ownerEmail, $ownerPassword, $recordPayment, $centralDomain
+                $storeName, $slug, $plan, $ownerName, $ownerEmail, $ownerPassword, $trialDays, $centralDomain
             ) {
                 $tenant = Tenant::create([
                     'name' => $storeName,
@@ -85,24 +84,14 @@ class TenantProvisioner
                     'verified_at' => now(),
                 ]);
 
-                $subscription = Subscription::create([
+                Subscription::create([
                     'tenant_id' => $tenant->id,
                     'plan_id' => $plan->id,
                     'status' => 'active',
+                    'is_trial' => $trialDays !== null,
                     'starts_at' => now(),
-                    'ends_at' => now()->addMonth(),
+                    'ends_at' => $trialDays !== null ? now()->addDays($trialDays) : now()->addMonth(),
                 ]);
-
-                if ($recordPayment) {
-                    SubscriptionInvoice::create([
-                        'subscription_id' => $subscription->id,
-                        'amount' => $plan->price,
-                        'gateway' => 'stripe',
-                        'transaction_id' => 'ch_self_' . uniqid(),
-                        'status' => 'paid',
-                        'paid_at' => now(),
-                    ]);
-                }
 
                 app()->instance('tenant', $tenant);
 

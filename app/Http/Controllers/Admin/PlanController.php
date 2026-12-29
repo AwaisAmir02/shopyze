@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Plan;
+use App\Models\PlatformSetting;
 use Illuminate\Http\Request;
 
 class PlanController extends Controller
@@ -13,8 +15,18 @@ class PlanController extends Controller
      */
     public function index()
     {
-        $plans = Plan::all();
-        return view('admin.plans.index', compact('plans'));
+        return view('admin.plans.index', ['plans' => Plan::all(), 'trialDays' => PlatformSetting::trialDays()]);
+    }
+
+    /** The free trial for new signups. Trials already running keep their end date. */
+    public function updateTrial(Request $request)
+    {
+        $data = $request->validate(['trial_days' => 'required|integer|min:1|max:365']);
+
+        PlatformSetting::updateOrCreate(['key' => PlatformSetting::TRIAL_DAYS], ['value' => (string) $data['trial_days']]);
+        ActivityLog::log('settings.trial_days', "Set the free trial to {$data['trial_days']} day(s)");
+
+        return redirect()->route('admin.plans.index')->with('success', 'New stores now get a free trial of ' . $data['trial_days'] . ' ' . str('day')->plural((int) $data['trial_days']) . '.');
     }
 
     /**
@@ -32,7 +44,8 @@ class PlanController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'price' => 'required|numeric|min:0',
+            'price' => 'required|numeric|min:0|max:99999999',
+            'price_pkr' => 'nullable|numeric|min:0|max:99999999',
             'billing_cycle' => 'required|in:monthly,yearly',
             'max_products' => 'required|integer|min:1',
             'custom_domain_allowed' => 'required|boolean',
@@ -48,6 +61,7 @@ class PlanController extends Controller
         Plan::create([
             'name' => $request->name,
             'price' => $request->price,
+            'price_pkr' => $request->price_pkr,
             'billing_cycle' => $request->billing_cycle,
             'max_products' => $request->max_products,
             'custom_domain_allowed' => $request->custom_domain_allowed,
@@ -72,7 +86,8 @@ class PlanController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'price' => 'required|numeric|min:0',
+            'price' => 'required|numeric|min:0|max:99999999',
+            'price_pkr' => 'nullable|numeric|min:0|max:99999999',
             'billing_cycle' => 'required|in:monthly,yearly',
             'max_products' => 'required|integer|min:1',
             'custom_domain_allowed' => 'required|boolean',
@@ -87,6 +102,7 @@ class PlanController extends Controller
         $plan->update([
             'name' => $request->name,
             'price' => $request->price,
+            'price_pkr' => $request->price_pkr,
             'billing_cycle' => $request->billing_cycle,
             'max_products' => $request->max_products,
             'custom_domain_allowed' => $request->custom_domain_allowed,

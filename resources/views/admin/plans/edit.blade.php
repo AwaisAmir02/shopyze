@@ -45,6 +45,14 @@
                         class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
                 </div>
 
+                <!-- Price in rupees -->
+                <div>
+                    <label for="price_pkr" class="block text-sm font-semibold text-slate-700">Price (PKR)</label>
+                    <input type="number" step="0.01" min="0" name="price_pkr" id="price_pkr" value="{{ old('price_pkr', $plan->price_pkr) }}" placeholder="0.00" aria-describedby="price_pkr_help"
+                        class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
+                    <p id="price_pkr_help" class="mt-1 text-xs text-slate-500">Leave empty to show only the dollar price on the website.</p>
+                </div>
+
                 <!-- Billing Cycle -->
                 <div>
                     <label for="billing_cycle" class="block text-sm font-semibold text-slate-700">Billing Cycle</label>

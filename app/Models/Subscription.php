@@ -15,11 +15,13 @@ class Subscription extends Model
         'tenant_id',
         'plan_id',
         'status',
+        'is_trial',
         'starts_at',
         'ends_at',
     ];
 
     protected $casts = [
+        'is_trial' => 'boolean',
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
     ];

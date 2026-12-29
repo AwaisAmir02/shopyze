@@ -50,7 +50,8 @@ Route::middleware(['auth:client'])->group(function () {
     Route::resource('coupons', CouponController::class)->except(['show']);
 
     // Subscription status - visible to owner AND staff, because an expired
-    // subscription redirects every admin page here. Renewal is owner-only below.
+    // subscription redirects every admin page here. There is no online
+    // renewal yet: the super admin activates a plan once it is paid.
     Route::get('billing', [BillingController::class, 'index'])->name('billing');
 
     // Shipping & Tax Settings
@@ -73,7 +74,7 @@ Route::middleware(['auth:client'])->group(function () {
         ->parameters(['support' => 'ticket']);
     Route::post('support/{ticket}/reply', [SupportTicketController::class, 'reply'])->name('support.reply');
 
-    // Owner-only: storefront branding and subscription billing
+    // Owner-only: storefront branding
     Route::middleware(['client.owner'])->group(function () {
         // Header navigation menu builder
         Route::get('navigation', [NavigationController::class, 'index'])->name('navigation.index');
@@ -136,8 +137,5 @@ Route::middleware(['auth:client'])->group(function () {
             ->except(['show'])
             ->parameters(['testimonials' => 'testimonial'])
             ->names('appearance.testimonials');
-
-        // Subscription renewal (payment)
-        Route::post('billing/pay', [BillingController::class, 'pay'])->name('billing.pay');
     });
 });

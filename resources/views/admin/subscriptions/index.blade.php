@@ -33,7 +33,7 @@
                             </td>
                             <td class="px-6 py-4">
                                 <span class="font-medium text-slate-800">{{ $sub->plan->name }}</span>
-                                <span class="block text-xs text-slate-400 mt-0.5">${{ number_format($sub->plan->price, 2) }}/mo</span>
+                                <span class="block text-xs text-slate-400 mt-0.5">{{ implode(' / ', $sub->plan->prices()) }} per {{ $sub->plan->period() }}</span>
                             </td>
                             <td class="px-6 py-4 text-slate-500">{{ $sub->starts_at->format('M d, Y') }}</td>
                             <td class="px-6 py-4">
@@ -47,6 +47,9 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4">
+                                @if($sub->is_trial)
+                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-800 border border-indigo-100">Trial</span>
+                                @endif
                                 @if($sub->status === 'active')
                                     <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100">Active</span>
                                 @elseif($sub->status === 'suspended')

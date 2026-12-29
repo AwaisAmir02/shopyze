@@ -16,6 +16,25 @@
         </a>
     </div>
 
+    <!-- Free trial -->
+    <form action="{{ route('admin.plans.trial') }}" method="POST" class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 flex flex-wrap items-end gap-4">
+        @csrf
+        @method('PUT')
+        <div class="flex-1 min-w-56">
+            <h2 class="text-base font-bold text-slate-900">Free trial</h2>
+            <p class="text-sm text-slate-500">How long a new signup can use its store before paying. Trials already running keep their end date.</p>
+        </div>
+        <div>
+            <label for="trial_days" class="block text-sm font-semibold text-slate-700">Days</label>
+            <input type="number" name="trial_days" id="trial_days" min="1" max="365" required value="{{ old('trial_days', $trialDays) }}"
+                class="mt-1 w-24 px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+        </div>
+        <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors">Save</button>
+        @error('trial_days')
+            <p role="alert" class="w-full text-sm font-medium text-rose-700">{{ $message }}</p>
+        @enderror
+    </form>
+
     <!-- Plans Cards Grid -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         @forelse($plans as $p)
@@ -27,8 +46,9 @@
                     </div>
                     <div class="flex items-baseline text-slate-900">
                         <span class="text-3xl font-extrabold tracking-tight">${{ number_format($p->price, 2) }}</span>
-                        <span class="ml-1 text-sm font-semibold text-slate-400">/month</span>
+                        <span class="ml-1 text-sm font-semibold text-slate-400">/{{ $p->period() }}</span>
                     </div>
+                    <p class="text-sm font-semibold {{ $p->price_pkr === null ? 'text-amber-700' : 'text-slate-600' }}">{{ $p->prices()['PKR'] ?? 'No PKR price yet: the website shows only USD' }}</p>
                     <div class="pt-4 border-t border-slate-100 space-y-3">
                         <div class="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">
                             <svg class="w-5 h-5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>

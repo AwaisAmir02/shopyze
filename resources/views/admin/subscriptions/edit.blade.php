@@ -38,7 +38,7 @@
                         class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm bg-white">
                         @foreach($plans as $p)
                             <option value="{{ $p->id }}" {{ old('plan_id', $subscription->plan_id) == $p->id ? 'selected' : '' }}>
-                                {{ $p->name }} (${{ $p->price }}/mo)
+                                {{ $p->name }} ({{ implode(' / ', $p->prices()) }} per {{ $p->period() }})
                             </option>
                         @endforeach
                     </select>
@@ -53,6 +53,17 @@
                         <option value="suspended" {{ old('status', $subscription->status) === 'suspended' ? 'selected' : '' }}>Suspended</option>
                         <option value="expired" {{ old('status', $subscription->status) === 'expired' ? 'selected' : '' }}>Expired</option>
                     </select>
+                </div>
+
+                <!-- Trial or paid -->
+                <div>
+                    <label for="is_trial" class="block text-sm font-semibold text-slate-700">Type</label>
+                    <select name="is_trial" id="is_trial" required aria-describedby="is_trial_help"
+                        class="mt-1 block w-full px-3.5 py-2 border border-slate-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm bg-white">
+                        <option value="1" @selected((int) old('is_trial', $subscription->is_trial) === 1)>Free trial</option>
+                        <option value="0" @selected((int) old('is_trial', $subscription->is_trial) === 0)>Paid plan</option>
+                    </select>
+                    <p id="is_trial_help" class="mt-1 text-xs text-slate-500">When a store has paid: choose Paid plan, set the status to Active and move the expiry date.</p>
                 </div>
 
                 <!-- Ends At Date -->

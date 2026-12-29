@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Domain;
 use App\Models\Plan;
+use App\Models\PlatformSetting;
 use App\Exceptions\CentralDomainNotConfigured;
 use App\Services\TenantProvisioner;
 use App\Services\Theme\ThemeRegistry;
@@ -22,7 +23,11 @@ class MarketingController extends Controller
      */
     public function home(ThemeRegistry $themes)
     {
-        return view('marketing.home', ['plans' => Plan::all(), 'themes' => $themes->all()]);
+        return view('marketing.home', [
+            'plans' => Plan::orderBy('price')->get(),
+            'themes' => $themes->all(),
+            'trialDays' => PlatformSetting::trialDays(),
+        ]);
     }
 
     /**
@@ -30,8 +35,7 @@ class MarketingController extends Controller
      */
     public function pricing()
     {
-        $plans = Plan::all();
-        return view('marketing.pricing', compact('plans'));
+        return view('marketing.pricing', ['plans' => Plan::orderBy('price')->get(), 'trialDays' => PlatformSetting::trialDays()]);
     }
 
     /**
@@ -94,11 +98,11 @@ class MarketingController extends Controller
      */
     public function signup(Plan $plan)
     {
-        return view('marketing.signup', compact('plan'));
+        return view('marketing.signup', ['plan' => $plan, 'trialDays' => PlatformSetting::trialDays()]);
     }
 
     /**
-     * Handle the store registration and simulated payment.
+     * Create the store and start its free trial. Nothing is paid here.
      */
     public function register(Request $request, Plan $plan)
     {
@@ -108,8 +112,6 @@ class MarketingController extends Controller
             'owner_name' => 'required|string|max:255',
             'owner_email' => 'required|email|unique:client_users,email|max:255',
             'owner_password' => 'required|string|min:8|max:255',
-            'card_name' => 'required|string|max:255',
-            'card_number' => 'required|string|min:16|max:19',
         ]);
 
         try {
@@ -120,12 +122,12 @@ class MarketingController extends Controller
                 ownerName: $request->owner_name,
                 ownerEmail: $request->owner_email,
                 ownerPassword: $request->owner_password,
-                recordPayment: true,
+                trialDays: PlatformSetting::trialDays(),
             );
         } catch (CentralDomainNotConfigured $e) {
             // Nothing was created.
             report($e);
-            return back()->withInput($request->except(['owner_password', 'card_number']))
+            return back()->withInput($request->except('owner_password'))
                 ->withErrors(['slug' => 'Store signup is temporarily unavailable. Please contact support.']);
         }
 

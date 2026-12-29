@@ -5,112 +5,61 @@
 @section('noindex', '1')
 
 @section('content')
-<section class="py-12 bg-surface px-4 sm:px-6 lg:px-8">
-    <div class="max-w-3xl mx-auto">
-        <!-- Breadcrumb / Plan header -->
-        <div class="mb-8 flex items-center justify-between border-b border-line pb-4">
-            <div>
-                <span class="text-xs text-accent-text font-bold uppercase tracking-wider">Step 2 of 2: Create Store</span>
-                <h1 class="text-2xl font-extrabold text-ink mt-1">Configure & Launch</h1>
-            </div>
-            <div class="text-right">
-                <span class="text-xs text-muted">Selected Plan</span>
-                <p class="text-sm font-bold text-ink">{{ $plan->name }} (${{ number_format($plan->price, 2) }}/{{ $plan->billing_cycle }})</p>
-            </div>
+<section class="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
+    <h1 class="text-3xl font-extrabold sm:text-4xl">Create your store</h1>
+    <p class="mt-3 text-lg text-muted">Free for {{ $trialDays }} {{ Str::plural('day', $trialDays) }}. No card needed.</p>
+
+    @if ($errors->any())
+        <div role="alert" class="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
+            <p class="font-semibold">Please check these details:</p>
+            <ul class="mt-1 list-disc space-y-1 pl-5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
+    @endif
 
-        @if ($errors->any())
-            <div class="mb-6 p-4 bg-rose-50 border-l-4 border-rose-500 text-rose-800 text-xs rounded-r-xl">
-                <ul class="list-disc pl-4 space-y-1">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
+    <form action="{{ route('signup.submit', $plan) }}" method="POST" class="mt-8 space-y-8 rounded-2xl border border-line bg-white p-6 sm:p-8">
+        @csrf
+        <fieldset class="space-y-5">
+            <legend class="mb-4 font-heading text-lg font-bold">Your store</legend>
+            <div>
+                <label for="store_name" class="field-label">Store name</label>
+                <input type="text" id="store_name" name="store_name" required maxlength="255" value="{{ old('store_name') }}" class="field">
             </div>
-        @endif
-
-        <form action="{{ route('signup.submit', $plan) }}" method="POST" class="space-y-6">
-            @csrf
-
-            <!-- Section 1: Store Setup -->
-            <div class="bg-white border border-line rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
-                <h2 class="text-base font-bold text-ink">1. Store Details</h2>
-                
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="store_name" class="block text-xs font-semibold text-muted mb-1">Store Name</label>
-                        <input type="text" id="store_name" name="store_name" required value="{{ old('store_name') }}" placeholder="e.g. Vintage Apparel" class="w-full px-3 py-2 border border-line rounded-lg text-xs">
-                    </div>
-                    <div>
-                        <label for="slug" class="block text-xs font-semibold text-muted mb-1">Subdomain Slug</label>
-                        <div class="flex">
-                            <input type="text" id="slug" name="slug" required aria-describedby="slug-help" value="{{ old('slug') }}" placeholder="vintage-apparel" class="flex-1 px-3 py-2 border border-line rounded-l-lg text-xs font-mono">
-                            <span class="inline-flex items-center px-3 py-2 border border-l-0 border-line rounded-r-lg bg-surface text-muted text-xs font-mono">.{{ \App\Support\TenantUrl::centralDomain() }}</span>
-                        </div>
-                        <p id="slug-help" class="text-[10px] text-muted mt-1">This will be your permanent store URL.</p>
-                    </div>
+            <div>
+                <label for="slug" class="field-label">Store address</label>
+                <div class="flex">
+                    <input type="text" id="slug" name="slug" required maxlength="255" value="{{ old('slug') }}" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="slug-help" class="field min-w-0 flex-1 rounded-r-none">
+                    <span class="inline-flex max-w-[55%] items-center break-all rounded-r-[0.625rem] border border-l-0 border-[#8b919c] bg-surface px-3 text-sm text-muted">.{{ \App\Support\TenantUrl::centralDomain() }}</span>
                 </div>
+                <p id="slug-help" class="mt-2 text-sm text-muted">Letters, numbers and hyphens. This address stays with your store.</p>
             </div>
+        </fieldset>
 
-            <!-- Section 2: Owner Credentials -->
-            <div class="bg-white border border-line rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
-                <h2 class="text-base font-bold text-ink">2. Owner Account Details</h2>
-                
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="sm:col-span-2">
-                        <label for="owner_name" class="block text-xs font-semibold text-muted mb-1">Full Name</label>
-                        <input type="text" id="owner_name" name="owner_name" required autocomplete="name" value="{{ old('owner_name') }}" placeholder="e.g. John Doe" class="w-full px-3 py-2 border border-line rounded-lg text-xs">
-                    </div>
-                    <div>
-                        <label for="owner_email" class="block text-xs font-semibold text-muted mb-1">Email Address</label>
-                        <input type="email" id="owner_email" name="owner_email" required autocomplete="email" value="{{ old('owner_email') }}" placeholder="john@example.com" class="w-full px-3 py-2 border border-line rounded-lg text-xs">
-                    </div>
-                    <div>
-                        <label for="owner_password" class="block text-xs font-semibold text-muted mb-1">Dashboard Password</label>
-                        <input type="password" id="owner_password" name="owner_password" required minlength="8" autocomplete="new-password" placeholder="Min 8 characters" class="w-full px-3 py-2 border border-line rounded-lg text-xs">
-                    </div>
-                </div>
+        <fieldset class="space-y-5 border-t border-line pt-8">
+            <legend class="float-left mb-4 w-full font-heading text-lg font-bold">Your account</legend>
+            <div class="clear-left">
+                <label for="owner_name" class="field-label">Your name</label>
+                <input type="text" id="owner_name" name="owner_name" required maxlength="255" autocomplete="name" value="{{ old('owner_name') }}" class="field">
             </div>
+            <div>
+                <label for="owner_email" class="field-label">Email</label>
+                <input type="email" id="owner_email" name="owner_email" required maxlength="255" autocomplete="email" value="{{ old('owner_email') }}" class="field">
+            </div>
+            <div>
+                <label for="owner_password" class="field-label">Password</label>
+                <input type="password" id="owner_password" name="owner_password" required minlength="8" maxlength="255" autocomplete="new-password" aria-describedby="password-help" class="field">
+                <p id="password-help" class="mt-2 text-sm text-muted">At least 8 characters.</p>
+            </div>
+        </fieldset>
 
-            <!-- Section 3: Simulated Payment Gateway -->
-            <div class="bg-white border border-line rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-base font-bold text-ink">3. Checkout Payment</h2>
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-yellow-50 text-yellow-700 text-[10px] font-bold rounded border border-yellow-250">
-                        Simulated Payment Mode
-                    </span>
-                </div>
-                
-                <div class="space-y-4 p-4 bg-surface border border-line rounded-2xl">
-                    <div>
-                        <label for="card_name" class="block text-[10px] font-bold text-muted uppercase mb-1">Cardholder Name</label>
-                        <input type="text" id="card_name" name="card_name" required value="{{ old('card_name') }}" placeholder="e.g. John Doe" class="w-full px-3 py-2 border border-line rounded-lg text-xs bg-white">
-                    </div>
-                    
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div class="sm:col-span-2">
-                            <label for="card_number" class="block text-[10px] font-bold text-muted uppercase mb-1">Credit Card Number</label>
-                            <input type="text" id="card_number" name="card_number" required value="{{ old('card_number', '4242424242424242') }}" placeholder="4242 4242 4242 4242" class="w-full px-3 py-2 border border-line rounded-lg text-xs bg-white font-mono">
-                        </div>
-                        <div>
-                            <span class="block text-[10px] font-bold text-muted uppercase mb-1">Expiry / CVC</span>
-                            <div class="flex gap-1.5">
-                                <input type="text" aria-label="Expiry date" required placeholder="MM/YY" class="w-16 px-2 py-2 border border-line rounded-lg text-xs bg-white text-center font-mono">
-                                <input type="text" aria-label="CVC" required placeholder="CVC" class="w-14 flex-1 px-2 py-2 border border-line rounded-lg text-xs bg-white text-center font-mono">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Submit Panel -->
-            <div class="flex items-center justify-between bg-white border border-line rounded-3xl p-6 shadow-sm">
-                <span class="text-xs text-muted">Total charge: <strong class="text-ink">${{ number_format($plan->price, 2) }}</strong></span>
-                <button type="submit" class="px-6 py-3 bg-accent hover:bg-[#ff8059] text-ink text-sm font-bold rounded-xl transition-colors">
-                    Simulate Successful Payment & Launch Store
-                </button>
-            </div>
-        </form>
-    </div>
+        <div class="border-t border-line pt-6">
+            <p class="text-sm text-muted"><strong class="text-ink">{{ $plan->name }}</strong>, {{ implode(' or ', $plan->prices()) }} per {{ $plan->period() }} after the trial. We don't charge you automatically. <a href="{{ route('marketing.pricing') }}" class="font-semibold text-accent-text underline underline-offset-2">Change plan</a></p>
+            <button type="submit" class="btn btn-primary mt-5 w-full py-3.5">Start my free trial</button>
+            <p class="mt-4 text-sm text-muted">By creating a store you agree to our <a href="{{ route('marketing.terms') }}" class="underline underline-offset-2">Terms of service</a> and <a href="{{ route('marketing.privacy') }}" class="underline underline-offset-2">Privacy policy</a>.</p>
+        </div>
+    </form>
 </section>
 @endsection

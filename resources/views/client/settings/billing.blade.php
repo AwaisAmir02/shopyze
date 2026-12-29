@@ -7,7 +7,7 @@
     <!-- Header -->
     <div>
         <h1 class="text-2xl font-bold text-slate-900">Billing & Subscriptions</h1>
-        <p class="text-sm text-slate-500 font-medium">Manage your subscription packages, renew plans, or check past invoice histories.</p>
+        <p class="text-sm text-slate-500 font-medium">Your plan, when it ends and your past invoices.</p>
     </div>
 
     <!-- Active Subscription Details -->
@@ -16,6 +16,7 @@
             <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Current Plan</span>
             <h3 class="text-xl font-bold text-slate-900">{{ $tenant->plan->name }}</h3>
             <p class="text-xs text-slate-500">Max Products: {{ $tenant->plan->max_products }}</p>
+            <p class="text-xs text-slate-500">{{ implode(' / ', $tenant->plan->prices()) }} per {{ $tenant->plan->period() }}</p>
         </div>
 
         <div class="space-y-1">
@@ -23,33 +24,30 @@
             <div>
                 @if($isOperational)
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-250">
-                        Active
+                        {{ $subscription?->is_trial ? 'Free trial' : 'Active' }}
                     </span>
                 @else
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 text-rose-700 text-xs font-bold rounded-full border border-rose-250 animate-pulse">
-                        Suspended / Expired
+                        {{ $tenant->status !== 'suspended' && $subscription?->is_trial ? 'Free trial ended' : 'Suspended / Expired' }}
                     </span>
                 @endif
             </div>
             @if($subscription)
-                <p class="text-xs text-slate-500 mt-2">Renews/Expires on: <strong>{{ \Carbon\Carbon::parse($subscription->ends_at)->format('M d, Y') }}</strong></p>
+                <p class="text-xs text-slate-500 mt-2">{{ $subscription->ends_at->isPast() ? 'Ended on' : ($subscription->is_trial ? 'Trial ends on' : 'Active until') }}: <strong>{{ $subscription->ends_at->format('M d, Y') }}</strong></p>
             @endif
         </div>
 
         <div class="text-right">
             @if($isOwner)
-                <form action="{{ route('client.billing.pay') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="w-full md:w-auto px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all">
-                        Simulate Payment to Renew (1 Month)
-                    </button>
-                </form>
-                <p class="text-[10px] text-slate-400 mt-2 font-medium">Adds 30 days to your current subscription.</p>
+                <a href="{{ \App\Support\TenantUrl::toHost(\App\Support\TenantUrl::centralDomain(), '/about') }}#contact" class="inline-block px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl transition-colors">
+                    Contact us to {{ $subscription?->is_trial ? 'start your plan' : 'renew' }}
+                </a>
+                <p class="text-xs text-slate-500 mt-2">We'll arrange the payment with you and switch your plan on.</p>
             @else
                 <p class="text-xs text-slate-500 font-medium text-left md:text-right">
-                    Only the store owner can renew the subscription.
+                    Only the store owner can arrange the plan.
                     @unless($isOperational)
-                        <span class="block mt-1 text-rose-700 font-semibold">The store admin is locked until the owner renews. Please contact them.</span>
+                        <span class="block mt-1 text-rose-700 font-semibold">The store admin is locked until the plan is active. Please contact the owner.</span>
                     @endunless
                 </p>
             @endif

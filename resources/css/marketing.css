@@ -45,6 +45,6 @@
     .btn-secondary:hover { border-color: var(--color-muted); }
     .field { width: 100%; border: 1px solid #8b919c; border-radius: 0.625rem; background-color: #fff; padding: 0.65rem 0.8rem; font-size: 1rem; color: var(--color-ink); }
     .field-label { display: block; margin-bottom: 0.35rem; font-size: 0.875rem; font-weight: 600; color: var(--color-ink); }
-    .site-menu > summary { list-style: none; cursor: pointer; }
-    .site-menu > summary::-webkit-details-marker { display: none; }
+    .site-menu > summary, .faq > summary { list-style: none; cursor: pointer; }
+    .site-menu > summary::-webkit-details-marker, .faq > summary::-webkit-details-marker { display: none; }
 }

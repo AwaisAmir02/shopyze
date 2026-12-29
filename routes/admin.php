@@ -39,6 +39,7 @@ Route::middleware(['auth:admin'])->group(function () {
     });
 
     // System Plan Management
+    Route::put('plans/trial', [PlanController::class, 'updateTrial'])->name('plans.trial'); // before plans/{plan}
     Route::resource('plans', PlanController::class)->except(['show']);
 
     // Storefront themes: prices, sales, refunds and free grants
