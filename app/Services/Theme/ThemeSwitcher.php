@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Changes a store's theme. The color columns always hold the colors in use;
  * those of the theme being left are kept in theme_settings, as
- * {"<theme>": {"colors": {...}}}, and come back with it.
+ * {"<theme>": {"colors": {...}}}, and come back with it. The store's other
+ * choices for a theme (ThemeStyle) are always kept there.
  */
 class ThemeSwitcher
 {
@@ -40,10 +41,23 @@ class ThemeSwitcher
         $tenant->refresh();
     }
 
+    /** Save the store's style choices for the theme it uses; the other themes keep theirs. */
+    public function saveStyle(Tenant $tenant, array $style): void
+    {
+        DB::transaction(function () use ($tenant, $style) {
+            $store = Tenant::lockForUpdate()->findOrFail($tenant->id);
+            $settings = $store->theme_settings ?? [];
+            $settings[$this->themes->forStore($store)->key]['style'] = ThemeStyle::clean($style);
+            $store->update(['theme_settings' => $settings]);
+        });
+
+        $tenant->refresh();
+    }
+
     /** The store as it would look in this theme, without switching to it. */
     public function preview(Tenant $tenant, Theme $theme): StoreTheme
     {
-        return new StoreTheme($theme, $this->colors($tenant, $theme));
+        return new StoreTheme($theme, $this->colors($tenant, $theme), ThemeStyle::of($tenant, $theme));
     }
 
     /**

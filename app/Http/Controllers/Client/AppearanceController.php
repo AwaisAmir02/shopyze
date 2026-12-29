@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\StorefrontSection;
 use App\Models\Testimonial;
+use App\Services\Theme\ThemeStyle;
+use App\Services\Theme\ThemeSwitcher;
 use App\Support\TenantUploads;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AppearanceController extends Controller
 {
@@ -21,6 +24,17 @@ class AppearanceController extends Controller
         $testimonials = Testimonial::with('product')->latest()->take(5)->get();
 
         return view('client.settings.appearance', compact('tenant', 'sections', 'testimonials'));
+    }
+
+    /** Text sizes, buttons and page width, for the theme in use. */
+    public function style(Request $request, ThemeSwitcher $themes)
+    {
+        $style = $request->validate(array_map(fn ($field) => ['nullable', Rule::in(array_keys($field['options']))], ThemeStyle::FIELDS));
+
+        $themes->saveStyle(app('tenant'), array_filter($style));
+        ActivityLog::log('appearance.updated', 'Updated the theme style', app('tenant'));
+
+        return redirect()->to(route('client.appearance.edit') . '#style')->with('success', 'Theme style saved.');
     }
 
     /**

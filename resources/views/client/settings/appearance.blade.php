@@ -37,7 +37,7 @@
 
     <!-- Tabs -->
     <div class="flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-line">
-        @foreach(['branding' => 'Branding', 'header' => 'Header & Navigation', 'offer' => 'Offer Strip', 'sections' => 'Homepage Sections', 'testimonials' => 'Testimonials', 'footer' => 'Footer & Social', 'seo' => 'SEO Content'] as $key => $label)
+        @foreach(['branding' => 'Branding', 'style' => 'Theme Style', 'header' => 'Header & Navigation', 'offer' => 'Offer Strip', 'sections' => 'Homepage Sections', 'testimonials' => 'Testimonials', 'footer' => 'Footer & Social', 'seo' => 'SEO Content'] as $key => $label)
             <button type="button" data-tab="{{ $key }}" onclick="showAppearanceTab('{{ $key }}')"
                 class="appearance-tab-btn shrink-0 px-4 py-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap {{ $loop->first ? 'text-accent-text border-accent-deep' : 'border-transparent text-muted hover:text-ink' }}">
                 {{ $label }}
@@ -325,6 +325,37 @@
         @if($testimonials->isNotEmpty())
             <a href="{{ route('client.appearance.testimonials.index') }}" class="text-xs font-bold text-accent-text hover:underline">View all testimonials &rarr;</a>
         @endif
+    </div>
+
+    <!-- ===================== THEME STYLE ===================== -->
+    <div id="tab-style" class="appearance-tab-panel hidden">
+        @php($currentTheme = app(\App\Services\Theme\ThemeRegistry::class)->forStore($tenant))
+        @php($style = \App\Services\Theme\ThemeStyle::of($tenant, $currentTheme))
+        <form action="{{ route('client.appearance.style') }}" method="POST" class="bg-white border border-line rounded-2xl p-6 sm:p-8 space-y-6">
+            @csrf
+            @method('PUT')
+            <div>
+                <h3 class="text-base font-bold text-ink">Theme Style</h3>
+                <p class="text-xs text-muted">For the whole store, while it uses the {{ $currentTheme->name }} theme. Every theme keeps its own choices.</p>
+            </div>
+            @foreach(\App\Services\Theme\ThemeStyle::FIELDS as $field => $info)
+                <fieldset>
+                    <legend class="text-sm font-semibold text-ink">{{ $info['label'] }}</legend>
+                    @if($info['help'])<p class="text-xs text-muted">{{ $info['help'] }}</p>@endif
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        @foreach(['' => \App\Services\Theme\ThemeStyle::DEFAULTS[$field] ?? 'Theme default'] + $info['options'] as $value => $label)
+                            <label class="cursor-pointer">
+                                <input type="radio" name="{{ $field }}" value="{{ $value }}" @checked(($style[$field] ?? '') === (string) $value) class="peer sr-only">
+                                <span class="block px-4 py-2 border border-field rounded-xl text-sm text-ink hover:border-ink peer-checked:bg-ink peer-checked:border-ink peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-deep">{{ $label }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
+            @endforeach
+            <div class="flex justify-end">
+                <button type="submit" class="px-6 py-2.5 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl">Save Theme Style</button>
+            </div>
+        </form>
     </div>
 
     <!-- ===================== FOOTER & SOCIAL ===================== -->

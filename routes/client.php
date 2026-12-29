@@ -111,6 +111,8 @@ Route::middleware(['auth:client'])->group(function () {
         Route::get('appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
         Route::put('appearance', [AppearanceController::class, 'update'])->name('appearance.update');
 
+        Route::put('appearance/style', [AppearanceController::class, 'style'])->name('appearance.style');
+
         // Storefront themes: choose, preview (owner only, like this whole group)
         Route::prefix('appearance/themes')->name('appearance.themes.')->controller(ThemeController::class)->group(function () {
             Route::get('/', 'index')->name('index');

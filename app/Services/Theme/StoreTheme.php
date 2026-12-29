@@ -8,10 +8,14 @@ use Illuminate\Support\HtmlString;
 /** A theme in a store's colors: what the storefront layout needs to apply it. */
 class StoreTheme
 {
-    /** @param array<string, string> $colors one for each of Theme::COLORS */
+    /**
+     * @param array<string, string> $colors one for each of Theme::COLORS
+     * @param array<string, string> $style the store's choices (ThemeStyle)
+     */
     public function __construct(
         public readonly Theme $theme,
         private readonly array $colors,
+        private readonly array $style = [],
     ) {
     }
 
@@ -22,7 +26,7 @@ class StoreTheme
             $colors[$field] = $tenant->{$field} ?? $theme->colors[$field];
         }
 
-        return new self($theme, $colors);
+        return new self($theme, $colors, ThemeStyle::of($tenant, $theme));
     }
 
     public function color(string $field): string
@@ -41,16 +45,18 @@ class StoreTheme
         return new HtmlString($this->theme->font['family']);
     }
 
-    /** Attributes for the <html> element, which resources/css/themes.css styles by. */
+    /** Attributes for the <html> element, which resources/css/themes.css and theme-style.css style by. */
     public function attributes(): HtmlString
     {
-        if ($this->theme->isClassic()) {
-            return new HtmlString('');
+        $attributes = '';
+        if (! $this->theme->isClassic()) {
+            $attributes = " data-theme=\"{$this->theme->key}\"";
+            foreach (['cards' => $this->theme->cards, 'buttons' => $this->theme->buttons] as $name => $value) {
+                $attributes .= $value ? " data-{$name}=\"{$value}\"" : '';
+            }
         }
-
-        $attributes = " data-theme=\"{$this->theme->key}\"";
-        foreach (['cards' => $this->theme->cards, 'buttons' => $this->theme->buttons] as $name => $value) {
-            $attributes .= $value ? " data-{$name}=\"{$value}\"" : '';
+        foreach ($this->style as $field => $value) {
+            $attributes .= ' data-' . str_replace('_', '-', $field) . "=\"{$value}\"";
         }
 
         return new HtmlString($attributes);
@@ -62,6 +68,12 @@ class StoreTheme
         $tokens = $this->theme->tokens;
         if ($this->theme->headingFont) {
             $tokens['theme-heading-font'] = $this->theme->headingFont['family'];
+        }
+        if (isset($this->style['button_corners'])) {
+            unset($tokens['theme-button-radius']); // theme-style.css sets it
+        }
+        if (isset($this->style['button_style'])) {
+            $tokens['button-ink'] = ThemeStyle::readable($this->colors['button_color'], $this->colors['text_color']);
         }
 
         return new HtmlString(implode(' ', array_map(fn ($name, $value) => "--{$name}: {$value};", array_keys($tokens), $tokens)));

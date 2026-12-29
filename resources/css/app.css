@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './themes.css';
+@import './theme-style.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -75,13 +76,13 @@
 .block-styled[data-text-size="lg"] { --text-scale: 1.15; }
 .block-styled[data-text-size="xl"] { --text-scale: 1.35; }
 .block-styled[data-text-size] {
-    --text-xs: calc(0.75rem * var(--text-scale)); --text-sm: calc(0.875rem * var(--text-scale)); --text-base: calc(1rem * var(--text-scale));
-    --text-lg: calc(1.125rem * var(--text-scale)); --text-xl: calc(1.25rem * var(--text-scale)); --text-2xl: calc(1.5rem * var(--text-scale));
-    --text-3xl: calc(1.875rem * var(--text-scale)); --text-5xl: calc(3rem * var(--text-scale));
+    --text-xs: calc(0.75rem * var(--text-scale) * var(--site-scale, 1)); --text-sm: calc(0.875rem * var(--text-scale) * var(--site-scale, 1)); --text-base: calc(1rem * var(--text-scale) * var(--site-scale, 1));
+    --text-lg: calc(1.125rem * var(--text-scale) * var(--site-scale, 1)); --text-xl: calc(1.25rem * var(--text-scale) * var(--site-scale, 1)); --text-2xl: calc(1.5rem * var(--text-scale) * var(--site-scale, 1));
+    --text-3xl: calc(1.875rem * var(--text-scale) * var(--site-scale, 1)); --text-5xl: calc(3rem * var(--text-scale) * var(--site-scale, 1));
 }
-.block-styled[data-text-size] .cms-content { font-size: calc(0.9375rem * var(--text-scale)); }
-.block-styled[data-text-size] .cms-content h2 { font-size: calc(1.25rem * var(--text-scale)); }
-.block-styled[data-text-size] .cms-content h3 { font-size: calc(1.05rem * var(--text-scale)); }
+.block-styled[data-text-size] .cms-content { font-size: calc(0.9375rem * var(--text-scale) * var(--site-scale, 1)); }
+.block-styled[data-text-size] .cms-content h2 { font-size: calc(1.25rem * var(--text-scale) * var(--site-scale, 1)); }
+.block-styled[data-text-size] .cms-content h3 { font-size: calc(1.05rem * var(--text-scale) * var(--site-scale, 1)); }
 
 /* Width. Edge to edge is measured on <main>, which leaves the scrollbar out
    (100vw would not); a page with the narrow reading card keeps its card. */
