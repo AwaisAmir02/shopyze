@@ -158,10 +158,10 @@
             <div class="bg-white border border-line rounded-2xl p-6 text-sm text-muted space-y-4">
                 <h3 class="font-bold text-ink">Shopper Profile</h3>
                 <div>
-                    @if($order->customer)
+                    @if($order->customer && auth('client')->user()->mayUse('customers'))
                         <a href="{{ route('client.customers.show', $order->customer) }}" class="block font-semibold text-accent-text hover:text-ink">{{ $order->customer->name }}</a>
                     @else
-                        <span class="block font-semibold text-ink">Guest Customer</span>
+                        <span class="block font-semibold text-ink">{{ $order->customer?->name ?? 'Guest Customer' }}</span>
                     @endif
                     <span class="block text-xs text-muted mt-0.5">{{ $order->customer ? $order->customer->email : 'No email listed' }}</span>
                 </div>

@@ -47,63 +47,80 @@ Route::post('invitation/{user}', [InvitationController::class, 'accept'])->where
 // Protected Client/Staff Routes
 Route::middleware(['auth:client'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('analytics', AnalyticsController::class)->name('analytics');
     Route::get('search', SearchController::class)->name('search');
-
-    // Product Listing & Inventory
-    Route::get('products/export', [ProductController::class, 'export'])->name('products.export');
-    Route::get('products/import', [ProductController::class, 'importForm'])->name('products.import');
-    Route::post('products/import', [ProductController::class, 'import'])->name('products.import.store');
-    Route::get('products/import/example', [ProductController::class, 'importExample'])->name('products.import.example');
-    Route::post('products/{product}/duplicate', [ProductController::class, 'duplicate'])->name('products.duplicate');
-    Route::post('products/bulk', [ProductController::class, 'bulk'])->name('products.bulk');
-    Route::resource('products', ProductController::class)->except(['show']);
-
-    // Category Hierarchy
-    Route::resource('categories', CategoryController::class)->except(['show']);
-
-    // Order Fulfillment
-    Route::get('orders/export', [OrderController::class, 'export'])->name('orders.export');
-    Route::post('orders/bulk', [OrderController::class, 'bulk'])->name('orders.bulk');
-    Route::post('orders/packing-slips', [OrderController::class, 'packingSlips'])->name('orders.packing-slips');
-    Route::get('orders/{order}/packing-slip', [OrderController::class, 'packingSlip'])->name('orders.packing-slip');
-    Route::patch('orders/{order}/note', [OrderController::class, 'note'])->name('orders.note');
-    Route::resource('orders', OrderController::class)->only(['index', 'show', 'update']);
-    Route::patch('orders/{order}/paid', [OrderController::class, 'markPaid'])->name('orders.paid');
-
-    // Shoppers
-    Route::get('customers/export', [CustomerController::class, 'export'])->name('customers.export');
-    Route::resource('customers/segments', CustomerSegmentController::class)->only(['index', 'store', 'destroy'])->names('customers.segments');
-    Route::resource('customers', CustomerController::class)->only(['index', 'show', 'update']);
-
-    // Promotional discount coupons
-    Route::resource('coupons', CouponController::class)->except(['show']);
 
     // Subscription status - visible to owner AND staff, because an expired
     // subscription redirects every admin page here. There is no online
     // renewal yet: the super admin activates a plan once it is paid.
     Route::get('billing', [BillingController::class, 'index'])->name('billing');
 
+    // The rest is for the owner and the staff who may use the area (ClientUser::AREAS)
+    Route::get('analytics', AnalyticsController::class)->middleware('client.permission:analytics')->name('analytics');
+
+    Route::middleware('client.permission:products')->group(function () {
+        // Product Listing & Inventory
+        Route::get('products/export', [ProductController::class, 'export'])->name('products.export');
+        Route::get('products/import', [ProductController::class, 'importForm'])->name('products.import');
+        Route::post('products/import', [ProductController::class, 'import'])->name('products.import.store');
+        Route::get('products/import/example', [ProductController::class, 'importExample'])->name('products.import.example');
+        Route::post('products/{product}/duplicate', [ProductController::class, 'duplicate'])->name('products.duplicate');
+        Route::post('products/bulk', [ProductController::class, 'bulk'])->name('products.bulk');
+        Route::resource('products', ProductController::class)->except(['show']);
+
+        // Category Hierarchy
+        Route::resource('categories', CategoryController::class)->except(['show']);
+    });
+
+    // Order Fulfillment
+    Route::middleware('client.permission:orders')->group(function () {
+        Route::get('orders/export', [OrderController::class, 'export'])->name('orders.export');
+        Route::post('orders/bulk', [OrderController::class, 'bulk'])->name('orders.bulk');
+        Route::post('orders/packing-slips', [OrderController::class, 'packingSlips'])->name('orders.packing-slips');
+        Route::get('orders/{order}/packing-slip', [OrderController::class, 'packingSlip'])->name('orders.packing-slip');
+        Route::patch('orders/{order}/note', [OrderController::class, 'note'])->name('orders.note');
+        Route::resource('orders', OrderController::class)->only(['index', 'show', 'update']);
+        Route::patch('orders/{order}/paid', [OrderController::class, 'markPaid'])->name('orders.paid');
+    });
+
+    // Shoppers
+    Route::middleware('client.permission:customers')->group(function () {
+        Route::get('customers/export', [CustomerController::class, 'export'])->name('customers.export');
+        Route::resource('customers/segments', CustomerSegmentController::class)->only(['index', 'store', 'destroy'])->names('customers.segments');
+        Route::resource('customers', CustomerController::class)->only(['index', 'show', 'update']);
+    });
+
+    // Promotional discount coupons
+    Route::resource('coupons', CouponController::class)->except(['show'])->middleware('client.permission:coupons');
+
+    // Blog (the author is whoever created the post)
+    Route::middleware('client.permission:posts')->group(function () {
+        Route::resource('posts', PostController::class)->except(['show']);
+        Route::patch('posts/{post}/status', [PostController::class, 'status'])->name('posts.status');
+    });
+
+    // Media library (the product, category and post forms use the picker too;
+    // the library's own page is for those who may use "media")
+    Route::middleware('client.permission:media,products,posts')->group(function () {
+        Route::get('media', [MediaController::class, 'index'])->name('media.index');
+        Route::post('media', [MediaController::class, 'store'])->middleware('throttle:60,1')->name('media.store');
+        Route::delete('media/{asset}', [MediaController::class, 'destroy'])->name('media.destroy');
+    });
+
     // Shipping & Tax Settings
-    // Blog (owner + staff can write; the author is whoever created the post)
-    Route::resource('posts', PostController::class)->except(['show']);
-    Route::patch('posts/{post}/status', [PostController::class, 'status'])->name('posts.status');
-
-    // Media library (owner + staff: product and category forms use the picker too)
-    Route::get('media', [MediaController::class, 'index'])->name('media.index');
-    Route::post('media', [MediaController::class, 'store'])->middleware('throttle:60,1')->name('media.store');
-    Route::delete('media/{asset}', [MediaController::class, 'destroy'])->name('media.destroy');
-
-    Route::get('settings/{section?}', [SettingsController::class, 'index'])->whereIn('section', array_keys(SettingsController::SECTIONS))->name('settings.index');
-    Route::put('settings/shipping', [SettingsController::class, 'shipping'])->name('settings.shipping');
-    Route::put('settings/tax', [SettingsController::class, 'tax'])->name('settings.tax');
-    Route::put('settings/currency', [SettingsController::class, 'currency'])->name('settings.currency');
+    Route::middleware('client.permission:settings')->group(function () {
+        Route::get('settings/{section?}', [SettingsController::class, 'index'])->whereIn('section', array_keys(SettingsController::SECTIONS))->name('settings.index');
+        Route::put('settings/shipping', [SettingsController::class, 'shipping'])->name('settings.shipping');
+        Route::put('settings/tax', [SettingsController::class, 'tax'])->name('settings.tax');
+        Route::put('settings/currency', [SettingsController::class, 'currency'])->name('settings.currency');
+    });
 
     // Support tickets raised with Shopyze
-    Route::resource('support', SupportTicketController::class)
-        ->only(['index', 'create', 'store', 'show'])
-        ->parameters(['support' => 'ticket']);
-    Route::post('support/{ticket}/reply', [SupportTicketController::class, 'reply'])->name('support.reply');
+    Route::middleware('client.permission:support')->group(function () {
+        Route::resource('support', SupportTicketController::class)
+            ->only(['index', 'create', 'store', 'show'])
+            ->parameters(['support' => 'ticket']);
+        Route::post('support/{ticket}/reply', [SupportTicketController::class, 'reply'])->name('support.reply');
+    });
 
     // Owner-only: storefront branding
     Route::middleware(['client.owner'])->group(function () {
@@ -111,6 +128,7 @@ Route::middleware(['auth:client'])->group(function () {
         Route::get('staff', [StaffController::class, 'index'])->name('staff.index');
         Route::post('staff', [StaffController::class, 'store'])->middleware('throttle:20,60')->name('staff.store');
         Route::post('staff/{user}/resend', [StaffController::class, 'resend'])->middleware('throttle:20,60')->name('staff.resend');
+        Route::put('staff/{user}', [StaffController::class, 'update'])->name('staff.update');
         Route::delete('staff/{user}', [StaffController::class, 'destroy'])->name('staff.destroy');
 
         // Navigation menus (header, footer)

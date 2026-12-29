@@ -13,7 +13,7 @@ class StaffTest extends StoreTestCase
     private function invite(string $email = 'Sara@Example.test'): array
     {
         Mail::fake();
-        $this->asOwner()->post($this->url('admin/staff'), ['name' => 'Sara', 'email' => $email])->assertSessionHasNoErrors()->assertRedirect($this->url('admin/staff'));
+        $this->asOwner()->post($this->url('admin/staff'), ['name' => 'Sara', 'email' => $email, 'areas' => ['products', 'orders']])->assertSessionHasNoErrors()->assertRedirect($this->url('admin/staff'));
         $user = ClientUser::where('email', strtolower($email))->firstOrFail();
         $url = null;
         Mail::assertQueued(StaffInvitation::class, function ($mail) use (&$url) {
@@ -95,6 +95,6 @@ class StaffTest extends StoreTestCase
         $this->post($this->url('admin/staff'), ['name' => 'Again', 'email' => strtoupper($owner->email)])->assertSessionHasErrors('email');
         // The other store's people are free to work here too.
         Mail::fake();
-        $this->post($this->url('admin/staff'), ['name' => 'Both', 'email' => $foreign->email])->assertSessionHasNoErrors();
+        $this->post($this->url('admin/staff'), ['name' => 'Both', 'email' => $foreign->email, 'areas' => ['posts']])->assertSessionHasNoErrors();
     }
 }

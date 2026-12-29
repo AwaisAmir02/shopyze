@@ -55,7 +55,7 @@
         @include('client.partials.bar-list', [
             'title' => 'Orders by Status', 'hint' => 'What the orders placed in these days are now.', 'empty' => 'No orders in these days.',
             'rows' => $orders ? collect($statuses)->sortBy(fn ($count, $status) => array_search($status, \App\Models\Order::STATUSES))->map(fn ($count, $status) => [
-                'label' => ucfirst($status), 'share' => $percent($count, $orders), 'href' => route('client.orders.index', ['status' => $status] + $days),
+                'label' => ucfirst($status), 'share' => $percent($count, $orders), 'href' => auth('client')->user()->mayUse('orders') ? route('client.orders.index', ['status' => $status] + $days) : null,
                 'note' => $count . ' ' . Str::plural('order', $count), 'value' => round($percent($count, $orders)) . '%',
             ]) : [],
         ])

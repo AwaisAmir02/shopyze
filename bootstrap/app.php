@@ -65,6 +65,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'identify.tenant' => \App\Http\Middleware\IdentifyTenantMiddleware::class,
             'check.subscription' => \App\Http\Middleware\CheckSubscriptionStatus::class,
             'client.owner' => \App\Http\Middleware\EnsureClientOwner::class,
+            'client.permission' => \App\Http\Middleware\EnsureClientMayUse::class,
             'plugin' => \App\Http\Middleware\EnsurePluginIsOn::class,
         ]);
 

@@ -38,6 +38,9 @@ class MediaController extends Controller
             ]);
         }
 
+        // The picker of the product and post forms is open to more people than the library itself.
+        abort_unless(auth('client')->user()->mayUse('media'), 403, 'You do not have access to the media library. Ask the store owner.');
+
         return view('client.media.index', ['assets' => $assets, 'search' => $search]);
     }
 

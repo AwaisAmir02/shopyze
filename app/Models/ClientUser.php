@@ -16,6 +16,19 @@ class ClientUser extends Authenticatable
     /** How long an invitation link works. */
     public const INVITE_DAYS = 7;
 
+    /** The parts of the admin that the owner opens to each member of staff. */
+    public const AREAS = [
+        'analytics' => ['Sales figures', 'The numbers on the dashboard, and Analytics'],
+        'products' => ['Products', 'Products and categories'],
+        'orders' => ['Orders', 'Orders, their status and payment'],
+        'customers' => ['Customers', 'Customers, their tags, notes and segments'],
+        'coupons' => ['Discounts', 'Coupon codes'],
+        'posts' => ['Blog', 'Blog posts'],
+        'media' => ['Media library', 'All images of the store'],
+        'settings' => ['Settings', 'Shipping and tax'],
+        'support' => ['Support', 'Support tickets with us'],
+    ];
+
     protected $guard_name = 'client'; // Spatie guard name
 
     protected $fillable = [
@@ -33,6 +46,7 @@ class ClientUser extends Authenticatable
     protected $casts = [
         'password' => 'hashed',
         'invited_at' => 'datetime',
+        'areas' => 'array',
     ];
 
     protected static function booted(): void
@@ -43,6 +57,17 @@ class ClientUser extends Authenticatable
                 $user->invited_at = null;
             }
         });
+    }
+
+    public function isOwner(): bool
+    {
+        return $this->hasRole('Owner');
+    }
+
+    /** Whether they may open at least one of these areas. The owner may open everything. */
+    public function mayUse(string ...$areas): bool
+    {
+        return $this->isOwner() || $this->areas === null || array_intersect($areas, $this->areas) !== [];
     }
 
     /**

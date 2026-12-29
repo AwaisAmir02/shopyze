@@ -3,18 +3,29 @@
 @section('title', 'Dashboard')
 
 @section('content')
+@php
+    $me = auth('client')->user();
+    $figures = $me->mayUse('analytics');
+@endphp
 <div class="space-y-8">
     <!-- Header -->
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="text-3xl font-bold text-ink tracking-tight">Store Dashboard</h1>
+            @if($figures)
             <p class="mt-1 text-sm text-muted">{{ $report->from->format('M j, Y') }} – {{ $report->to->format('M j, Y') }}, compared with the {{ $report->days }} days before.</p>
+            @else
+            <p class="mt-1 text-sm text-muted">Welcome, {{ $me->name }}.</p>
+            @endif
         </div>
-        @include('client.partials.report-period', ['route' => 'client.dashboard'])
+        @includeWhen($figures, 'client.partials.report-period', ['route' => 'client.dashboard'])
     </div>
 
+    @if($figures)
     <!-- Figures of the period, and what waits now -->
-    @php($totals = $report->totals())
+    @php
+        $totals = $report->totals();
+    @endphp
     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         @foreach([['Revenue', 'revenue', \App\Support\Currency::format($totals['revenue']), 'From paid orders'], ['Orders placed', 'orders', number_format($totals['orders']), null], ['Average paid order', 'average', \App\Support\Currency::format($totals['average']), null]] as [$label, $figure, $value, $hint])
             <div class="bg-white border border-line rounded-2xl p-6">
@@ -30,7 +41,7 @@
                 </p>
             </div>
         @endforeach
-        <a href="{{ route('client.orders.index', ['status' => 'pending']) }}" class="bg-white border border-line rounded-2xl p-6 hover:border-accent-line">
+        <a @if($me->mayUse('orders')) href="{{ route('client.orders.index', ['status' => 'pending']) }}" @endif class="bg-white border border-line rounded-2xl p-6 hover:border-accent-line">
             <p class="text-sm font-medium text-muted">Pending orders now</p>
             <p class="text-2xl font-bold text-ink mt-1">{{ $stats['pending_orders'] }}</p>
             <p class="text-xs text-muted mt-1">@money($stats['awaiting_payment']) still to collect.</p>
@@ -42,9 +53,12 @@
         @include('client.partials.sales-chart', ['title' => 'Orders placed', 'figure' => 'orders', 'isMoney' => false])
     </div>
 
+    @endif
+
     <!-- Details Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div class="lg:col-span-2 space-y-8 min-w-0">
+        @if($figures)
         <!-- Top products -->
         <div class="bg-white border border-line rounded-2xl p-6">
             <div class="flex items-center justify-between gap-3">
@@ -68,6 +82,8 @@
             </ol>
         </div>
 
+        @endif
+        @if($me->mayUse('orders'))
         <!-- Recent Orders -->
         <div class="bg-white border border-line rounded-2xl p-6">
             <div class="flex items-center justify-between mb-6">
@@ -110,6 +126,7 @@
                 </table>
             </div>
         </div>
+        @endif
 
         </div>
 
@@ -121,6 +138,7 @@
             </div>
             
             <div class="space-y-3">
+                @if($me->mayUse('products'))
                 <a href="{{ route('client.products.create') }}" class="flex items-center gap-3 p-3 bg-surface hover:bg-accent-soft border border-line hover:border-accent-line rounded-xl transition-all group">
                     <span class="p-2 bg-white text-accent-text rounded-lg shadow-sm border border-line group-hover:bg-accent group-hover:text-ink transition-all">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
@@ -131,6 +149,8 @@
                     </div>
                 </a>
 
+                @endif
+                @if($me->mayUse('coupons'))
                 <a href="{{ route('client.coupons.create') }}" class="flex items-center gap-3 p-3 bg-surface hover:bg-emerald-50 border border-line hover:border-emerald-100 rounded-xl transition-all group">
                     <span class="p-2 bg-white text-emerald-600 rounded-lg shadow-sm border border-line group-hover:bg-emerald-600 group-hover:text-white transition-all">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -140,6 +160,7 @@
                         <p class="text-xs text-muted">Offer deals to customers</p>
                     </div>
                 </a>
+                @endif
             </div>
 
             <!-- Subscription info block -->

@@ -3,6 +3,9 @@
 @section('title', $customer->name)
 
 @section('content')
+@php
+    $me = auth('client')->user();
+@endphp
 <div class="max-w-5xl mx-auto space-y-6">
     <div>
         <a href="{{ route('client.customers.index') }}" class="text-xs font-semibold text-muted hover:text-ink inline-flex items-center gap-1.5 mb-2">
@@ -22,7 +25,7 @@
                 </div>
                 <div class="divide-y divide-line">
                     @forelse($orders as $order)
-                        <a href="{{ route('client.orders.show', $order) }}" class="px-6 py-4 flex flex-wrap items-center gap-x-4 gap-y-2 hover:bg-surface">
+                        <a @if($me->mayUse('orders')) href="{{ route('client.orders.show', $order) }}" @endif class="px-6 py-4 flex flex-wrap items-center gap-x-4 gap-y-2 hover:bg-surface">
                             <span class="flex-1 min-w-40">
                                 <span class="block text-sm font-bold text-accent-text">#{{ $order->order_number }}</span>
                                 <span class="block text-xs text-muted">{{ $order->created_at->format('M d, Y') }} · {{ $order->items_count }} {{ Str::plural('item', $order->items_count) }}</span>
@@ -44,7 +47,7 @@
                 <h2 class="px-6 py-4 border-b border-line font-bold text-ink">Wishlist</h2>
                 <div class="divide-y divide-line">
                     @forelse($wishlist as $wish)
-                        <a href="{{ route('client.products.edit', $wish->product) }}" class="px-6 py-3 flex items-center gap-3 hover:bg-surface">
+                        <a @if($me->mayUse('products')) href="{{ route('client.products.edit', $wish->product) }}" @endif class="px-6 py-3 flex items-center gap-3 hover:bg-surface">
                             @if($wish->product->images->first())
                                 <img src="{{ $wish->product->images->first()->path }}" alt="" class="w-10 h-10 shrink-0 object-cover rounded-lg border border-line">
                             @endif
