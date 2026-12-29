@@ -137,9 +137,12 @@
             <div class="bg-white border border-slate-100 rounded-3xl shadow-sm p-6 space-y-4">
                 <h3 class="font-bold text-slate-900 text-sm">Have a Promo Coupon?</h3>
                 
-                @if($couponSession)
+                @if($couponProblem)
+                    <p class="text-xs text-rose-600 font-semibold">{{ $couponProblem }} It was removed.</p>
+                @endif
+                @if($coupon)
                     <div class="p-3 bg-emerald-50 border border-emerald-150 rounded-xl flex items-center justify-between text-xs font-bold text-emerald-800">
-                        <span class="uppercase tracking-wider">Applied: {{ $couponSession['code'] }}</span>
+                        <span><span class="uppercase tracking-wider block">Applied: {{ $coupon->code }}</span><span class="font-medium">{{ $coupon->summary() }}</span></span>
                         <form action="{{ route('storefront.checkout.coupon.remove') }}" method="POST">
                             @csrf
                             <button type="submit" class="text-rose-600 hover:underline">Remove</button>

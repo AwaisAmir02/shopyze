@@ -4,6 +4,7 @@ namespace Tests\Feature\Orders;
 
 use App\Mail\Orders\OrderPlaced;
 use App\Mail\Orders\OrderStatusChanged;
+use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
@@ -126,8 +127,9 @@ class CashOnDeliveryTest extends StoreTestCase
 
         foreach ([[19.99, 3], [0.35, 1], [1234.45, 2]] as [$price, $qty]) {
             foreach ([null, ['percentage', 12.5], ['fixed', 7.45], ['fixed', 5000]] as $coupon) {
+                $applied = $coupon ? Coupon::create(['code' => uniqid(), 'discount_type' => $coupon[0], 'value' => $coupon[1], 'starts_at' => today(), 'ends_at' => today()]) : null;
                 foreach ([['pk', $fast], ['AU', $cheap]] as [$country, $method]) {
-                    $session = ['cart' => $this->cart($price, $qty), 'coupon' => $coupon ? ['coupon_id' => 0, 'code' => 'X', 'discount_type' => $coupon[0], 'value' => $coupon[1]] : null];
+                    $session = ['cart' => $this->cart($price, $qty), 'coupon' => $applied ? ['coupon_id' => $applied->id, 'code' => $applied->code] : null];
                     $shown = $this->withSession($session)->getJson($this->url("checkout/total?country_code={$country}&shipping_method_id={$method->id}"))->assertOk()->json();
                     $this->withSession($session)->post($this->url('checkout/place'), [
                         'email' => 'sana@shopper.test', 'name' => 'Sana', 'phone' => '0300', 'address' => 'Mall Road', 'country_code' => $country, 'shipping_method_id' => $method->id,

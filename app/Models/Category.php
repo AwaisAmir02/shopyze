@@ -75,6 +75,26 @@ class Category extends Model
         return $this->hasMany(Category::class, 'parent_id');
     }
 
+    /**
+     * The given categories with all those under them, of the current store.
+     *
+     * @return list<int>
+     */
+    public static function withDescendants(array $ids): array
+    {
+        $under = static::query()->pluck('parent_id', 'id')->mapToGroups(fn ($parent, $id) => [(int) $parent => $id]);
+        $all = [];
+        for ($queue = array_map('intval', $ids); $queue; ) {
+            $id = array_shift($queue);
+            if (! in_array($id, $all, true)) {
+                $all[] = $id;
+                array_push($queue, ...$under->get($id, []));
+            }
+        }
+
+        return $all;
+    }
+
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);

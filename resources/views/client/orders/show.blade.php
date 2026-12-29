@@ -54,9 +54,9 @@
                         <span>Subtotal:</span>
                         <span class="font-medium text-ink">{{ $order->money($order->subtotal) }}</span>
                     </div>
-                    @if($order->coupon_discount > 0)
+                    @if($order->coupon_discount > 0 || $order->coupon_code)
                         <div class="flex justify-between text-emerald-600 font-medium">
-                            <span>Coupon Discount:</span>
+                            <span>Coupon Discount{{ $order->coupon_code ? " ({$order->coupon_code})" : '' }}:</span>
                             <span>-{{ $order->money($order->coupon_discount) }}</span>
                         </div>
                     @endif

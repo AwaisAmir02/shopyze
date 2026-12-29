@@ -24,6 +24,7 @@
                     <tr class="text-left text-xs font-semibold text-muted">
                         <th class="px-6 py-4">Coupon Code</th>
                         <th class="px-6 py-4">Discount</th>
+                        <th class="px-6 py-4">Used</th>
                         <th class="px-6 py-4">Starts At</th>
                         <th class="px-6 py-4">Ends At</th>
                         <th class="px-6 py-4">Status</th>
@@ -35,15 +36,19 @@
                         <tr class="hover:bg-surface transition-colors">
                             <td class="px-6 py-4 font-mono font-bold text-accent-text">{{ $coup->code }}</td>
                             <td class="px-6 py-4 font-semibold text-ink">
-                                @if($coup->discount_type === 'percentage')
-                                    {{ number_format($coup->value, 0) }}% Off
-                                @else
-                                    @money($coup->value) Off
+                                {{ $coup->summary() }}
+                                @if($coup->min_purchase_amount || $coup->isLimitedToProducts())
+                                    <span class="block text-xs font-normal text-muted mt-0.5">{{ collect([
+                                        $coup->min_purchase_amount ? 'From ' . \App\Support\Currency::format($coup->min_purchase_amount) : null,
+                                        $coup->category_ids !== null ? count($coup->category_ids) . ' ' . Str::plural('category', count($coup->category_ids)) . ' only' : null,
+                                        $coup->product_ids !== null ? count($coup->product_ids) . ' ' . Str::plural('product', count($coup->product_ids)) . ' only' : null,
+                                    ])->filter()->join(' · ') }}</span>
                                 @endif
                             </td>
+                            <td class="px-6 py-4 text-muted whitespace-nowrap">{{ $coup->used_count }}{{ $coup->usage_limit ? " / {$coup->usage_limit}" : '' }}</td>
                             <td class="px-6 py-4 text-muted">{{ $coup->starts_at->format('M d, Y') }}</td>
                             <td class="px-6 py-4">
-                                @if($coup->ends_at->isPast())
+                                @if($coup->hasEnded())
                                     <span class="text-rose-600 font-semibold flex items-center gap-1">
                                         {{ $coup->ends_at->format('M d, Y') }}
                                         <span class="text-[10px] bg-rose-50 text-rose-800 border border-rose-100 px-1.5 rounded">EXPIRED</span>
@@ -53,8 +58,12 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4">
-                                @if($coup->ends_at->isPast())
+                                @if($coup->hasEnded())
                                     <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-800 border border-rose-100">Expired</span>
+                                @elseif($coup->isUsedUp())
+                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-800 border border-amber-100">Used up</span>
+                                @elseif(! $coup->hasStarted())
+                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-surface text-ink border border-line">Scheduled</span>
                                 @else
                                     <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100">Active</span>
                                 @endif
@@ -74,7 +83,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-muted">No promo coupons created in store yet.</td>
+                            <td colspan="7" class="px-6 py-12 text-center text-muted">No promo coupons created in store yet.</td>
                         </tr>
                     @endforelse
                 </tbody>

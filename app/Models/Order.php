@@ -25,6 +25,7 @@ class Order extends Model
         'status',
         'subtotal',
         'coupon_discount',
+        'coupon_code',
         'shipping_method',
         'shipping_cost',
         'tax_cost',

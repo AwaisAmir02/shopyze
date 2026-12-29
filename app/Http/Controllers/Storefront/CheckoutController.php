@@ -5,17 +5,18 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Support\Currency;
 use App\Support\TenantRule;
+use App\Exceptions\CouponRefused;
 use App\Exceptions\InsufficientStock;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Coupon;
 use App\Models\ShippingMethod;
-use App\Models\TaxSetting;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Mail\Orders\OrderPlaced;
 use App\Plugins\StorePlugins;
+use App\Services\Checkout\CartTotals;
 use App\Services\Storefront\ShopEvent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,14 +39,21 @@ class CheckoutController extends Controller
             return redirect()->route('storefront.cart.index')->with('error', 'Your shopping bag is empty.');
         }
 
-        $couponSession = session()->get('coupon', null);
+        $coupon = $this->coupon();
+        $couponProblem = $coupon?->problemWith($cart);
+        if ($couponProblem) {
+            session()->forget('coupon');
+            $coupon = null;
+        }
         $shippingMethods = ShippingMethod::all();
         $country = old('country_code', Currency::country());
-        $totals = $this->totals($cart, $shippingMethods->firstWhere('id', old('shipping_method_id')) ?? $shippingMethods->first(), is_string($country) && strlen($country) === 2 ? strtoupper($country) : null);
+        $totals = CartTotals::of($cart, $shippingMethods->firstWhere('id', old('shipping_method_id')) ?? $shippingMethods->first(),
+            is_string($country) && strlen($country) === 2 ? strtoupper($country) : null, $coupon)->toArray();
 
         return view('storefront.checkout.index', compact(
             'cart',
-            'couponSession',
+            'coupon',
+            'couponProblem',
             'shippingMethods',
             'totals'
         ));
@@ -61,41 +69,24 @@ class CheckoutController extends Controller
         $cart = session()->get('cart', []);
         abort_if(count($cart) === 0, 409, 'Your shopping bag is empty.');
 
-        $totals = $this->totals($cart, ShippingMethod::findOrFail($data['shipping_method_id']), strtoupper($data['country_code']));
+        $totals = CartTotals::of($cart, ShippingMethod::findOrFail($data['shipping_method_id']), strtoupper($data['country_code']), $this->usableCoupon($cart))->toArray();
 
         return response()->json(array_map(fn ($amount) => Currency::format($amount), $totals));
     }
 
-    /**
-     * What a cart costs: the one calculation behind both the total shown at
-     * checkout and the order itself. Tax is on the goods after the coupon, not on delivery.
-     * Without a delivery method or a country the parts that depend on it are null.
-     *
-     * @return array{subtotal: float, discount: float, shipping: ?float, tax: ?float, total: ?float}
-     */
-    private function totals(array $cart, ?ShippingMethod $method, ?string $country): array
+    /** The coupon applied in this browser, as it is now. */
+    private function coupon(): ?Coupon
     {
-        $subtotal = 0;
-        foreach ($cart as $item) {
-            $subtotal += $item['price'] * $item['qty'];
-        }
+        $applied = session()->get('coupon');
 
-        $discount = 0;
-        if ($coupon = session()->get('coupon')) {
-            $discount = $coupon['discount_type'] === 'percentage' ? $subtotal * ($coupon['value'] / 100) : $coupon['value'];
-            $discount = min($discount, $subtotal); // Coupon cannot exceed subtotal
-        }
-        $taxable = max(0, $subtotal - $discount);
+        return $applied ? Coupon::find($applied['coupon_id']) : null;
+    }
 
-        $shipping = $method?->cost;
-        $tax = null;
-        if ($country !== null) {
-            $rate = TaxSetting::where('country_code', $country)->where('is_active', true)->first()?->rate_percentage ?? 0;
-            $tax = $taxable * ($rate / 100);
-        }
-        $total = $shipping === null || $tax === null ? null : $taxable + $shipping + $tax;
+    private function usableCoupon(array $cart): ?Coupon
+    {
+        $coupon = $this->coupon();
 
-        return compact('subtotal', 'discount', 'shipping', 'tax', 'total');
+        return $coupon?->problemWith($cart) ? null : $coupon;
     }
 
     /**
@@ -107,28 +98,14 @@ class CheckoutController extends Controller
             'coupon_code' => 'required|string',
         ]);
 
-        $code = strtoupper($request->input('coupon_code'));
-        
-        $coupon = Coupon::where('code', $code)
-            ->whereDate('starts_at', '<=', now())
-            ->whereDate('ends_at', '>=', now())
-            ->first();
-
-        if (!$coupon) {
-            return redirect()->route('storefront.checkout.index')->with('error', 'Invalid or expired coupon code.');
+        $coupon = Coupon::where('code', strtoupper(trim($request->input('coupon_code'))))->first();
+        $problem = $coupon ? $coupon->problemWith(session()->get('cart', [])) : 'Invalid or expired coupon code.';
+        if ($problem) {
+            return redirect()->route('storefront.checkout.index')->with('error', $problem);
         }
 
-        if ($coupon->usage_limit !== null && $coupon->used_count >= $coupon->usage_limit) {
-            return redirect()->route('storefront.checkout.index')->with('error', 'This coupon has reached its usage limit.');
-        }
-
-        // Put coupon in session
-        session()->put('coupon', [
-            'coupon_id' => $coupon->id,
-            'code' => $coupon->code,
-            'discount_type' => $coupon->discount_type,
-            'value' => $coupon->value,
-        ]);
+        // Only which one: what it gives is looked up again whenever it is used.
+        session()->put('coupon', ['coupon_id' => $coupon->id, 'code' => $coupon->code]);
 
         return redirect()->route('storefront.checkout.index')->with('success', 'Promo coupon code applied!');
     }
@@ -164,25 +141,25 @@ class CheckoutController extends Controller
             return redirect()->route('storefront.cart.index')->with('error', 'Your shopping bag is empty.');
         }
 
-        $couponSession = session()->get('coupon', null);
+        $hadCoupon = session()->has('coupon');
         $shippingMethod = ShippingMethod::findOrFail($request->shipping_method_id);
-        [
-            'subtotal' => $subtotal,
-            'discount' => $couponDiscount,
-            'shipping' => $shippingCost,
-            'tax' => $taxCost,
-            'total' => $total,
-        ] = $this->totals($cart, $shippingMethod, strtoupper($request->country_code));
 
         $accountNote = null;
         $newAccountWithPassword = false;
 
         try {
-            $order = DB::transaction(function() use ($request, $cart, $subtotal, $couponDiscount, $couponSession, $shippingMethod, $shippingCost, $taxCost, $total, &$accountNote, &$newAccountWithPassword) {
+            $order = DB::transaction(function() use ($request, $cart, $hadCoupon, $shippingMethod, &$accountNote, &$newAccountWithPassword) {
                 // Lock every stock row in the cart and verify quantities BEFORE
                 // writing anything, so concurrent checkouts can't oversell (stock
                 // used to go negative). Throws InsufficientStock -> rolled back.
                 $this->assertStockAvailable($cart);
+
+                // The coupon too, so that its last use isn't given twice.
+                $coupon = $hadCoupon ? Coupon::lockForUpdate()->find(session('coupon.coupon_id')) : null;
+                if ($hadCoupon && ($problem = $coupon ? $coupon->problemWith($cart) : 'This coupon is no longer available.')) {
+                    throw new CouponRefused($problem);
+                }
+                $totals = CartTotals::of($cart, $shippingMethod, strtoupper($request->country_code), $coupon);
 
                 $customer = auth('customer')->user();
 
@@ -213,12 +190,13 @@ class CheckoutController extends Controller
                 $order = Order::create([
                     'customer_id' => $customer->id,
                     'order_number' => 'ORD-' . strtoupper(Str::random(8)),
-                    'subtotal' => $subtotal,
-                    'coupon_discount' => $couponDiscount,
+                    'subtotal' => $totals->subtotal,
+                    'coupon_discount' => $totals->discount,
+                    'coupon_code' => $coupon?->code,
                     'shipping_method' => $shippingMethod->name,
-                    'shipping_cost' => $shippingCost,
-                    'tax_cost' => $taxCost,
-                    'total' => $total,
+                    'shipping_cost' => $totals->shipping,
+                    'tax_cost' => $totals->tax,
+                    'total' => $totals->total,
                     'currency_code' => Currency::current(),
                     'status' => 'pending',
                     'payment_status' => 'pending',
@@ -250,14 +228,18 @@ class CheckoutController extends Controller
                 }
 
                 // Track coupon usage
-                if ($couponSession) {
-                    Coupon::where('id', $couponSession['coupon_id'])->increment('used_count');
-                }
+                $coupon?->increment('used_count');
 
                 return $order;
             });
         } catch (InsufficientStock $e) {
             return redirect()->route('storefront.cart.index')->with('error', $e->getMessage());
+        } catch (CouponRefused $e) {
+            // The shopper agreed to a total with the discount: show the new one before ordering.
+            session()->forget('coupon');
+
+            return redirect()->route('storefront.checkout.index')->withInput($request->except('password', 'password_confirmation'))
+                ->with('error', $e->getMessage() . ' It was removed. Please check the new total and place the order again.');
         }
 
         // Clear session cart/coupon
