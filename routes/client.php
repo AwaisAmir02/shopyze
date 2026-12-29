@@ -40,6 +40,11 @@ Route::middleware(['auth:client'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     // Product Listing & Inventory
+    Route::get('products/export', [ProductController::class, 'export'])->name('products.export');
+    Route::get('products/import', [ProductController::class, 'importForm'])->name('products.import');
+    Route::post('products/import', [ProductController::class, 'import'])->name('products.import.store');
+    Route::get('products/import/example', [ProductController::class, 'importExample'])->name('products.import.example');
+    Route::post('products/{product}/duplicate', [ProductController::class, 'duplicate'])->name('products.duplicate');
     Route::post('products/bulk', [ProductController::class, 'bulk'])->name('products.bulk');
     Route::resource('products', ProductController::class)->except(['show']);
 

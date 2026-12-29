@@ -7,6 +7,17 @@
                         class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
                 </div>
 
+                <!-- Address -->
+                <div class="sm:col-span-2">
+                    <label for="slug" class="block text-sm font-semibold text-ink">URL</label>
+                    <div class="mt-1 flex rounded-lg shadow-sm">
+                        <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-line bg-surface text-muted text-sm font-mono">/product/</span>
+                        <input type="text" name="slug" id="slug" maxlength="255" value="{{ old('slug', $product?->slug) }}" placeholder="generated from the name"
+                            class="flex-1 min-w-0 block w-full px-3.5 py-2 border border-field rounded-r-lg focus:outline-none focus:ring-2 focus:ring-accent-deep text-sm font-mono">
+                    </div>
+                    <p class="mt-1 text-xs text-muted">Lowercase letters, numbers and hyphens. @if($product) Renaming the product keeps this URL. @include('client.partials.address-change-note') @else Leave blank to make one from the name. @endif</p>
+                </div>
+
                 <!-- Category -->
                 <div>
                     <label for="category_id" class="block text-sm font-semibold text-ink">Category</label>
@@ -67,6 +78,14 @@
                         <input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $product?->is_featured)) class="mt-0.5 h-4 w-4">
                         <span>Featured product <span class="block text-xs font-normal text-muted">Shown in product grids set to “Featured”.</span></span>
                     </label>
+                </div>
+
+                <!-- Tags -->
+                <div class="sm:col-span-2">
+                    <label for="tags" class="block text-sm font-semibold text-ink">Tags <span class="font-normal text-muted">(optional)</span></label>
+                    <input type="text" name="tags" id="tags" value="{{ old('tags', $product?->tags) }}" placeholder="summer, cotton, gift" aria-describedby="tags-help"
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
+                    <p id="tags-help" class="mt-1 text-xs text-muted">Separate them with commas. You can filter your products by tag, and your store's search finds products by them.</p>
                 </div>
 
                 <!-- Images -->

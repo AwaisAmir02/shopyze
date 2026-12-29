@@ -95,7 +95,8 @@ class CatalogController extends Controller
         $query = Product::where('status', 'active')->with(['images', 'category', 'variants']);
 
         if ($request->filled('search')) {
-            $query->where('name', 'like', '%' . $request->input('search') . '%');
+            $search = '%' . $request->input('search') . '%';
+            $query->where(fn ($q) => $q->where('name', 'like', $search)->orWhere('tags', 'like', $search));
         }
 
         if ($category) {

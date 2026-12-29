@@ -3,13 +3,17 @@
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasUniqueSlug;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-    use BelongsToTenant;
+    use BelongsToTenant, HasUniqueSlug;
+
+    public const SLUG_PATTERN = Page::SLUG_PATTERN;
+    public const MAX_TAGS = 20;
 
     protected $fillable = [
         'tenant_id',
@@ -23,6 +27,7 @@ class Product extends Model
         'stock_qty',
         'status',
         'is_featured',
+        'tags',
     ];
 
     protected $casts = [
@@ -55,6 +60,35 @@ class Product extends Model
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /** "Summer,cotton , summer" => "Summer, cotton"; null for none. */
+    public static function cleanTags(?string $tags): ?string
+    {
+        return collect(preg_split('/[,\n]/', (string) $tags))
+            ->map(fn ($tag) => trim(preg_replace('/\s+/u', ' ', $tag)))->filter(fn ($tag) => $tag !== '')
+            ->unique(fn ($tag) => mb_strtolower($tag))->join(', ') ?: null;
+    }
+
+    public static function tagRules(): array
+    {
+        return ['nullable', 'string', function ($attribute, $value, $fail) {
+            $tags = explode(', ', (string) self::cleanTags($value));
+            if (count($tags) > self::MAX_TAGS || max(array_map(mb_strlen(...), $tags)) > 40) {
+                $fail('A product can have at most ' . self::MAX_TAGS . ' tags of up to 40 letters each.');
+            }
+        }];
+    }
+
+    /** @return array<int, string> */
+    public function tagList(): array
+    {
+        return $this->tags ? explode(', ', $this->tags) : [];
+    }
+
+    public function scopeWithTag($query, string $tag): void
+    {
+        $query->whereRaw("CONCAT(', ', tags, ', ') LIKE ?", ['%, ' . addcslashes($tag, '%_\\') . ', %']);
     }
 
     public function averageRating(): ?float

@@ -11,7 +11,10 @@ use App\Models\Category;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Models\ActivityLog;
+use App\Services\Catalog\ProductCsv;
 use App\Services\Media\MediaLibrary;
+use App\Support\Csv;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -32,21 +35,109 @@ class ProductController extends Controller
      */
     public function index(Request $request)
     {
+        $tags = Product::whereNotNull('tags')->distinct()->pluck('tags')->flatMap(fn ($tags) => explode(', ', $tags))
+            ->unique(fn ($tag) => mb_strtolower($tag))->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
+
+        return view('client.products.index', [
+            'products' => $this->applySort($this->filtered($request)->with(['category', 'images']), $request, self::SORTS, '-added')->paginate(15)->withQueryString(),
+            'categories' => Category::with('parent:id,name')->orderBy('name')->get(['id', 'name', 'parent_id']),
+            'tags' => $tags,
+            'filters' => array_filter($request->only(['search', 'status', 'category', 'tag']), fn ($v) => is_string($v) && $v !== ''),
+        ]);
+    }
+
+    private function filtered(Request $request)
+    {
         $search = $this->filterText($request, 'search');
         $status = $this->filterText($request, 'status');
         $category = (int) $this->filterText($request, 'category');
+        $tag = $this->filterText($request, 'tag');
 
-        $query = Product::with(['category', 'images'])
-            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', $this->contains($search))->orWhere('sku', 'like', $this->contains($search))))
+        return Product::query()
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', $this->contains($search))->orWhere('sku', 'like', $this->contains($search))->orWhere('tags', 'like', $this->contains($search))))
+            ->when($tag !== '', fn ($q) => $q->withTag($tag))
             ->when(in_array($status, ['active', 'inactive'], true), fn ($q) => $q->where('status', $status))
             // A category with those below it.
             ->when($category, fn ($q) => $q->whereIn('category_id', Category::where('id', $category)->orWhere('parent_id', $category)->pluck('id')));
+    }
 
-        return view('client.products.index', [
-            'products' => $this->applySort($query, $request, self::SORTS, '-added')->paginate(15)->withQueryString(),
-            'categories' => Category::with('parent:id,name')->orderBy('name')->get(['id', 'name', 'parent_id']),
-            'filtered' => $search !== '' || $status !== '' || $category > 0,
+    /** The filtered products as a CSV file that import() takes back. */
+    public function export(Request $request, ProductCsv $csv)
+    {
+        $products = $this->filtered($request)->with(['category.parent', 'images', 'variants'])->lazyById(200);
+
+        return Csv::download('products-' . now()->format('Y-m-d') . '.csv', array_values(ProductCsv::COLUMNS), $csv->rows($products));
+    }
+
+    public function importForm()
+    {
+        return view('client.products.import');
+    }
+
+    public function importExample()
+    {
+        return Csv::download('products-example.csv', array_values(ProductCsv::COLUMNS), [
+            ['TEE-01', 'Cotton T-shirt', 'cotton-t-shirt', 'Clothing', 'inactive', '25.00', '30.00', '0', 'no', 'summer, cotton', 'A soft T-shirt for every day.', '', 'Size', 'Small', '0', '10'],
+            ['TEE-01', '', '', '', '', '', '', '', '', '', '', '', 'Size', 'Large', '2.00', '5'],
+            ['MUG-01', 'Stone mug', '', 'Kitchen', 'inactive', '12.50', '', '40', 'no', '', '', '', '', '', '', ''],
         ]);
+    }
+
+    public function import(Request $request, ProductCsv $csv)
+    {
+        $request->validate(['file' => 'required|file|max:5120|extensions:csv,txt'], ['file.extensions' => 'The file must be a CSV file (.csv).']);
+
+        $done = $csv->import($request->file('file')->getRealPath(), $request->boolean('create_categories'), app('tenant')->plan->max_products);
+        ActivityLog::log('product.imported', "Imported products from a file: {$done['added']} added, {$done['updated']} updated");
+
+        return redirect()->route('client.products.index')->with('success', "Import finished: {$done['added']} added, {$done['updated']} updated.");
+    }
+
+    /** A hidden copy to change and publish. */
+    public function duplicate(Product $product)
+    {
+        if ($full = $this->planIsFull()) {
+            return $full;
+        }
+
+        $copy = DB::transaction(function () use ($product) {
+            $name = Str::limit($product->name, 240, '') . ' (copy)';
+            $copy = $product->replicate()->fill(['name' => $name, 'slug' => Product::uniqueSlug($name), 'sku' => $this->copySku($product), 'status' => 'inactive']);
+            $copy->save();
+            foreach ($product->images as $image) {
+                $copy->images()->create($image->only(['path', 'sort_order']));
+            }
+            foreach ($product->variants()->with('images')->orderBy('id')->get() as $variant) {
+                $new = $copy->variants()->create($variant->only($variant->getFillable()));
+                foreach ($variant->images as $image) {
+                    $new->images()->create($image->only(['path', 'sort_order']));
+                }
+            }
+
+            return $copy;
+        });
+        ActivityLog::log('product.created', "Created product \"{$copy->name}\" as a copy", $copy);
+
+        return redirect()->route('client.products.edit', $copy)->with('success', 'This is the copy. It is hidden from your store until you set it to Active.');
+    }
+
+    private function copySku(Product $product): string
+    {
+        $base = Str::limit((string) ($product->sku ?: 'product'), 240, '') . '-copy';
+        for ($sku = $base, $n = 2; Product::where('sku', $sku)->exists(); $n++) {
+            $sku = "{$base}-{$n}";
+        }
+
+        return $sku;
+    }
+
+    /** Back to the list with a message when the plan has no room for another product. */
+    private function planIsFull(): ?RedirectResponse
+    {
+        $plan = app('tenant')->plan;
+
+        return Product::count() < $plan->max_products ? null : redirect()->route('client.products.index')
+            ->with('error', "Your current subscription plan ({$plan->name}) limits you to a maximum of {$plan->max_products} products. Please contact Super Admin to upgrade.");
     }
 
     /** One action for the products ticked in the list. */
@@ -100,18 +191,15 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         // 1. Check Product Limits based on Subscription Plan
-        $plan = app('tenant')->plan;
-        $currentCount = Product::count();
-        if ($currentCount >= $plan->max_products) {
-            return redirect()->route('client.products.index')
-                ->with('error', "Your current subscription plan ({$plan->name}) limits you to a maximum of {$plan->max_products} products. Please contact Super Admin to upgrade.");
+        if ($full = $this->planIsFull()) {
+            return $full;
         }
 
         $this->validateForm($request);
 
         $product = DB::transaction(function() use ($request) {
             // 2. Create Product
-            $product = Product::create(['slug' => $this->uniqueSlug($request->name)] + $this->attributes($request));
+            $product = Product::create(['slug' => $request->input('slug') ?? Product::uniqueSlug($request->name)] + $this->attributes($request));
 
             // 3. Create Product Images (a placeholder if none were given)
             $this->saveImages($product, $this->imagePaths($request) ?: [
@@ -147,9 +235,9 @@ class ProductController extends Controller
         $this->validateForm($request, $product);
 
         DB::transaction(function() use ($request, $product) {
-            // The slug stays as it was: it is the product's public address, and
-            // changing it would break every link and search result pointing there.
-            $product->update($this->attributes($request));
+            // The slug is the product's public address: it changes only when a
+            // new one was typed, never because the name changed.
+            $product->update($this->attributes($request) + ($request->filled('slug') ? ['slug' => $request->input('slug')] : []));
 
             // Replace the images with the submitted list (untouched if not sent)
             if ($request->has('image_urls')) {
@@ -195,8 +283,16 @@ class ProductController extends Controller
     /** Checks the product form. $product is the one being edited. */
     private function validateForm(Request $request, ?Product $product = null): void
     {
+        if (is_string($request->input('slug'))) {
+            $request->merge(['slug' => strtolower(trim($request->input('slug'))) ?: null]);
+        }
+
         $request->validate([
             'name' => 'required|string|max:255',
+            // An address that stays as it was is not checked again.
+            'slug' => $product && $request->input('slug') === $product->slug ? [] : ['nullable', 'string', 'max:255',
+                'regex:/^' . Product::SLUG_PATTERN . '$/', TenantRule::unique('products', 'slug')->ignore($product?->id)],
+            'tags' => Product::tagRules(),
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0|max:99999999.99',
             // The price before a sale; the storefront shows it crossed out.
@@ -240,13 +336,18 @@ class ProductController extends Controller
                     $fail('A color option needs a color like #ff0000.');
                 }
             }],
-        ], ['compare_at_price.gt' => 'The compare-at price is the price before the sale, so it must be higher than the price.']);
+        ], [
+            'compare_at_price.gt' => 'The compare-at price is the price before the sale, so it must be higher than the price.',
+            'slug.regex' => 'The URL may only contain lowercase letters, numbers and single hyphens (e.g. wool-scarf).',
+            'slug.unique' => 'Another product already uses this URL.',
+        ]);
     }
 
     /** The product's own columns from the form (not its address, images or variants). */
     private function attributes(Request $request): array
     {
         return $request->only(['category_id', 'name', 'description', 'price', 'compare_at_price', 'sku', 'stock_qty', 'status'])
+            + ($request->has('tags') ? ['tags' => Product::cleanTags($request->input('tags'))] : [])
             + ($request->has('is_featured') ? ['is_featured' => $request->boolean('is_featured')] : []);
     }
 
@@ -323,24 +424,5 @@ class ProductController extends Controller
                 'sort_order' => $index + 1,
             ]);
         }
-    }
-
-    /**
-     * A slug unique within the current store ("tee", "tee-2", ...). The
-     * storefront looks products up by slug, so two same-named products used
-     * to share one URL and the second could never be opened.
-     */
-    private function uniqueSlug(string $name): string
-    {
-        $base = Str::slug($name) ?: 'product';
-        $slug = $base;
-        $n = 2;
-
-        // Product queries are tenant-scoped by BelongsToTenant.
-        while (Product::where('slug', $slug)->exists()) {
-            $slug = $base . '-' . $n++;
-        }
-
-        return $slug;
     }
 }
