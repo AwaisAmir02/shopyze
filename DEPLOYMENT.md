@@ -86,6 +86,11 @@ php artisan optimize:clear && php artisan optimize   # config/route/view cache â
 php artisan up                 # LAST
 ```
 
+**Phase 13 migrations** (`2026_12_29_000007` to `000014`) only add columns and tables, and existing stores look the same after them. New since then:
+
+- **Staff invitations** are queued emails, like the order emails: they need the mail settings (section 1) and the cron worker (section 4). The owner can also copy the invitation link from Store admin â†’ Staff.
+- **Header and footer in the page builder.** A store has rows for them (`storefront_sections.region`) only after its owner publishes a change. Rolling back `000014` deletes those rows, and the store shows the standard header and footer again.
+
 **`storage:link` is required.** Uploaded logos, banners and favicons are saved under `storage/app/public/uploads/<store id>/` and served from `/storage/...`. That URL only works through the `public/storage` link. The link is gitignored, so it is never part of a deploy and must be created on the server once:
 
 - Check: `ls -la public/storage` should show `storage -> .../storage/app/public`.

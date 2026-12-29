@@ -215,7 +215,7 @@ class MarketingSiteTest extends StoreTestCase
     {
         foreach (self::PUBLIC_PAGES as $path) {
             $text = strtolower($this->page($path)->evaluate('string(//main)'));
-            foreach (['analytics', 'phone support', 'priority support', '24/7', 'multi-tenant', 'laravel', 'simulat', 'stripe', 'credit card', 'staff', 'newsletter'] as $claim) {
+            foreach (['analytics', 'phone support', 'priority support', '24/7', 'multi-tenant', 'laravel', 'simulat', 'stripe', 'credit card', 'newsletter'] as $claim) {
                 $this->assertStringNotContainsString($claim, $text, "{$path}: {$claim}");
             }
         }

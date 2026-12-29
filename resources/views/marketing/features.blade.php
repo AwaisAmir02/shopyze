@@ -6,16 +6,16 @@
 @php
     $groups = [
         'design' => ['Design', [
-            ['menus', 'Menus you arrange yourself', 'Link to a page, a category, a product or any address, then drag the links into order.', ['Dropdown menus', 'Your own logo, colors and announcement bar', 'Pages for your story, delivery and returns, ready to edit'], 'The navigation screen, with menu links that can be dragged, edited or removed'],
+            ['menus', 'Menus you arrange yourself', 'Link to a page, a category, a product or any address, then drag the links into order.', ['Dropdown menus, up to three levels', 'A menu for the header and one for the footer', 'Your own logo, colors and announcement bar', 'Pages for your story, delivery and returns, ready to edit'], 'The navigation screen, with menu links that can be dragged, edited or removed'],
         ]],
         'products' => ['Products', [
             ['product-page', 'Product pages that answer the question', 'Shoppers see the options, the stock and the price before they add to the bag.', ['Click a color to choose it', 'Photos that change with the chosen option', 'Stock shown as it is right now'], 'A product page with photo, price, color swatches and an add to bag button'],
-            ['variants', 'Options with their own price and stock', 'Add sizes, colors or anything else. Each option can cost more or less and keeps its own count.', ['A price change for each option', 'Separate stock for each option', 'Categories and sub-categories to keep things tidy'], 'The product variants screen, with color and size options, prices and stock'],
+            ['variants', 'Options with their own price and stock', 'Add sizes, colors or anything else. Each option can cost more or less and keeps its own count.', ['A price change for each option', 'Separate stock for each option', 'Categories, sub-categories and tags to keep things tidy', 'Add or change many products at once with a CSV file'], 'The product variants screen, with color and size options, prices and stock'],
         ]],
         'selling' => ['Selling', [
-            ['orders', 'Orders that stay organised', 'Every order is in one list with the customer, the total and where it stands.', ['Cash on delivery: mark an order as paid when you have the money', 'Search by order number, filter by status or payment', 'An email to the shopper when an order is placed or its status changes', 'Stock is checked again at checkout, so two shoppers can\'t buy the last one'], 'The orders list in the store dashboard, with customers, totals and statuses'],
+            ['orders', 'Orders that stay organised', 'Every order is in one list with the customer, the total and where it stands.', ['Cash on delivery: mark an order as paid when you have the money', 'Search by order number, customer or phone, filter by status, payment or date', 'Tracking numbers, packing slips and a CSV export', 'An email to the shopper when an order is placed or its status changes', 'Stock is checked again at checkout, so two shoppers can\'t buy the last one'], 'The orders list in the store dashboard, with customers, totals and statuses'],
             ['coupons', 'Coupons for every occasion', 'Make a code, choose a percentage or a fixed amount, and set when it starts and ends.', ['Percentage or fixed discount', 'Start and end dates', 'Shoppers enter the code at checkout'], 'The coupons screen, with three discount codes and their dates'],
-            ['shipping', 'Delivery and tax on your terms', 'Offer the delivery options you really have and charge the tax rate you need.', ['As many delivery methods as you like, each with its price and time', 'Tax rates by country', 'Prices in US dollars or Pakistani rupees'], 'The store settings, with two delivery methods and a tax rate'],
+            ['shipping', 'Delivery and tax on your terms', 'Offer the delivery options you really have and charge the tax rate you need.', ['As many delivery methods as you like, each with its price and time', 'Tax rates by country', 'Prices in US dollars or Pakistani rupees'], 'The shipping settings, with two delivery methods and their prices'],
         ]],
         'content' => ['Blog and SEO', [
             ['blog-post', 'Write, publish, get found', 'A blog and pages with a simple editor. The technical side of search is already done.', ['A sitemap that updates itself', 'Product prices and stock in a form search engines understand', 'A title, picture and text ready for when a link is shared', 'SEO Tools, a plugin that is free on every plan: search previews, redirects, broken links and a checkup'], 'The blog post editor, with title, address, excerpt and formatting tools'],
@@ -23,6 +23,9 @@
     ];
     $more = [
         'Media library' => 'Upload a photo once and use it on products, pages and posts. You can see where each photo is used.',
+        'Sales at a glance' => 'Revenue, orders and top products for the days you choose, next to the days before.',
+        'Work with a team' => 'Invite staff to help with products, orders and the blog. Only you can change the design, plugins and staff.',
+        'Fit the theme to you' => 'Choose text sizes, button shapes and the page width. Each theme remembers its own.',
         'Customer accounts' => 'Shoppers can sign up, see their orders and keep a wishlist.',
         'Search, filters and sorting' => 'Shoppers can search your catalog and narrow it by price.',
         'Your own domain' => 'Use your own web address on plans that include it. Every store also gets a free one.',
@@ -55,7 +58,7 @@
                         <p class="mt-3 text-lg leading-relaxed text-[#c3c9d2]">Drag blocks onto the page and see the result as you go. Work on a draft for as long as you like: shoppers see it only when you publish.</p>
                     </div>
                     <ul class="grid content-start gap-3 sm:grid-cols-2">
-                        @foreach (['Sliders, galleries and video', 'Product grids and category tiles', 'Text, buttons and testimonials', 'Colors and spacing for each block', 'Desktop and phone view', 'Undo the last publish'] as $point)
+                        @foreach (['Sliders, galleries and video', 'Product grids and category tiles', 'Text, buttons and testimonials', 'Colors and spacing for each block', 'Your header and footer too', 'Undo and redo, also after publishing'] as $point)
                             <li class="flex gap-3"><svg class="mt-1 h-4 w-4 shrink-0 text-accent" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>{{ $point }}</li>
                         @endforeach
                     </ul>
