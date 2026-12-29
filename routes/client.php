@@ -16,6 +16,7 @@ use App\Http\Controllers\Client\AuthController;
 use App\Http\Controllers\Client\PasswordResetController;
 use App\Http\Controllers\Client\DashboardController;
 use App\Http\Controllers\Client\ProductController;
+use App\Http\Controllers\Client\CampaignController;
 use App\Http\Controllers\Client\CategoryController;
 use App\Http\Controllers\Client\DraftOrderController;
 use App\Http\Controllers\Client\InPersonSaleController;
@@ -134,6 +135,13 @@ Route::middleware(['auth:client'])->group(function () {
         Route::get('media', [MediaController::class, 'index'])->name('media.index');
         Route::post('media', [MediaController::class, 'store'])->middleware('throttle:60,1')->name('media.store');
         Route::delete('media/{asset}', [MediaController::class, 'destroy'])->name('media.destroy');
+    });
+
+    // Emails to customers
+    Route::middleware('client.permission:campaigns')->group(function () {
+        Route::resource('campaigns', CampaignController::class);
+        Route::post('campaigns/{campaign}/test', [CampaignController::class, 'test'])->middleware('throttle:10,10,campaign-test')->name('campaigns.test');
+        Route::post('campaigns/{campaign}/send', [CampaignController::class, 'send'])->name('campaigns.send');
     });
 
     // Shipping & Tax Settings

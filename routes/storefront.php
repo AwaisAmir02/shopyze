@@ -13,7 +13,9 @@ use App\Http\Controllers\Storefront\NewsletterController;
 use App\Http\Controllers\Storefront\PageController;
 use App\Http\Controllers\Storefront\BlogController;
 use App\Http\Controllers\Storefront\SeoController;
+use App\Http\Controllers\Storefront\UnsubscribeController;
 use App\Http\Controllers\Storefront\WishlistController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 
 // Catalog Routes
 Route::get('/', [CatalogController::class, 'index'])->name('catalog.index');
@@ -67,6 +69,12 @@ Route::get('/forgot-password', [PasswordResetController::class, 'showLinkRequest
 Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:auth-forms')->name('password.email');
 Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
 Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:auth-forms')->name('password.update');
+
+// The link in marketing emails. It is signed, and mail programs post to it themselves, without a CSRF token.
+Route::middleware('signed:relative')->group(function () {
+    Route::get('/unsubscribe/{customer}', [UnsubscribeController::class, 'show'])->name('unsubscribe');
+    Route::post('/unsubscribe/{customer}', [UnsubscribeController::class, 'store'])->withoutMiddleware(ValidateCsrfToken::class)->name('unsubscribe.store');
+});
 
 // Prices in another currency
 Route::post('/currency', CurrencyController::class)->name('currency');

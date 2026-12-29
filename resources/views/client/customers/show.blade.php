@@ -13,7 +13,7 @@
             Back to Customers
         </a>
         <h1 class="text-2xl font-bold text-ink break-words">{{ $customer->name }}</h1>
-        <p class="text-sm text-muted">Customer since {{ $customer->created_at?->format('F d, Y') }}</p>
+        <p class="text-sm text-muted">Customer since {{ $customer->created_at?->format('F d, Y') }}{{ $customer->unsubscribed_at ? ' · unsubscribed from campaigns on ' . $customer->unsubscribed_at->format('M d, Y') : '' }}</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">

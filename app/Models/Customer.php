@@ -35,6 +35,7 @@ class Customer extends Authenticatable
 
     protected $casts = [
         'password' => 'hashed',
+        'unsubscribed_at' => 'datetime',
     ];
 
     /** By name, email or phone number; checkout writes the phone number into the order's address. */
