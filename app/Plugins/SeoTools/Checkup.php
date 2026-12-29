@@ -106,6 +106,8 @@ class Checkup
             $empty = match ($section->section_type) {
                 'image', 'image_text' => (int) (! empty($config['image_url']) && blank($config['alt'] ?? null)),
                 'image_gallery' => count(array_filter($config['images'] ?? [], fn ($image) => ! empty($image['image_url']) && blank($image['caption'] ?? null))),
+                'columns' => collect($config['columns'] ?? [])->flatMap(fn ($column) => $column['items'] ?? [])
+                    ->filter(fn ($item) => ($item['kind'] ?? '') === 'image' && blank($item['alt'] ?? null))->count(),
                 default => 0,
             };
             if ($empty) {

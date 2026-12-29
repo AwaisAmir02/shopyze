@@ -36,14 +36,18 @@ class BlockValidator
 
     private function make(Block $block, array $config, array $rules): Validator
     {
+        return validator($config, $rules, $block->messages(), $this->labels($block->fields()));
+    }
+
+    /** What messages call each field, also those inside repeaters. */
+    private function labels(array $fields, string $prefix = ''): array
+    {
         $labels = [];
-        foreach ($block->fields() as $field) {
-            $labels[$field['name']] = strtolower($field['label']);
-            foreach ($field['fields'] ?? [] as $sub) {
-                $labels["{$field['name']}.*.{$sub['name']}"] = strtolower($sub['label']);
-            }
+        foreach ($fields as $field) {
+            $labels[$prefix . $field['name']] = strtolower($field['label']);
+            $labels += $this->labels($field['fields'] ?? [], "{$prefix}{$field['name']}.*.");
         }
 
-        return validator($config, $rules, $block->messages(), $labels);
+        return $labels;
     }
 }

@@ -8,6 +8,8 @@
     $control = 'block w-full px-2.5 py-2 border border-field rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-accent-deep';
 @endphp
 @if($field['type'] === 'repeater')
+    {{-- A repeater inside another one has its own placeholder, or filling in the outer one would fill in both. --}}
+    @php($token = '__i' . substr_count($name, '[') . '__')
     <fieldset data-repeater data-field="{{ $name }}" class="space-y-2">
         <legend class="text-xs font-semibold text-ink">{{ $field['label'] }}</legend>
         <div data-repeater-rows class="space-y-2">
@@ -15,13 +17,13 @@
                 @include('client.builder.repeater-row', ['index' => $i, 'row' => $row])
             @endforeach
         </div>
-        <template data-repeater-template>
-            @include('client.builder.repeater-row', ['index' => '__i__', 'row' => []])
+        <template data-repeater-template="{{ $token }}">
+            @include('client.builder.repeater-row', ['index' => $token, 'row' => []])
         </template>
         <button type="button" data-repeater-add class="w-full py-2 rounded-lg border border-dashed border-field text-xs font-semibold text-accent-text hover:bg-accent-soft">+ Add {{ strtolower($field['item']) }}</button>
     </fieldset>
 @else
-    <div data-field="{{ $name }}" class="space-y-1">
+    <div data-field="{{ $name }}" @isset($field['when']) data-when="{{ json_encode($field['when']) }}" @endisset class="space-y-1">
         <label for="{{ $id }}" class="block text-xs font-semibold text-ink">{{ $field['label'] }}</label>
         @switch($field['type'])
             @case('richtext')

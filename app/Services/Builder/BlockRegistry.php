@@ -19,6 +19,7 @@ class BlockRegistry
         Blocks\TextBlock::class,
         Blocks\ImageBlock::class,
         Blocks\ImageTextBlock::class,
+        Blocks\ColumnsBlock::class,
         Blocks\ButtonBlock::class,
         Blocks\VideoBlock::class,
         Blocks\DividerBlock::class,

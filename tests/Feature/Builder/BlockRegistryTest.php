@@ -22,6 +22,9 @@ class BlockRegistryTest extends StoreTestCase
                 $this->assertArrayHasKey($field['name'], $block->defaults(), $type);
                 foreach ($field['fields'] ?? [] as $sub) {
                     $this->assertContains("{$field['name']}.*.{$sub['name']}", $rules, $type);
+                    foreach ($sub['fields'] ?? [] as $inner) {
+                        $this->assertContains("{$field['name']}.*.{$sub['name']}.*.{$inner['name']}", $rules, $type);
+                    }
                 }
             }
         }
@@ -41,6 +44,7 @@ class BlockRegistryTest extends StoreTestCase
             'video' => ['provider' => 'vimeo', 'id' => '123', 'hash' => null, 'url' => 'https://vimeo.com/123', 'caption' => ''],
             'divider' => ['style' => 'space', 'size' => 'sm'],
             'seo_block' => [],
+            'columns' => ['columns' => [['items' => [['kind' => 'text', 'text' => 'x'], ['kind' => 'image', 'image_url' => 'https://x.test/a.jpg', 'alt' => '', 'url' => '']]], ['items' => []]]],
         ];
         foreach ($configs as $type => $config) {
             $this->assertEquals($config, app(BlockRegistry::class)->find($type)->normalize($config), $type);

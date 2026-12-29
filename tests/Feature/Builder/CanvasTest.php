@@ -105,7 +105,7 @@ class CanvasTest extends StoreTestCase
             foreach ($block->fields() as $field) {
                 $response->assertSee("data-field=\"config[{$field['name']}]\"", false);
                 foreach ($field['fields'] ?? [] as $sub) {
-                    $response->assertSee("name=\"config[{$field['name']}][__i__][{$sub['name']}]\"", false);
+                    $response->assertSee(($sub['type'] === 'repeater' ? 'data-field' : 'name') . "=\"config[{$field['name']}][__i1__][{$sub['name']}]\"", false);
                 }
             }
         }

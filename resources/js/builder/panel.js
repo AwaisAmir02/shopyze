@@ -13,6 +13,7 @@ export class Panel {
         this.rows = 0;
 
         root.addEventListener('input', (e) => {
+            if (e.target.matches('select')) this.syncWhen();
             this.syncColor(e.target);
             if (!e.target.closest('trix-toolbar')) this.changed();
         });
@@ -34,6 +35,7 @@ export class Panel {
         this.uid = uid;
         this.root.innerHTML = html;
         this.empty.classList.add('hidden');
+        this.syncWhen();
         this.saved = this.serialize();
     }
 
@@ -103,6 +105,17 @@ export class Panel {
         else if (/^#[0-9a-f]{6}$/i.test(text.value)) swatch.value = text.value;
     }
 
+    /** Fields that only matter for some choices ("when") follow the select next to them. */
+    syncWhen() {
+        this.root.querySelectorAll('[data-when]').forEach((el) => {
+            const visible = Object.entries(JSON.parse(el.dataset.when)).every(([name, values]) => {
+                const select = [...el.parentElement.children].find((other) => other.dataset.field?.endsWith(`[${name}]`))?.querySelector('select');
+                return !select || values.includes(select.value);
+            });
+            el.classList.toggle('hidden', !visible);
+        });
+    }
+
     showTab(name) {
         this.root.querySelectorAll('[data-tab]').forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.tab === name)));
         this.root.querySelectorAll('[data-tab-panel]').forEach((el) => el.classList.toggle('hidden', el.dataset.tabPanel !== name));
@@ -118,8 +131,11 @@ export class Panel {
         const row = button.closest('[data-repeater-row]');
         if ('repeaterAdd' in button.dataset) {
             const repeater = button.closest('[data-repeater]');
-            const html = repeater.querySelector('[data-repeater-template]').innerHTML.replaceAll('__i__', `n${this.rows++}`);
-            repeater.querySelector('[data-repeater-rows]').insertAdjacentHTML('beforeend', html);
+            // Its own template and rows, not those of a repeater inside it.
+            const template = repeater.querySelector(':scope > [data-repeater-template]');
+            const html = template.innerHTML.replaceAll(template.dataset.repeaterTemplate, `n${this.rows++}`);
+            repeater.querySelector(':scope > [data-repeater-rows]').insertAdjacentHTML('beforeend', html);
+            this.syncWhen();
         } else if ('colorClear' in button.dataset) {
             button.closest('[data-color]').querySelector('input[type="text"]').value = '';
         } else if ('repeaterRemove' in button.dataset) {

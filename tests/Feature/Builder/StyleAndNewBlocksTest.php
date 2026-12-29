@@ -47,6 +47,35 @@ class StyleAndNewBlocksTest extends StoreTestCase
         $this->shop('/')->assertDontSee('data-section="button"', false);
     }
 
+    public function test_columns_hold_small_blocks(): void
+    {
+        $uid = $this->add('columns');
+        $panel = $this->asOwner()->get($this->url("admin/builder/home/blocks/{$uid}"))->assertOk()
+            ->assertSee('name="config[columns][0][items][1][text]"', false)
+            ->assertSee('data-repeater-template="__i1__"', false)->assertSee('data-repeater-template="__i3__"', false)
+            ->assertSee('name="config[columns][__i1__][items][__i3__][kind]"', false);
+        $this->assertStringContainsString('data-when=', $panel->getContent());
+
+        $items = fn (array ...$items) => ['config' => ['columns' => ['n0' => ['items' => $items], 'n1' => ['items' => []]]]];
+        $this->change('PATCH', "blocks/{$uid}", $items(['kind' => 'button', 'text' => 'Go', 'url' => 'javascript:x']))->assertStatus(422)->assertJsonValidationErrors('config.columns.n0.items.0.url');
+        $this->change('PATCH', "blocks/{$uid}", $items(['kind' => 'image', 'image_url' => '/storage/uploads/999/x.jpg']))->assertStatus(422)->assertJsonValidationErrors('config.columns.n0.items.0.image_url');
+        $this->change('PATCH', "blocks/{$uid}", ['config' => ['columns' => array_fill(0, 5, ['items' => []])]])->assertStatus(422)->assertJsonValidationErrors('config.columns');
+        $this->change('PATCH', "blocks/{$uid}", $items(['kind' => 'button', 'text' => 'Go', 'url' => '']))->assertOk();
+        $this->change('POST', 'publish')->assertStatus(422)->assertJsonFragment(['Columns: Give the button a link.']);
+
+        $this->change('PATCH', "blocks/{$uid}", $items(['kind' => 'heading', 'text' => 'Our <b>story</b>'], ['kind' => 'text', 'text' => ''],
+            ['kind' => 'image', 'image_url' => $this->upload(), 'alt' => 'Shop', 'url' => ''], ['kind' => 'button', 'text' => 'Go', 'url' => '/cart']))->assertOk();
+        $this->change('POST', 'publish')->assertOk();
+        $config = StorefrontSection::where('section_type', 'columns')->first()->config;
+        $this->assertCount(2, $config['columns']);
+        $this->assertCount(3, $config['columns'][0]['items']);
+        $this->shop('/')->assertOk()->assertSee('md:grid-cols-2', false)->assertSee('Our &lt;b&gt;story&lt;/b&gt;', false)->assertSee('alt="Shop"', false)->assertSee('href="/cart"', false);
+
+        $config['columns'][0]['items'][2]['url'] = 'javascript:x';
+        StorefrontSection::where('section_type', 'columns')->update(['config' => $config]);
+        $this->shop('/')->assertOk()->assertSee('Our &lt;b&gt;', false)->assertDontSee('javascript:x', false);
+    }
+
     public function test_new_blocks_are_edited_in_the_builder_only(): void
     {
         $this->asOwner()->get($this->url('admin/appearance/sections/create'))->assertDontSee('value="button"', false)->assertSee('value="text_block"', false);
