@@ -6,10 +6,19 @@
 const BLOCK = '[data-builder-block]';
 const EDGE = 60; // px from the top/bottom edge where dragging scrolls
 
+/** "undo" or "redo" for their keys; null for others, and while typing in a field, which has its own undo. */
+export function stepKey(e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable], trix-editor')) return null;
+    const key = e.key.toLowerCase();
+    if (key === 'z') return e.shiftKey ? 'redo' : 'undo';
+
+    return key === 'y' ? 'redo' : null;
+}
+
 export class Canvas {
     /**
      * @param frame the iframe
-     * @param on    { select(uid), move(uids), add(type, preset, beforeUid), load() }
+     * @param on    { select(uid), move(uids), add(type, preset, beforeUid), step(name), load() }
      */
     constructor(frame, on) {
         this.frame = frame;
@@ -62,6 +71,12 @@ export class Canvas {
             if (block) this.on.select(block.dataset.builderBlock);
         }, true);
         doc.addEventListener('submit', (e) => e.preventDefault(), true);
+        doc.addEventListener('keydown', (e) => {
+            const name = stepKey(e);
+            if (!name) return;
+            e.preventDefault();
+            this.on.step(name);
+        });
 
         doc.addEventListener('dragstart', (e) => {
             const block = e.target.closest?.(BLOCK);

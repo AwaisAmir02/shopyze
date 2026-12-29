@@ -2,7 +2,8 @@
 // canvas and the settings panel to the draft on the server. Every edit is
 // saved to the draft; shoppers see it after Publish.
 import { DraftApi } from './api';
-import { Canvas } from './canvas';
+import { Canvas, stepKey } from './canvas';
+import { Outline } from './outline';
 import { Panel } from './panel';
 
 const root = document.getElementById('builder');
@@ -17,8 +18,12 @@ const api = new DraftApi(root.dataset.baseUrl, state, (next) => {
     state = next;
     render();
 });
-const canvas = new Canvas($('[data-canvas]'), { select, move, add, load: selectLinked });
+const canvas = new Canvas($('[data-canvas]'), { select, move, add, step, load: selectLinked });
 const panel = new Panel($('[data-panel]'), $('[data-panel-empty]'), { change, action });
+const outline = new Outline($('[data-outline-list]'), {
+    select: (uid) => { canvas.reveal(uid); select(uid); },
+    move: (uid, before) => canvas.move(uid, before && canvas.find(before)),
+});
 
 const block = (uid) => state.blocks.find((b) => b.uid === uid);
 
@@ -40,6 +45,8 @@ function render() {
         const button = $(`[data-block-action="${name}"]`);
         if (button) button.disabled = disabled;
     };
+    outline.render(state.blocks, panel.uid);
+    $$('[data-step]').forEach((button) => { button.disabled = stopped || !state.steps[button.dataset.step]; });
     set('up', index <= 0);
     set('down', index === movable.length - 1);
 
@@ -142,6 +149,7 @@ function closePanel() {
     canvas.mark(null);
     panel.clear();
     unsaved = null;
+    outline.render(state.blocks, null);
 }
 
 async function change(uid, data) {
@@ -195,6 +203,16 @@ async function action(uid, name) {
         $('[data-block-action="toggle"]').textContent = enabled ? 'Show' : 'Hide';
         pinned ? canvas.reload() : canvas.replace(uid, result.html);
     }
+    if (name === 'duplicate') {
+        await settle();
+        if (!mayLeavePanel()) return;
+        const uids = canvas.uids;
+        const result = await send('POST', `blocks/${uid}/duplicate`);
+        if (!result) return;
+        canvas.insert(result.html, uids[uids.indexOf(uid) + 1] ?? null);
+        canvas.reveal(result.uid);
+        await openPanel(result.uid);
+    }
     if (name === 'delete') {
         if (!confirm(`Delete this ${label} block?`)) return;
         await settle();
@@ -205,6 +223,32 @@ async function action(uid, name) {
         render();
     }
 }
+
+/** Undo or redo the last change of the draft. */
+async function step(name) {
+    await settle();
+    if (unsaved) {
+        // The refused edit is what Undo takes back.
+        if (name === 'undo' && panel.uid) await openPanel(panel.uid);
+        unsaved = null;
+        alertUser(null);
+        return render();
+    }
+    if (!state.steps[name] || !await send('POST', name)) return;
+    const uid = panel.uid;
+    canvas.reload();
+    if (uid && block(uid)) await openPanel(uid);
+    else if (uid) closePanel();
+    status(name === 'undo' ? 'Undone.' : 'Done again.');
+}
+
+$$('[data-step]').forEach((button) => button.addEventListener('click', () => step(button.dataset.step)));
+document.addEventListener('keydown', (e) => {
+    const name = stepKey(e);
+    if (!name) return;
+    e.preventDefault();
+    step(name);
+});
 
 /** Publish, undo or discard. A 409 means live edits would be replaced: ask, then repeat with force. */
 async function run(name, force = false) {
@@ -241,7 +285,7 @@ async function run(name, force = false) {
 }
 
 const questions = {
-    discard: 'Discard all changes since the last publish? This can’t be undone.',
+    discard: 'Discard all changes since the last publish? Undo brings them back.',
     'undo-publish': 'Put the live page back to how it was before the last publish?',
 };
 

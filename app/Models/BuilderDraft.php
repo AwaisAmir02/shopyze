@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Unpublished page builder work on the homepage or one CMS page. blocks is an
@@ -30,6 +31,12 @@ class BuilderDraft extends Model
         'previous_blocks' => 'array',
         'last_published_at' => 'datetime',
     ];
+
+    /** Its undo and redo history (App\Services\Builder\DraftHistory). */
+    public function steps(): HasMany
+    {
+        return $this->hasMany(BuilderDraftStep::class);
+    }
 
     /** One block by uid, or null. */
     public function block(string $uid): ?array

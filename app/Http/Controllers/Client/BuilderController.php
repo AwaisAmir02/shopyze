@@ -107,6 +107,22 @@ class BuilderController extends Controller
         return $this->state($context, $draft, ['html' => $this->canvas->block($draft, $uid)]);
     }
 
+    public function duplicateBlock(Request $request, string $context, string $uid): JsonResponse
+    {
+        $context = BuilderContext::fromKey($context);
+        [$draft, $copy] = $this->drafts->duplicate($context, $this->revision($request), $uid);
+
+        return $this->state($context, $draft, ['uid' => $copy, 'html' => $this->canvas->block($draft, $copy)], 201);
+    }
+
+    /** Undo or redo a change of the draft. */
+    public function step(Request $request, string $context, string $direction): JsonResponse
+    {
+        $context = BuilderContext::fromKey($context);
+
+        return $this->state($context, $this->drafts->step($context, $this->revision($request), $direction === 'redo'));
+    }
+
     public function destroyBlock(Request $request, string $context, string $uid): JsonResponse
     {
         $context = BuilderContext::fromKey($context);
@@ -161,6 +177,7 @@ class BuilderController extends Controller
             'has_changes' => $this->drafts->hasChanges($draft),
             'live_changed' => $this->drafts->liveChanged($context, $draft),
             'can_undo' => $draft->previous_blocks !== null,
+            'steps' => $this->drafts->steps($draft),
             'last_published_at' => $draft->last_published_at?->toIso8601String(),
             'blocks' => array_map(fn (array $block) => [
                 'uid' => $block['uid'],

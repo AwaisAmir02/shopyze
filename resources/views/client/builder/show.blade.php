@@ -25,6 +25,13 @@
         <h1 class="text-sm font-bold text-ink truncate max-w-48">{{ $context->name() }}</h1>
         <p data-status role="status" class="text-xs text-muted mr-auto"></p>
 
+        <div class="flex gap-1" role="group" aria-label="History">
+            @foreach(['undo' => ['Undo', 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3', 'Ctrl+Z'], 'redo' => ['Redo', 'M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3', 'Ctrl+Shift+Z']] as $step => [$label, $icon, $keys])
+                <button type="button" data-step="{{ $step }}" title="{{ $label }} ({{ $keys }})" aria-label="{{ $label }}" class="p-1.5 rounded-lg border border-line text-ink hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $icon }}"/></svg>
+                </button>
+            @endforeach
+        </div>
         <div class="hidden lg:flex rounded-lg border border-line overflow-hidden text-xs font-semibold" role="group" aria-label="Preview size">
             <button type="button" data-device="desktop" aria-pressed="true" class="px-3 py-1.5 aria-pressed:bg-ink aria-pressed:text-white">Desktop</button>
             <button type="button" data-device="mobile" aria-pressed="false" class="px-3 py-1.5 aria-pressed:bg-ink aria-pressed:text-white">Mobile</button>
@@ -48,6 +55,9 @@
 
     <div class="flex-1 min-h-0 flex">
         <aside data-pane="blocks" class="hidden lg:block w-full lg:w-56 shrink-0 bg-white border-r border-line overflow-y-auto p-4">
+            <h2 class="text-xs font-bold text-muted">On this page</h2>
+            <p class="text-xs text-muted mt-1 mb-2">Click a section to edit it, drag it to move it.</p>
+            <div data-outline-list class="-mx-1 mb-4 pb-4 border-b border-line space-y-0.5"></div>
             <h2 class="text-xs font-bold text-muted">Blocks</h2>
             <p class="text-xs text-muted mt-1 mb-3">Drag onto the page, or click to add.</p>
             <div class="grid grid-cols-2 gap-2">

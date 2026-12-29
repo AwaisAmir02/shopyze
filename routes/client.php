@@ -153,7 +153,9 @@ Route::middleware(['auth:client'])->group(function () {
                 Route::post('blocks', 'storeBlock')->name('blocks.store');
                 Route::patch('blocks/{uid}', 'updateBlock')->name('blocks.update');
                 Route::delete('blocks/{uid}', 'destroyBlock')->name('blocks.destroy');
+                Route::post('blocks/{uid}/duplicate', 'duplicateBlock')->name('blocks.duplicate');
                 Route::post('reorder', 'reorder')->name('reorder');
+                Route::post('{direction}', 'step')->whereIn('direction', ['undo', 'redo'])->name('step');
                 Route::post('publish', 'publish')->name('publish');
                 Route::post('undo-publish', 'undoPublish')->name('undo-publish');
                 Route::post('discard', 'discard')->name('discard');

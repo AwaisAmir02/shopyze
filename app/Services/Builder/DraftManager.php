@@ -14,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Everything the page builder does to a page: open its draft, change blocks,
- * publish the draft to the live sections, undo that, or discard the draft.
+ * undo and redo that, publish the draft to the live sections, undo that, or
+ * discard the draft.
  * The storefront only ever reads live sections, so nothing shows to shoppers
  * before publish().
  *
@@ -29,6 +30,7 @@ class DraftManager
         private BlockRegistry $registry,
         private LiveSections $live,
         private BlockValidator $validator,
+        private DraftHistory $history,
     ) {
     }
 
@@ -48,7 +50,10 @@ class DraftManager
         ]);
 
         if (! $draft->wasRecentlyCreated && ! $this->hasChanges($draft) && $this->liveChanged($context, $draft)) {
-            return $this->discard($context, $draft->revision);
+            return $this->locked($context, $draft->revision, function (BuilderDraft $draft) use ($context) {
+                $this->restart($draft, $this->live->blocks($context));
+                $this->history->clear($draft);
+            });
         }
 
         return $draft;
@@ -79,9 +84,7 @@ class DraftManager
         $uid = 'n' . Str::lower(Str::random(12));
 
         $draft = $this->change($context, $revision, function (array $blocks) use ($block, $config, $uid, $before) {
-            if (count($blocks) >= self::MAX_BLOCKS) {
-                throw ValidationException::withMessages(['type' => 'A page can have at most ' . self::MAX_BLOCKS . ' blocks.']);
-            }
+            $this->requireRoom($blocks);
             if ($block->pinned() && collect($blocks)->contains(fn ($b) => $this->registry->find($b['type'])?->pinned())) {
                 throw ValidationException::withMessages(['type' => "This page already has a {$this->lower($block)}. Edit that one instead."]);
             }
@@ -102,6 +105,45 @@ class DraftManager
         });
 
         return [$draft, $uid];
+    }
+
+    /**
+     * A copy of a block, right after it.
+     *
+     * @return array{0: BuilderDraft, 1: string} the draft and the copy's uid
+     */
+    public function duplicate(BuilderContext $context, int $revision, string $uid): array
+    {
+        $copy = 'n' . Str::lower(Str::random(12));
+
+        $draft = $this->change($context, $revision, function (array $blocks) use ($uid, $copy) {
+            $this->requireRoom($blocks);
+            $index = $this->indexOf($blocks, $uid);
+            if ($this->registry->find($blocks[$index]['type'])?->pinned()) {
+                throw ValidationException::withMessages(['type' => 'A page has only one of these.']);
+            }
+            array_splice($blocks, $index + 1, 0, [['uid' => $copy, 'id' => null] + $blocks[$index]]);
+
+            return $blocks;
+        });
+
+        return [$draft, $copy];
+    }
+
+    /** Take back the draft's last change, or put it there again ($redo). Shoppers see nothing of it. */
+    public function step(BuilderContext $context, int $revision, bool $redo): BuilderDraft
+    {
+        return $this->locked($context, $revision, function (BuilderDraft $draft) use ($redo) {
+            if (! $this->history->step($draft, $redo)) {
+                throw ValidationException::withMessages(['step' => $redo ? 'There is nothing to redo.' : 'There is nothing to undo.']);
+            }
+        });
+    }
+
+    /** @return array{undo: bool, redo: bool} */
+    public function steps(BuilderDraft $draft): array
+    {
+        return $this->history->available($draft);
     }
 
     /**
@@ -140,7 +182,7 @@ class DraftManager
             $blocks[$index] = array_merge($blocks[$index], $values);
 
             return $blocks;
-        });
+        }, "{$uid}:" . implode(',', array_keys($values)));
     }
 
     public function remove(BuilderContext $context, int $revision, string $uid): BuilderDraft
@@ -169,7 +211,9 @@ class DraftManager
     public function discard(BuilderContext $context, int $revision): BuilderDraft
     {
         return $this->locked($context, $revision, function (BuilderDraft $draft) use ($context) {
+            $before = $draft->blocks;
             $this->restart($draft, $this->live->blocks($context));
+            $this->remember($draft, $before);
         });
     }
 
@@ -215,9 +259,11 @@ class DraftManager
                 throw BuilderConflict::liveChanged();
             }
 
+            $before = $draft->blocks;
             $hadChanges = $this->hasChanges($draft);
             $blocks = $this->live->replace($context, $draft->previous_blocks, restoreIds: true);
             $this->restart($draft, $blocks, keepBlocks: $hadChanges);
+            $this->remember($draft, $before);
             $draft->previous_blocks = null;
 
             ActivityLog::log('builder.publish_undone', "Undid the last publish of \"{$context->name()}\"", $context->page);
@@ -263,12 +309,29 @@ class DraftManager
         }
     }
 
-    /** Apply $edit to the block list. */
-    private function change(BuilderContext $context, int $revision, Closure $edit): BuilderDraft
+    /** Apply $edit to the block list. Changes with the same $mergeKey shortly after each other are undone together. */
+    private function change(BuilderContext $context, int $revision, Closure $edit, ?string $mergeKey = null): BuilderDraft
     {
-        return $this->locked($context, $revision, function (BuilderDraft $draft) use ($edit) {
-            $draft->blocks = $this->live->pinnedFirst($edit($draft->blocks));
+        return $this->locked($context, $revision, function (BuilderDraft $draft) use ($edit, $mergeKey) {
+            $before = $draft->blocks;
+            $draft->blocks = $this->live->pinnedFirst($edit($before));
+            $this->remember($draft, $before, $mergeKey);
         });
+    }
+
+    /** Make the change since $before one that can be undone, if it is one. */
+    private function remember(BuilderDraft $draft, array $before, ?string $mergeKey = null): void
+    {
+        if ($this->live->fingerprint($before) !== $this->live->fingerprint($draft->blocks)) {
+            $this->history->push($draft, $before, $mergeKey);
+        }
+    }
+
+    private function requireRoom(array $blocks): void
+    {
+        if (count($blocks) >= self::MAX_BLOCKS) {
+            throw ValidationException::withMessages(['type' => 'A page can have at most ' . self::MAX_BLOCKS . ' blocks.']);
+        }
     }
 
     /** Run $work on the draft, locked and at the expected revision, then save it as the next one. */

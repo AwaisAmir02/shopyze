@@ -11,6 +11,9 @@
             <button type="button" data-block-action="down" class="px-2 py-1 rounded border border-line hover:bg-surface disabled:opacity-40" title="Move down" aria-label="Move down">↓</button>
         @endunless
         <button type="button" data-block-action="toggle" class="px-2 py-1 rounded border border-line hover:bg-surface">{{ $block['is_enabled'] ? 'Hide' : 'Show' }}</button>
+        @if($type && ! $type->pinned())
+            <button type="button" data-block-action="duplicate" class="px-2 py-1 rounded border border-line hover:bg-surface">Duplicate</button>
+        @endif
         <button type="button" data-block-action="delete" class="ml-auto px-2 py-1 rounded text-rose-600 hover:bg-rose-50">Delete</button>
     </div>
 </div>
