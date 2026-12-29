@@ -29,24 +29,61 @@ After **any** `.env` change: `php artisan optimize:clear && php artisan optimize
 
 ## 3. Deploy commands
 
+> **The order matters: maintenance mode, backup, new code, build, migrations, back online.** New code on the old database answers every page of every store with an error 500 (the storefront reads tables that the migrations create). In maintenance mode visitors get a short "Service Unavailable" page (503) instead, and search engines come back later.
+
+On the server, from the app folder:
+
+1. **Maintenance mode.**
+
+   ```bash
+   php artisan down --render=errors::503 --retry=60
+   ```
+
+2. **Back up the database**, every time there are new migrations. Do it now, while nobody can place an order. `2026_12_29_000006_create_shared_sales_tables` copies the theme prices and purchases to new tables and then **drops the old ones** (`theme_listings`, `theme_purchases`), and MySQL can't undo half a migration. Fill in the names from `.env`; it asks for the password:
+
+   ```bash
+   mysqldump --single-transaction --no-tablespaces -h <DB_HOST> -u <DB_USERNAME> -p <DB_DATABASE> > ~/backup-$(date +%F-%H%M).sql
+   ls -lh ~/backup-*.sql                                    # not empty
+   tail -n 1 "$(ls -t ~/backup-*.sql | head -n 1)"          # says "Dump completed"
+   ```
+
+   Keep it outside the app folder: it holds customers' details. Without SSH, export the database in phpMyAdmin. If the code is uploaded rather than pulled, also keep a copy of the old code.
+
+3. **New code, build, migrations, back online.**
+
+   ```bash
+   bash deploy.sh
+   ```
+
+   With git it fetches the new code itself (don't run `git pull` first). Without git, upload the code now, after steps 1 and 2, and then run it. It ends with `php artisan up`, only when everything before that worked.
+
+**The first deploy with this script:** the `deploy.sh` still on the server is the old one, which doesn't fetch the code or end maintenance mode. After steps 1 and 2 run `git pull --ff-only` (or upload), and then `bash deploy.sh`.
+
+**If it stops halfway**, the site stays in maintenance mode on purpose. Fix what it says and run `bash deploy.sh` again. To go back instead: put the old code back, restore the backup (`mysql -h <DB_HOST> -u <DB_USERNAME> -p <DB_DATABASE> < ~/backup-....sql`), run `composer install --no-dev --optimize-autoloader`, build, `php artisan optimize:clear && php artisan optimize`, and `php artisan up`.
+
+While the site is down no scheduled task or queued email runs, and payment webhooks are refused; all of it catches up afterwards (`payments:check` asks about payments whose webhook was missed).
+
 > **MANDATORY on every deploy: build the front-end assets.** Run `npm run build` after every deploy, however small the change. A deploy is not complete until `php artisan assets:verify` prints "Front-end assets OK".
 >
 > `public/build` is gitignored, so pulling or uploading code never updates it. A stale build makes pages that use a newer asset return 500 with "Unable to locate file in Vite manifest". This happened in production with `resources/js/editor.js`, breaking Pages → Add, Blog → Add/Edit and Sections → Add/Edit.
 >
-> The simplest way is `bash deploy.sh` on the server. It runs the steps below that are needed every time, and it stops at the first failure. If the server has no Node/npm, run `npm ci && npm run build` locally, upload the **whole** `public/build/` folder, then run `bash deploy.sh`.
+> `deploy.sh` does this. If the server has no Node/npm, run `npm ci && npm run build` locally on the same code and upload the **whole** `public/build/` folder after step 2, then run `bash deploy.sh`.
 
-The steps, one by one:
+What `deploy.sh` runs, and the few commands needed only once:
 
 ```bash
+php artisan down --render=errors::503 --retry=60   # FIRST, before the new code
+git fetch && git merge --ff-only @{upstream}       # or upload the code
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build        # MANDATORY every deploy (or build locally and upload all of public/build/)
 php artisan assets:verify      # MANDATORY: fails if public/build is missing or older than the code
-php artisan migrate --force    # adds password-reset token tables, remember_token columns, custom-domain
+php artisan migrate --force    # AFTER the backup. Adds password-reset token tables, remember_token columns, custom-domain
                                # verification columns (run the custom-domain check in section 5 FIRST)
 php artisan storage:link       # once per server: public/storage -> storage/app/public (see below)
 php artisan pages:seed-defaults   # once, after the migration that adds CMS pages (see below)
 php artisan nav:seed-defaults     # once, after the migration that adds menus (see below)
-php artisan optimize           # config/route/view cache — safe now that routing is host-independent
+php artisan optimize:clear && php artisan optimize   # config/route/view cache — safe now that routing is host-independent
+php artisan up                 # LAST
 ```
 
 **`storage:link` is required.** Uploaded logos, banners and favicons are saved under `storage/app/public/uploads/<store id>/` and served from `/storage/...`. That URL only works through the `public/storage` link. The link is gitignored, so it is never part of a deploy and must be created on the server once:
