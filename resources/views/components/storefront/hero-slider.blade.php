@@ -19,14 +19,14 @@
 <div class="relative overflow-hidden shadow-lg bg-slate-900 min-h-[380px] sm:min-h-[440px] flex items-center mb-16">
     <div class="absolute inset-0 w-full h-full">
         @foreach($slides as $idx => $slide)
-            <div class="hero-slide absolute inset-0 transition-opacity duration-700 ease-in-out {{ $idx === 0 ? 'opacity-100' : 'opacity-0' }}" data-index="{{ $idx }}">
+            <div class="hero-slide absolute inset-0 flex items-center transition-opacity duration-700 ease-in-out {{ $idx === 0 ? 'opacity-100' : 'opacity-0' }}" data-index="{{ $idx }}">
                 @if(!empty($slide['image_url']))
                     <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{{ $slide['image_url'] }}');"></div>
                 @else
                     <div class="absolute inset-0 bg-brand-primary" style="background-color: var(--brand-primary);"></div>
                 @endif
                 <div class="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/50 to-transparent"></div>
-                <div class="max-w-xl mx-8 sm:mx-16 relative z-10 text-white space-y-4">
+                <div class="w-full max-w-xl mx-8 sm:mx-16 relative z-10 text-white space-y-4">
                     @if(!empty($slide['heading']))
                         <h1 class="text-3xl sm:text-5xl font-black leading-tight tracking-tight">{{ $slide['heading'] }}</h1>
                     @endif
