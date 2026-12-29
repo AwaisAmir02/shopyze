@@ -327,6 +327,8 @@ class SafepayGatewayTest extends StoreTestCase
 
         $schedule = collect(app(Schedule::class)->events())->filter(fn ($event) => str_contains($event->command, 'payments:check'))
             ->mapWithKeys(fn ($event) => [trim(strstr($event->command, 'payments:check')) => $event->expression])->all();
+        $check = collect(app(Schedule::class)->events())->first(fn ($event) => str_ends_with($event->command, 'payments:check'));
+        $this->assertSame([true, 30], [$check->withoutOverlapping, $check->expiresAt], 'a killed run blocks the next ones for minutes, not a day');
         $this->assertSame(['payments:check' => '*/10 * * * *', 'payments:check --paid' => '0 4 * * *'], $schedule);
     }
 
