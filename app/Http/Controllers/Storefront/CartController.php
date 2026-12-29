@@ -10,6 +10,7 @@ use App\Plugins\StorePlugins;
 use App\Services\Checkout\AbandonedCheckouts;
 use App\Services\Checkout\Bag;
 use App\Services\Storefront\ShopEvent;
+use App\Support\Currency;
 use Illuminate\Http\Request;
 
 class CartController extends Controller
@@ -214,7 +215,9 @@ class CartController extends Controller
         $subtotal = 0;
 
         foreach ($cart as $key => $item) {
-            $lineTotal = $item['price'] * $item['qty'];
+            // In the shopper's currency: this is only read, the order is worked out again.
+            $price = Currency::convert($item['price']);
+            $lineTotal = $price * $item['qty'];
             $subtotal += $lineTotal;
             $itemCount += $item['qty'];
 
@@ -223,7 +226,7 @@ class CartController extends Controller
                 'name' => $item['name'],
                 'variant_name' => $item['variant_name'],
                 'image' => $item['image'],
-                'price' => (float) $item['price'],
+                'price' => (float) $price,
                 'qty' => (int) $item['qty'],
                 'line_total' => (float) $lineTotal,
             ];

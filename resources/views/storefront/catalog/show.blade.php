@@ -76,9 +76,9 @@
 
                 <!-- Price and dynamic calculator -->
                 <div class="pt-2 border-t border-slate-100 flex items-baseline gap-2">
-                    <span class="text-3xl font-black text-slate-950">{{ \App\Support\Currency::prefix() }}<span id="final-price">{{ number_format($product->price, 2) }}</span></span>
+                    <span class="text-3xl font-black text-slate-950">{{ \App\Support\Currency::prefix(\App\Support\Currency::shown()) }}<span id="final-price">{{ number_format(\App\Support\Currency::convert($product->price), 2) }}</span></span>
                     @if($product->hasDiscount())
-                        <span class="text-lg text-slate-400 line-through"><span class="sr-only">Was </span>{{ \App\Support\Currency::prefix() }}<span id="compare-price">{{ number_format($product->compare_at_price, 2) }}</span></span>
+                        <span class="text-lg text-slate-400 line-through"><span class="sr-only">Was </span>{{ \App\Support\Currency::prefix(\App\Support\Currency::shown()) }}<span id="compare-price">{{ number_format(\App\Support\Currency::convert($product->compare_at_price), 2) }}</span></span>
                         <span class="px-2 py-0.5 bg-rose-500 text-white text-xs font-bold rounded-md">Sale</span>
                     @endif
                     <span id="adjustment-label" class="text-xs font-medium text-slate-400 hidden">Adjusted Price</span>
@@ -98,7 +98,9 @@
                         $defaultVariant = $product->variants->first();
                         $colorGroups = $product->variants->filter->isColor()->groupBy('name');
                         $textVariants = $product->variants->reject->isColor();
-                        $adjust = fn ($v) => $v->price_adjustment != 0 ? ' (' . ($v->price_adjustment > 0 ? '+' : '-') . \App\Support\Currency::format(abs($v->price_adjustment)) . ')' : '';
+                        // In the shopper's currency: the difference of two converted prices, so that it adds up to what the bag says.
+                        $shift = fn ($v) => \App\Support\Currency::isConverted() ? round(\App\Support\Currency::convert($product->price + $v->price_adjustment) - \App\Support\Currency::convert($product->price), 2) : $v->price_adjustment;
+                        $adjust = fn ($v) => $v->price_adjustment != 0 ? ' (' . ($v->price_adjustment > 0 ? '+' : '-') . \App\Support\Currency::format(abs($shift($v)), \App\Support\Currency::shown()) . ')' : '';
                     @endphp
                     <input type="hidden" name="variant_id" id="variant_id" value="{{ $defaultVariant->id }}">
                     <div class="space-y-4">
@@ -107,7 +109,7 @@
                                 <span class="block text-xs font-bold text-slate-700 uppercase tracking-wider">{{ $groupName }}</span>
                                 <div class="flex flex-wrap gap-2.5">
                                     @foreach($swatches as $v)
-                                        <button type="button" data-variant-swatch data-variant-id="{{ $v->id }}" data-adjustment="{{ $v->price_adjustment }}"
+                                        <button type="button" data-variant-swatch data-variant-id="{{ $v->id }}" data-adjustment="{{ $shift($v) }}"
                                             title="{{ $v->value . $adjust($v) }}" aria-label="{{ $v->name }} {{ $v->value . $adjust($v) }}" aria-pressed="{{ $v->is($defaultVariant) ? 'true' : 'false' }}"
                                             class="w-8 h-8 rounded-full border border-slate-300 shadow-sm transition-all {{ $v->is($defaultVariant) ? 'ring-2 ring-offset-2 ring-indigo-600' : 'hover:scale-110' }}"
                                             style="background-color: {{ $v->value }}"></button>
@@ -123,7 +125,7 @@
                                         <option value="" data-adjustment="0" @selected($defaultVariant->isColor())>{{ $defaultVariant->isColor() ? 'Color chosen above' : 'Choose…' }}</option>
                                     @endif
                                     @foreach($textVariants as $v)
-                                        <option value="{{ $v->id }}" data-adjustment="{{ $v->price_adjustment }}" @selected($v->is($defaultVariant))>{{ $v->name }}: {{ $v->value . $adjust($v) }}</option>
+                                        <option value="{{ $v->id }}" data-adjustment="{{ $shift($v) }}" @selected($v->is($defaultVariant))>{{ $v->name }}: {{ $v->value . $adjust($v) }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -193,7 +195,7 @@
                                 {{ $rel->name }}
                             </a>
                             <div class="flex items-center justify-between pt-1">
-                                <span class="text-sm font-black text-slate-950">@money($rel->price)</span>
+                                <span class="text-sm font-black text-slate-950">@price($rel->price)</span>
                             </div>
                         </div>
                     </div>
@@ -205,7 +207,7 @@
 
 <!-- Price updates & Gallery Scripts -->
 <script>
-    const basePrice = {{ $product->price }};
+    const basePrice = {{ \App\Support\Currency::convert($product->price) }};
     const finalPriceElement = document.getElementById('final-price');
     const adjustmentLabel = document.getElementById('adjustment-label');
     const variantInput = document.getElementById('variant_id');
@@ -278,7 +280,7 @@
         finalPriceElement.textContent = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         @if($product->hasDiscount())
         // The option changes the old price by as much as the new one.
-        document.getElementById('compare-price').textContent = ({{ $product->compare_at_price }} + adjustment).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById('compare-price').textContent = ({{ \App\Support\Currency::convert($product->compare_at_price) }} + adjustment).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         @endif
         if (adjustment !== 0) {
             adjustmentLabel.classList.remove('hidden');

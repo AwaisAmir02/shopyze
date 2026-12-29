@@ -52,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // @money($amount): an amount in the current store's currency ("Rs 1,500.00").
         // Order amounts use $order->money() instead (the order's own currency).
+        // @price($amount): the same for shoppers, in the currency they chose.
+        \Illuminate\Support\Facades\Blade::directive('price', fn (string $expression) => "<?php echo e(\\App\\Support\\Currency::price({$expression})); ?>");
         \Illuminate\Support\Facades\Blade::directive('money', fn (string $expression) => "<?php echo e(\\App\\Support\\Currency::format({$expression})); ?>");
 
         // The store's menus: header (also the menu drawer) and footer (empty: the standard columns).

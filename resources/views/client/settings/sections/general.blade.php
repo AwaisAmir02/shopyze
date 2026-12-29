@@ -13,7 +13,9 @@
         </div>
     </div>
 
-    @php($currentCurrency = \App\Support\Currency::current())
+    @php
+        $currentCurrency = \App\Support\Currency::current();
+    @endphp
     <div id="currency" class="bg-white border border-line rounded-2xl overflow-hidden p-6 sm:p-8 space-y-4">
         <div>
             <h3 class="text-base font-bold text-ink">Currency</h3>
@@ -41,3 +43,5 @@
             <p class="text-sm text-ink" data-currency-readonly>{{ $currentCurrency }} ({{ \App\Support\Currency::symbol($currentCurrency) }}) · only the store owner can change it.</p>
         @endif
     </div>
+
+    @include('client.settings.sections.currencies')

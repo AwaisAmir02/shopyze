@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Services\Storefront\Seo;
 use App\Services\Storefront\SectionRenderer;
 use App\Models\Wishlist;
+use App\Support\Currency;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
@@ -103,7 +104,20 @@ class CatalogController extends Controller
             $query->where('category_id', $category->id);
         }
 
-        $products = $query->orderBy('created_at', 'desc')->paginate(12);
+        // Typed in the currency the shopper sees.
+        $rate = Currency::extras()[Currency::shown()]['rate'] ?? 1;
+        foreach (['price_min' => '>=', 'price_max' => '<='] as $key => $is) {
+            if (is_numeric($request->input($key))) {
+                $query->where('price', $is, round($request->input($key) / $rate, 2));
+            }
+        }
+        match ($request->input('sort')) {
+            'price_low' => $query->orderBy('price'),
+            'price_high' => $query->orderByDesc('price'),
+            default => null,
+        };
+
+        $products = $query->orderBy('created_at', 'desc')->paginate(12)->withQueryString();
         $categories = Category::all();
         $currentCategory = $category;
         $wishlistProductIds = $this->wishlistProductIds();

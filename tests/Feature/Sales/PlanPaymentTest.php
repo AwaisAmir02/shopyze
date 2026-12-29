@@ -57,7 +57,7 @@ class PlanPaymentTest extends StoreTestCase
         foreach ([['paid_amount' => '0'], ['paid_amount' => '-5'], ['paid_amount' => 'x'], ['paid_amount' => '1.234'], ['paid_amount' => '500', 'is_trial' => '1']] as $data) {
             $this->save($data)->assertSessionHasErrors('paid_amount');
         }
-        $this->save(['paid_amount' => '5', 'paid_currency' => 'EUR'])->assertSessionHasErrors('paid_currency');
+        $this->save(['paid_amount' => '5', 'paid_currency' => 'XYZ'])->assertSessionHasErrors('paid_currency');
         $this->assertDatabaseCount('subscription_invoices', 0);
         $this->assertSame($before, Subscription::where('tenant_id', $this->tenant->id)->sole()->getAttributes());
     }

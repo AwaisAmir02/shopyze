@@ -38,13 +38,42 @@ class SettingsController extends Controller
 
         $tenant = app('tenant');
         $old = Currency::current($tenant);
+        $hadOthers = Currency::extras() !== [];
         $tenant->update(['currency_code' => $data['currency_code']]);
 
         if ($old !== $data['currency_code']) {
+            // The rates were for one unit of the old currency.
+            $tenant->update(['currencies' => null]);
             ActivityLog::log('settings.currency', "Changed store currency from {$old} to {$data['currency_code']}", $tenant);
         }
 
-        return redirect()->route('client.settings.index')->with('success', 'Currency set to ' . $data['currency_code'] . '. Prices now show as ' . Currency::format(1500, $data['currency_code']) . '.');
+        return redirect()->route('client.settings.index')->with('success', 'Currency set to ' . $data['currency_code'] . '. Prices now show as ' . Currency::format(1500, $data['currency_code']) . '.'
+            . ($hadOthers && $old !== $data['currency_code'] ? ' Enter the rates of your other currencies again.' : ''));
+    }
+
+    /** The other currencies shoppers can see prices in, with the store's own rates (owner only). */
+    public function currencies(Request $request)
+    {
+        abort_unless(auth('client')->user()?->hasRole('Owner'), 403, 'Only the store owner can change the currencies.');
+
+        $others = array_values(array_diff(Currency::codes(), [Currency::current()]));
+        $rows = $request->validate([
+            'currencies' => ['required', 'array:' . implode(',', $others)],
+            'currencies.*.on' => 'nullable|boolean',
+            'currencies.*.rate' => 'required_if_accepted:currencies.*.on|nullable|numeric|min:0.000001|max:1000000',
+            'currencies.*.round' => ['nullable', Rule::in(array_map('strval', array_keys(Currency::ROUNDING)))],
+        ], ['currencies.*.rate.required_if_accepted' => 'Enter a rate for every currency you ticked.'])['currencies'];
+
+        $extras = array_map(
+            fn ($row) => ['rate' => (float) $row['rate'], 'round' => (float) ($row['round'] ?? 0.01)],
+            array_filter($rows, fn ($row) => ! empty($row['on']))
+        );
+        app('tenant')->update(['currencies' => $extras ?: null]);
+        ActivityLog::log('settings.currencies', 'Other currencies: ' . (implode(', ', array_keys($extras)) ?: 'none'), app('tenant'));
+
+        return redirect()->to(route('client.settings.index') . '#currencies')->with('success', $extras
+            ? 'Saved. Shoppers can now choose ' . implode(', ', Currency::choices()) . '.'
+            : 'Saved. Prices are shown in ' . Currency::current() . ' only.');
     }
 
     /** The delivery options shoppers choose from: the submitted rows replace the saved ones. */

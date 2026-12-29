@@ -109,7 +109,8 @@ class CheckoutController extends Controller
 
         $totals = CartTotals::of($cart, ShippingMethod::findOrFail($data['shipping_method_id']), strtoupper($data['country_code']), $this->usableCoupon($cart), $this->giftCard()?->problem() ? null : $this->giftCard())->toArray();
 
-        return response()->json(array_map(fn ($amount) => Currency::format($amount), $totals));
+        return response()->json(array_map(fn ($amount) => Currency::format($amount), $totals)
+            + (Currency::isConverted() ? ['about' => Currency::price($totals['due'])] : []));
     }
 
     /** The coupon applied in this browser, as it is now. */

@@ -193,10 +193,10 @@
                             <div class="flex items-center justify-between border-t border-slate-50 pt-2 shrink-0">
                                 <div class="flex flex-col">
                                     @if($hasDiscount)
-                                        <span class="text-[10px] text-slate-400 line-through">@money($originalPrice)</span>
-                                        <span class="text-base font-extrabold text-rose-600">@money($p->price)</span>
+                                        <span class="text-[10px] text-slate-400 line-through">@price($originalPrice)</span>
+                                        <span class="text-base font-extrabold text-rose-600">@price($p->price)</span>
                                     @else
-                                        <span class="text-base font-extrabold text-slate-900">@money($p->price)</span>
+                                        <span class="text-base font-extrabold text-slate-900">@price($p->price)</span>
                                     @endif
                                 </div>
 
@@ -290,7 +290,7 @@
                             </div>
 
                             <div class="flex items-center justify-between border-t border-slate-50 pt-2 shrink-0">
-                                <span class="text-base font-extrabold text-slate-900">@money($p->price)</span>
+                                <span class="text-base font-extrabold text-slate-900">@price($p->price)</span>
                                 <a href="{{ route('storefront.catalog.show', $p->slug) }}" class="p-2 rounded-xl bg-accent-light text-accent hover:bg-accent hover:text-white transition-colors" title="Select Options">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
                                 </a>
@@ -444,7 +444,7 @@
 
                     <!-- Price range -->
                     <div class="space-y-3 pt-4 border-t border-slate-50">
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Price Range ({{ \App\Support\Currency::symbol(\App\Support\Currency::current()) }})</label>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Price Range ({{ \App\Support\Currency::symbol(\App\Support\Currency::shown()) }})</label>
                         <div class="grid grid-cols-2 gap-2">
                             <div>
                                 <input type="number" name="price_min" placeholder="Min" value="{{ request('price_min') }}" min="0" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-accent focus:outline-none">
@@ -528,7 +528,7 @@
                             </div>
 
                             <div class="flex items-center justify-between border-t border-slate-50 pt-2 shrink-0">
-                                <span class="text-base font-extrabold text-slate-900">@money($p->price)</span>
+                                <span class="text-base font-extrabold text-slate-900">@price($p->price)</span>
                                 <a href="{{ route('storefront.catalog.show', $p->slug) }}" class="p-2 rounded-xl bg-accent-light text-accent hover:bg-accent hover:text-white transition-colors" title="Select Options">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
                                 </a>

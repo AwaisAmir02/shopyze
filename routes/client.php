@@ -139,6 +139,7 @@ Route::middleware(['auth:client'])->group(function () {
         Route::put('settings/shipping', [SettingsController::class, 'shipping'])->name('settings.shipping');
         Route::put('settings/tax', [SettingsController::class, 'tax'])->name('settings.tax');
         Route::put('settings/currency', [SettingsController::class, 'currency'])->name('settings.currency');
+        Route::put('settings/currencies', [SettingsController::class, 'currencies'])->name('settings.currencies');
     });
 
     // Support tickets raised with Shopyze

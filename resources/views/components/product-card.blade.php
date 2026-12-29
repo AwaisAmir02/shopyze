@@ -62,10 +62,10 @@
         <div class="space-y-2.5 pt-2 border-t border-slate-50">
             <div class="flex items-baseline gap-2">
                 @if($hasDiscount)
-                    <span class="text-base font-extrabold text-rose-600">@money($product->price)</span>
-                    <span class="text-[11px] text-slate-400 line-through">@money($product->compare_at_price)</span>
+                    <span class="text-base font-extrabold text-rose-600">@price($product->price)</span>
+                    <span class="text-[11px] text-slate-400 line-through">@price($product->compare_at_price)</span>
                 @else
-                    <span class="text-base font-extrabold text-slate-900">@money($product->price)</span>
+                    <span class="text-base font-extrabold text-slate-900">@price($product->price)</span>
                 @endif
             </div>
 

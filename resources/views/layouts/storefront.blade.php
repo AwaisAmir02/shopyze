@@ -133,6 +133,7 @@
         <!-- Payment Icons & Copyright -->
 @include('storefront.footer.bottom')
 @endif
+@include('storefront.partials.currency-switcher')
     </footer>
 
     <x-storefront.cart-drawer />
@@ -167,8 +168,8 @@
                 setTimeout(function() { drawer.classList.add('hidden'); }, 300);
             };
 
-            // Same output as App\Support\Currency::format() in the store's currency.
-            var moneyPrefix = @js(\App\Support\Currency::prefix());
+            // Same output as App\Support\Currency::format() in the shopper's currency.
+            var moneyPrefix = @js(\App\Support\Currency::prefix(\App\Support\Currency::shown()));
             function formatMoney(n) {
                 return moneyPrefix + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             }

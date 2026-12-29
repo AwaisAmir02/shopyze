@@ -119,6 +119,9 @@
                             <span>Total to Pay:</span>
                             <span data-total="{{ $giftCard ? 'due' : 'total' }}">{{ $totals['due'] === null ? '-' : \App\Support\Currency::format($totals['due']) }}</span>
                         </div>
+                        @if(\App\Support\Currency::isConverted())
+                            <p class="text-slate-500 mt-1">You pay in {{ \App\Support\Currency::current() }}. That is about <span data-total="about">{{ $totals['due'] === null ? '-' : \App\Support\Currency::price($totals['due']) }}</span>.</p>
+                        @endif
                         <p data-total-note class="text-slate-500 mt-1" @if($totals['total'] !== null) hidden @endif>Choose a delivery option and enter your 2-letter country code to see the total.</p>
                     </div>
 
@@ -263,7 +266,7 @@
         }
 
         function show(totals, message) {
-            ['shipping', 'tax', 'total', 'gift_card', 'due'].forEach(function(key) { put(key, totals ? totals[key] : '-'); });
+            ['shipping', 'tax', 'total', 'gift_card', 'due'{!! \App\Support\Currency::isConverted() ? ", 'about'" : '' !!}].forEach(function(key) { put(key, totals ? totals[key] : '-'); });
             notes.forEach(function(note) {
                 note.textContent = message || '';
                 note.hidden = !message;

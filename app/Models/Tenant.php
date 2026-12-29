@@ -11,6 +11,7 @@ class Tenant extends Model
     protected $fillable = [
         'name',
         'currency_code',
+        'currencies',
         'slug',
         'status',
         'plan_id',
@@ -57,6 +58,7 @@ class Tenant extends Model
 
     protected $casts = [
         'banner_images' => 'array',
+        'currencies' => 'array',
         'theme_settings' => 'array',
         'announcement_bar_enabled' => 'boolean',
         'offer_marquee_enabled' => 'boolean',
