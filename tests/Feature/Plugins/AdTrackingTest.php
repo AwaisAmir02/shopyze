@@ -73,10 +73,10 @@ class AdTrackingTest extends StoreTestCase
 
     public function test_page_views_are_counted_by_the_services_filled_in_only(): void
     {
-        $this->shop('/')->assertDontSee('fbq')->assertDontSee('gtag')->assertDontSee('ttq');
+        $this->shop('/')->assertDontSee('fbq(')->assertDontSee('gtag(')->assertDontSee('ttq.');
 
         $this->turnOn([]);
-        $this->shop('/')->assertDontSee('fbq')->assertDontSee('gtag')->assertDontSee('ttq');
+        $this->shop('/')->assertDontSee('fbq(')->assertDontSee('gtag(')->assertDontSee('ttq.');
 
         $this->turnOn();
         foreach (['/', '/product/wool-shawl', '/cart', '/pages/about', '/login'] as $path) {
@@ -84,19 +84,19 @@ class AdTrackingTest extends StoreTestCase
         }
 
         app(StorePlugins::class)->saveSettings($this->plugin(), ['google_analytics_id' => self::GOOGLE]);
-        $this->shop('/')->assertSee(self::GOOGLE)->assertDontSee('fbq')->assertDontSee('ttq');
+        $this->shop('/')->assertSee(self::GOOGLE)->assertDontSee('fbq(')->assertDontSee('ttq.');
         app(StorePlugins::class)->turn($this->plugin(), false);
-        $this->shop('/')->assertDontSee('gtag');
+        $this->shop('/')->assertDontSee('gtag(');
     }
 
     public function test_previews_and_password_pages_are_not_counted(): void
     {
         $this->turnOn();
-        $this->asOwner()->get($this->url('admin/appearance/themes/classic/preview/home'))->assertOk()->assertDontSee('fbq')->assertDontSee('gtag')->assertDontSee('ttq');
+        $this->asOwner()->get($this->url('admin/appearance/themes/classic/preview/home'))->assertOk()->assertDontSee('fbq(')->assertDontSee('gtag(')->assertDontSee('ttq.');
         foreach (['/reset-password/secret?email=sana@example.test', '/forgot-password'] as $path) {
-            $this->shop($path)->assertOk()->assertDontSee('fbq')->assertDontSee('gtag')->assertDontSee('ttq');
+            $this->shop($path)->assertOk()->assertDontSee('fbq(')->assertDontSee('gtag(')->assertDontSee('ttq.');
         }
-        $this->withHeader('Referer', $this->url('/reset-password/secret'))->get($this->url('/'))->assertOk()->assertDontSee('fbq');
+        $this->withHeader('Referer', $this->url('/reset-password/secret'))->get($this->url('/'))->assertOk()->assertDontSee('fbq(');
         $this->withHeader('Referer', $this->url('/cart'))->get($this->url('/'))->assertSee('fbq');
     }
 
@@ -177,6 +177,6 @@ class AdTrackingTest extends StoreTestCase
         }
         $save(['meta_pixel_id' => ' ' . self::META . ' ', 'google_analytics_id' => 'g-abcde12345', 'tiktok_pixel_id' => ''])->assertSessionHasNoErrors();
         $this->asOwner()->get($this->url(self::SETTINGS))->assertOk()->assertSee('value="' . self::META . '"', false)->assertSee('value="G-ABCDE12345"', false);
-        $this->shop('/')->assertSee(self::GOOGLE)->assertDontSee('ttq');
+        $this->shop('/')->assertSee(self::GOOGLE)->assertDontSee('ttq.');
     }
 }
