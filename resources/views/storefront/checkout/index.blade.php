@@ -139,6 +139,11 @@
                         <span class="font-bold text-slate-800 block">{{ $label }}</span>
                         <p class="text-slate-500 mt-1">{{ $text }}</p>
                         @endif
+                        @if(auth('customer')->user()?->company?->paysByInvoice())
+                            <label for="po_number" class="block font-semibold text-slate-600 border-t border-slate-200 mt-3 pt-3">PO number <span class="font-normal text-slate-500">(optional): it is printed on the invoice</span></label>
+                            <input type="text" name="po_number" id="po_number" maxlength="50" autocomplete="off" value="{{ old('po_number') }}"
+                                class="mt-1 w-full sm:max-w-60 px-3.5 py-2 border border-slate-200 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        @endif
                         {{-- Also here: on phones the order summary comes after the button. --}}
                         <div class="flex justify-between text-sm font-black text-slate-900 border-t border-slate-200 mt-3 pt-3">
                             <span>Total to Pay:</span>

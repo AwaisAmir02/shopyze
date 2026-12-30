@@ -273,6 +273,7 @@ class CheckoutController extends Controller
             'phone' => 'required|string|max:30',
             'address' => 'required|string',
             'country_code' => self::countryRule(),
+            'po_number' => 'nullable|string|max:50',
             // Optional: lets a guest create a usable account at checkout.
             'password' => ['nullable', 'confirmed', PasswordRule::min(8)],
         ] + self::deliveryRule($market = Market::of($request->input('country_code'))), ['shipping_method_id.in' => 'Choose how to deliver to this country.', 'country_code.in' => 'This store does not deliver to this country.']);
@@ -351,6 +352,7 @@ class CheckoutController extends Controller
                     'due_on' => $totals->due > 0 && $payment === Order::TERMS ? $company->dueOn() : null,
                     'company_id' => $company?->id,
                     'company_name' => $company?->name,
+                    'po_number' => $company?->paysByInvoice() ? $request->input('po_number') : null,
                     'shipping_address' => OrderWriter::address($request->name, $request->address, $request->country_code, $request->phone),
                 ], $market?->cart($cart) ?? $cart);
 

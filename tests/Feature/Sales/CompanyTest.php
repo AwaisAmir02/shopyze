@@ -132,6 +132,61 @@ class CompanyTest extends StoreTestCase
         $this->get($this->url('admin/orders?payment_status=overdue'))->assertDontSee($order->order_number);
     }
 
+    public function test_more_of_a_product_can_cost_less(): void
+    {
+        $this->product->update(['stock_qty' => 50]);
+        $url = $this->url("admin/companies/{$this->company->id}");
+        $this->asOwner()->post("{$url}/prices", ['product_id' => $this->product->id, 'min_qty' => 0, 'price' => 60])->assertSessionHasErrors('min_qty');
+        $this->post("{$url}/prices", ['product_id' => $this->product->id, 'min_qty' => 10, 'price' => 65]);
+        $this->post("{$url}/prices", ['product_id' => $this->product->id, 'min_qty' => 10, 'price' => 60])->assertSessionHasNoErrors();
+        $this->assertSame([1 => '70.00', 10 => '60.00'], $this->company->prices()->orderBy('min_qty')->pluck('price', 'min_qty')->all());
+        $this->get($url)->assertSee('from 10 pieces');
+
+        $page = $this->url("product/{$this->product->slug}");
+        $this->get($page)->assertDontSee('data-quantity-prices', false);
+        $this->actingAs($this->buyer, 'customer')->get($page)->assertSee('final-price">70.00', false)->assertSee('10 or more')->assertSee('$60.00');
+        $this->get($this->url('/?price_max=65&price_min=55'))->assertDontSee('href="' . $page . '"', false);
+        $line = fn () => array_values(session('cart'))[0];
+        $this->add(9);
+        $this->assertEquals(70, $line()['price']);
+        $this->add(1);
+        $this->assertEquals([60, 10], [$line()['price'], $line()['qty']]);
+        $key = array_key_first(session('cart'));
+        $this->postJson($this->url('cart/update'), ['cart_key' => $key, 'qty' => 5])->assertJsonPath('subtotal', 350);
+        $this->postJson($this->url('cart/update'), ['cart_key' => $key, 'qty' => 12])->assertJsonPath('subtotal', 720);
+        $this->place(['po_number' => 'PO-7781']);
+        $order = Order::sole();
+        $this->assertSame(['720.00', '60.00', 'PO-7781'], [$order->subtotal, $order->items()->sole()->price, $order->po_number]);
+
+        // Without a price for one, it is the store's.
+        $this->company->prices()->where('min_qty', 1)->delete();
+        $this->get($page)->assertSee('final-price">100.00', false)->assertSee('10 or more');
+        $this->add(9);
+        $this->assertEquals(100, $line()['price']);
+    }
+
+    public function test_the_po_number_is_on_the_papers(): void
+    {
+        $this->actingAs($this->buyer, 'customer');
+        $this->add();
+        $this->get($this->url('checkout'))->assertSee('name="po_number"', false);
+        $this->place(['po_number' => str_repeat('1', 51)])->assertSessionHasErrors('po_number');
+        $this->place(['po_number' => 'PO-7781']);
+        $order = Order::sole();
+        $this->get($this->url("account/orders/{$order->id}/invoice"))->assertSee('PO-7781');
+        $this->asOwner()->get($this->url("admin/orders/{$order->id}/packing-slip"))->assertSee('PO-7781');
+        $this->get($this->url("admin/orders/{$order->id}"))->assertSee('PO number PO-7781');
+        $this->get($this->url('admin/orders?search=PO-7781'))->assertSee($order->order_number);
+
+        // Nobody else has the field, and what they send isn't kept.
+        $this->company->update(['payment_terms' => 0]);
+        $this->actingAs($this->buyer->fresh(), 'customer');
+        $this->add();
+        $this->get($this->url('checkout'))->assertDontSee('name="po_number"', false);
+        $this->place(['po_number' => 'PO-1']);
+        $this->assertNull(Order::latest('id')->first()->po_number);
+    }
+
     public function test_a_company_without_terms_pays_like_everybody(): void
     {
         $this->company->update(['payment_terms' => 0]);

@@ -116,7 +116,7 @@
             <!-- Shipping Address -->
             <div class="bg-white border border-line rounded-2xl p-6 space-y-4">
                 <h3 class="font-bold text-ink">{{ $order->needsDelivery() ? 'Delivery Address' : ($order->booking ? 'Booked by' : 'Sold in person to') }}</h3>
-                @if($order->company_name)<p class="text-sm text-ink">For <strong>{{ $order->company_name }}</strong></p>@endif
+                @if($order->company_name)<p class="text-sm text-ink">For <strong>{{ $order->company_name }}</strong>{{ $order->po_number ? " · PO number {$order->po_number}" : '' }}</p>@endif
                 <div class="text-sm text-muted leading-relaxed bg-surface p-4 rounded-xl border border-line font-mono">
                     {!! nl2br(e($order->shipping_address)) !!}
                 </div>

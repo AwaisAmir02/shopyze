@@ -85,6 +85,13 @@
                     @endif
                     <span id="adjustment-label" class="text-xs font-medium text-slate-400 hidden">Adjusted Price</span>
                 </div>
+                @if($more = \App\Services\Companies\CompanyPrices::forMore($product))
+                    <ul class="text-sm text-slate-700" data-quantity-prices>
+                        @foreach($more as $from => $price)
+                            <li>{{ $from }} or more: <strong class="text-slate-950">@price($price)</strong> each{{ $product->variants->contains(fn ($v) => $v->price_adjustment != 0) ? ', and what the option adds' : '' }}</li>
+                        @endforeach
+                    </ul>
+                @endif
 
                 <p class="text-sm text-slate-500 leading-relaxed pt-2">{{ $product->description }}</p>
             </div>

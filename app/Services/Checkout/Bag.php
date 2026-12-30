@@ -4,6 +4,7 @@ namespace App\Services\Checkout;
 
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Services\Companies\CompanyPrices;
 
 /** The lines of a shopping bag, as they are kept in the session. */
 final class Bag
@@ -19,18 +20,20 @@ final class Bag
     /** One line, at today's price. */
     public static function line(Product $product, ?ProductVariant $variant, int $qty): array
     {
+        $price = CompanyPrices::current()?->of($product->id, $qty) ?? $product->price;
+
         return [
             'product_id' => $product->id,
             'variant_id' => $variant?->id,
             'name' => $product->name,
             'variant_name' => $variant ? $variant->name . ': ' . $variant->value : null,
-            'price' => $variant ? $product->price + $variant->price_adjustment : $product->price,
+            'price' => $variant ? $price + $variant->price_adjustment : $price,
             'qty' => $qty,
             'image' => $product->images->first()?->path ?? self::NO_IMAGE,
         ];
     }
 
-    /** The same bag at the prices that count now, for another shopper than it was filled by. */
+    /** The same bag at the prices that count now, for another shopper than it was filled by, or for other quantities. */
     public static function repriced(array $cart): array
     {
         $products = Product::with('variants')->whereIn('id', array_column($cart, 'product_id'))->get()->keyBy('id');
@@ -39,7 +42,7 @@ final class Bag
             $product = $products->get($line['product_id']);
             $variant = $product && $line['variant_id'] ? $product->variants->firstWhere('id', $line['variant_id']) : null;
 
-            return $product ? ['price' => self::line($product, $variant, 1)['price']] + $line : $line;
+            return $product ? ['price' => self::line($product, $variant, (int) $line['qty'])['price']] + $line : $line;
         }, $cart);
     }
 

@@ -28,6 +28,7 @@
                 <h1 class="text-lg font-bold">Invoice #{{ $order->order_number }}</h1>
                 <div><dt class="inline text-muted">Date:</dt> <dd class="inline font-semibold">{{ \App\Support\StoreTime::format($order->created_at, format: 'M j, Y') }}</dd></div>
                 @if($order->due_on)<div><dt class="inline text-muted">Due:</dt> <dd class="inline font-bold">{{ $order->due_on->format('M j, Y') }}</dd></div>@endif
+                @if($order->po_number)<div><dt class="inline text-muted">PO number:</dt> <dd class="inline font-semibold break-all">{{ $order->po_number }}</dd></div>@endif
             </dl>
         </header>
         <section class="py-6 text-sm">

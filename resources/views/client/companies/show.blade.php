@@ -48,18 +48,18 @@
             <div id="prices" class="bg-white border border-line rounded-2xl p-6 space-y-4">
                 <div>
                     <h2 class="font-bold text-ink">Its own prices</h2>
-                    <p class="text-xs text-muted">For everything else it pays your price. A variant that costs more or less does so on top of the price here.</p>
+                    <p class="text-xs text-muted">For everything else it pays your price. A variant that costs more or less does so on top of the price here. For a lower price from a quantity on, add the product again with that quantity: it counts for each product and variant by itself.</p>
                 </div>
                 <ul class="divide-y divide-line">
                     @forelse($prices as $price)
                         <li class="py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
                             <span class="min-w-0 font-semibold text-ink break-words">{{ $price->product->name }} <span class="block text-xs font-normal text-muted">{{ $price->product->sku }} · your price @money($price->product->price)</span></span>
                             <span class="flex items-center gap-3">
-                                <strong class="text-ink">@money($price->price)</strong>
+                                <span class="text-right"><strong class="text-ink">@money($price->price)</strong>@if($price->min_qty > 1) <span class="block text-xs text-muted">from {{ $price->min_qty }} pieces</span>@endif</span>
                                 <form action="{{ route('client.companies.prices.remove', [$company, $price->id]) }}" method="POST">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" aria-label="Remove the price of {{ $price->product->name }}" class="{{ $remove }}">Remove</button>
+                                    <button type="submit" aria-label="Remove the price of {{ $price->product->name }}{{ $price->min_qty > 1 ? " from {$price->min_qty}" : '' }}" class="{{ $remove }}">Remove</button>
                                 </form>
                             </span>
                         </li>
@@ -67,7 +67,7 @@
                         <li class="py-4 text-center text-sm text-muted">None yet: it pays your prices.</li>
                     @endforelse
                 </ul>
-                <form action="{{ route('client.companies.prices.save', $company) }}" method="POST" class="grid grid-cols-1 sm:grid-cols-[1fr_9rem_auto] gap-3 items-end">
+                <form action="{{ route('client.companies.prices.save', $company) }}" method="POST" class="grid grid-cols-1 sm:grid-cols-[1fr_6rem_8rem_auto] gap-3 items-end">
                     @csrf
                     <label class="min-w-0 text-xs font-semibold text-muted">Product
                         <select name="product_id" required class="{{ $input }}">
@@ -77,6 +77,7 @@
                             @endforeach
                         </select>
                     </label>
+                    <label class="text-xs font-semibold text-muted">From quantity <input type="number" name="min_qty" required min="1" max="1000000" step="1" value="{{ old('min_qty', 1) }}" class="{{ $input }}"></label>
                     <label class="text-xs font-semibold text-muted">Price ({{ \App\Support\Currency::symbol(\App\Support\Currency::current()) }}) <input type="number" name="price" required min="0" max="99999999.99" step="0.01" value="{{ old('price') }}" class="{{ $input }}"></label>
                     <button type="submit" class="px-4 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-lg">Save price</button>
                 </form>

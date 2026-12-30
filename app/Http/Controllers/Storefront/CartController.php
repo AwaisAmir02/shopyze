@@ -9,6 +9,7 @@ use App\Models\ProductVariant;
 use App\Plugins\StorePlugins;
 use App\Services\Checkout\AbandonedCheckouts;
 use App\Services\Checkout\Bag;
+use App\Services\Companies\CompanyPrices;
 use App\Services\Storefront\ShopEvent;
 use App\Support\Currency;
 use Illuminate\Http\Request;
@@ -165,7 +166,8 @@ class CartController extends Controller
 
     private function keep(array $cart): void
     {
-        session()->put('cart', $cart);
+        // A company can pay less for more of a product.
+        session()->put('cart', CompanyPrices::current() ? Bag::repriced($cart) : $cart);
         app(AbandonedCheckouts::class)->bagChanged();
     }
 

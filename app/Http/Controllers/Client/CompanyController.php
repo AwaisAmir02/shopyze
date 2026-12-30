@@ -47,7 +47,7 @@ class CompanyController extends Controller
         return view('client.companies.show', [
             'company' => $company,
             'customers' => $company->customers()->orderBy('name')->get(),
-            'prices' => $company->prices()->with('product')->get()->filter->product->sortBy('product.name', SORT_NATURAL | SORT_FLAG_CASE),
+            'prices' => $company->prices()->with('product')->get()->filter->product->sortBy([fn ($a, $b) => strnatcasecmp($a->product->name, $b->product->name) ?: $a->min_qty <=> $b->min_qty]),
             'products' => Product::orderBy('name')->get(['id', 'name', 'sku', 'price']),
             'orders' => $company->orders()->latest()->latest('id')->paginate(10),
         ]);
@@ -98,10 +98,10 @@ class CompanyController extends Controller
 
     public function savePrice(Request $request, Company $company)
     {
-        $data = $request->validate(['product_id' => ['required', TenantRule::exists('products')], 'price' => 'required|numeric|min:0|max:99999999.99'], [], ['product_id' => 'product']);
-        $price = $company->prices()->updateOrCreate(['product_id' => $data['product_id']], ['price' => $data['price']]);
+        $data = $request->validate(['product_id' => ['required', TenantRule::exists('products')], 'price' => 'required|numeric|min:0|max:99999999.99', 'min_qty' => 'nullable|integer|min:1|max:1000000'], [], ['product_id' => 'product', 'min_qty' => 'quantity']);
+        $price = $company->prices()->updateOrCreate(['product_id' => $data['product_id'], 'min_qty' => $data['min_qty'] ?? 1], ['price' => $data['price']]);
 
-        return $this->back($company, "{$company->name} now pays " . Currency::format($price->price) . " for {$price->product->name}.", '#prices');
+        return $this->back($company, "{$company->name} now pays " . Currency::format($price->price) . " for {$price->product->name}" . ($price->min_qty > 1 ? " from {$price->min_qty} pieces on." : '.'), '#prices');
     }
 
     public function removePrice(Company $company, int $price)
@@ -109,7 +109,7 @@ class CompanyController extends Controller
         $price = $company->prices()->findOrFail($price);
         $price->delete();
 
-        return $this->back($company, "{$company->name} now pays your own price for {$price->product?->name}.", '#prices');
+        return $this->back($company, "Removed. {$company->name} pays what is left here for {$price->product?->name}, or else your own price.", '#prices');
     }
 
     private function back(Company $company, string $message, string $to = '')

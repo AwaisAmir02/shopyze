@@ -56,6 +56,7 @@ class Order extends Model
         'customer_id',
         'company_id',
         'company_name',
+        'po_number',
         'order_number',
         'source',
         'location_id',
@@ -322,11 +323,11 @@ class Order extends Model
         });
     }
 
-    /** By its number, tracking number, delivery address (with the phone number), or the customer. */
+    /** By its number, tracking number, the company's purchase order number, delivery address (with the phone number), or the customer. */
     public function scopeSearch($query, string $text): void
     {
         $like = Search::contains($text);
-        $query->where(fn ($q) => Search::orPhone($q->whereAny(['order_number', 'shipping_address', 'tracking_number'], 'like', $like)
+        $query->where(fn ($q) => Search::orPhone($q->whereAny(['order_number', 'shipping_address', 'tracking_number', 'po_number'], 'like', $like)
             ->orWhereHas('customer', fn ($q) => $q->whereAny(['name', 'email'], 'like', $like)), 'shipping_address', $text));
     }
 
