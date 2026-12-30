@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Traits\HasStock;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProductVariant extends Model
 {
+    use HasStock;
+
     public const TYPE_TEXT = 'text';
     public const TYPE_COLOR = 'color';
     public const TYPES = [self::TYPE_TEXT, self::TYPE_COLOR];
@@ -23,7 +26,6 @@ class ProductVariant extends Model
 
     protected $casts = [
         'price_adjustment' => 'decimal:2',
-        'stock_qty' => 'integer',
     ];
 
     /** A color option: its value is a #rrggbb hex, shown as a swatch. */

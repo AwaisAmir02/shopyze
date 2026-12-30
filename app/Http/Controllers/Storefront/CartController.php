@@ -181,10 +181,10 @@ class CartController extends Controller
     private function availableStock(int $productId, ?int $variantId): int
     {
         if ($variantId) {
-            return (int) (ProductVariant::where('product_id', $productId)->whereKey($variantId)->value('stock_qty') ?? 0);
+            return (int) ProductVariant::where('product_id', $productId)->find($variantId)?->stock_qty;
         }
 
-        return (int) (Product::whereKey($productId)->value('stock_qty') ?? 0);
+        return (int) Product::find($productId)?->stock_qty;
     }
 
     /**

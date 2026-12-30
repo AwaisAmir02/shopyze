@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\Search;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasStock;
 use App\Traits\HasTags;
 use App\Traits\HasUniqueSlug;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-    use BelongsToTenant, HasTags, HasUniqueSlug;
+    use BelongsToTenant, HasStock, HasTags, HasUniqueSlug;
 
     public const SLUG_PATTERN = Page::SLUG_PATTERN;
 
@@ -46,7 +47,6 @@ class Product extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'compare_at_price' => 'decimal:2',
-        'stock_qty' => 'integer',
         'duration_minutes' => 'integer',
         'is_featured' => 'boolean',
     ];

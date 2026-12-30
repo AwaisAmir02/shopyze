@@ -10,6 +10,7 @@ use App\Models\OrderItem;
 use App\Models\Category;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\StockLevel;
 use App\Models\ActivityLog;
 use App\Services\Catalog\ProductCsv;
 use App\Services\Media\MediaLibrary;
@@ -25,7 +26,7 @@ class ProductController extends Controller
     use ListsRecords;
 
     /** Columns the list can be sorted by: name in the address => column. */
-    private const SORTS = ['name' => 'name', 'price' => 'price', 'stock' => 'stock_qty', 'added' => 'created_at'];
+    private const SORTS = ['name' => 'name', 'price' => 'price', 'added' => 'created_at'];
 
     public const MAX_IMAGES = 20;
     public const MAX_VARIANT_IMAGES = 10;
@@ -38,7 +39,7 @@ class ProductController extends Controller
         $tags = Product::usedTags();
 
         return view('client.products.index', [
-            'products' => $this->applySort($this->filtered($request)->with(['category', 'images']), $request, self::SORTS, '-added')->paginate(15)->withQueryString(),
+            'products' => $this->applySort($this->filtered($request)->with(['category', 'images']), $request, self::SORTS + ['stock' => StockLevel::ofEachProduct()], '-added')->paginate(15)->withQueryString(),
             'categories' => Category::with('parent:id,name')->orderBy('name')->get(['id', 'name', 'parent_id']),
             'tags' => $tags,
             'filters' => array_filter($request->only(['search', 'status', 'category', 'tag']), fn ($v) => is_string($v) && $v !== ''),
@@ -101,7 +102,7 @@ class ProductController extends Controller
 
         $copy = DB::transaction(function () use ($product) {
             $name = Str::limit($product->name, 240, '') . ' (copy)';
-            $copy = $product->replicate()->fill(['name' => $name, 'slug' => Product::uniqueSlug($name), 'sku' => $this->copySku($product), 'status' => 'inactive']);
+            $copy = $product->replicate()->fill(['name' => $name, 'slug' => Product::uniqueSlug($name), 'sku' => $this->copySku($product), 'status' => 'inactive', 'stock_qty' => $product->stock_qty]);
             $copy->save();
             $copy->staff()->sync($product->staff->modelKeys());
             foreach ($product->images as $image) {

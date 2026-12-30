@@ -4,6 +4,7 @@ use App\Http\Controllers\Client\BuilderController;
 use App\Http\Controllers\Client\PostController;
 use App\Http\Controllers\Client\GiftCardController;
 use App\Http\Controllers\Client\InvitationController;
+use App\Http\Controllers\Client\LocationController;
 use App\Http\Controllers\Client\MediaController;
 use App\Http\Controllers\Client\NavigationController;
 use App\Http\Controllers\Client\PageController;
@@ -74,6 +75,13 @@ Route::middleware(['auth:client'])->group(function () {
         Route::post('products/{product}/duplicate', [ProductController::class, 'duplicate'])->name('products.duplicate');
         Route::post('products/bulk', [ProductController::class, 'bulk'])->name('products.bulk');
         Route::resource('products', ProductController::class)->except(['show']);
+
+        // Where the goods are
+        Route::resource('locations', LocationController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::patch('locations/{location}/default', [LocationController::class, 'makeDefault'])->name('locations.default');
+        Route::get('products/{product}/stock', [LocationController::class, 'stock'])->name('products.stock');
+        Route::put('products/{product}/stock', [LocationController::class, 'updateStock'])->name('products.stock.update');
+        Route::post('products/{product}/stock/transfer', [LocationController::class, 'transfer'])->name('products.stock.transfer');
 
         // Category Hierarchy
         Route::resource('categories', CategoryController::class)->except(['show']);

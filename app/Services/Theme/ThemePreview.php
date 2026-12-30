@@ -4,6 +4,7 @@ namespace App\Services\Theme;
 
 use App\Http\Controllers\Storefront\CatalogController;
 use App\Models\Product;
+use App\Models\StockLevel;
 use App\Services\Storefront\Seo;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -59,6 +60,6 @@ class ThemePreview
     /** In stock first: that is the page with the Add to Cart button. */
     private function products()
     {
-        return Product::where('status', 'active')->orderByRaw('stock_qty > 0 desc')->orderBy('id');
+        return Product::where('status', 'active')->orderByDesc(StockLevel::ofEachProduct('qty > 0'))->orderBy('id');
     }
 }

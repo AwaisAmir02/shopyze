@@ -3,9 +3,12 @@
 namespace App\Services\Orders;
 
 use App\Models\Customer;
+use App\Models\Location;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\StockLevel;
+use App\Services\Inventory\Stock;
 use Illuminate\Support\Str;
 
 /**
@@ -25,11 +28,10 @@ final class OrderWriter
     {
         $short = [];
         foreach ($cart as $line) {
-            $row = self::stockRow($line, lock: true);
-            if (! self::isCounted($row)) {
+            if (self::isService($line)) {
                 continue;
             }
-            $available = max(0, (int) $row?->stock_qty);
+            $available = max(0, (int) self::stockRow($line)?->qty);
             if ($available < (int) $line['qty']) {
                 $short[] = [
                     'label' => $line['name'] . (! empty($line['variant_name']) ? " ({$line['variant_name']})" : ''),
@@ -69,25 +71,25 @@ final class OrderWriter
     /** Takes goods out of stock (less than 0) or puts them back. */
     public static function moveStock(array $line, int $by): void
     {
-        $row = self::stockRow($line, lock: true);
-        if ($row && self::isCounted($row)) {
-            $row->increment('stock_qty', $by);
+        if (! self::isService($line)) {
+            self::stockRow($line)?->increment('qty', $by);
         }
     }
 
     /** Services have no stock. */
-    private static function isCounted(Product|ProductVariant|null $row): bool
+    private static function isService(array $line): bool
     {
-        return ! ($row instanceof Product && $row->isService());
+        return Product::whereKey($line['product_id'])->where('product_type', Product::SERVICE)->exists();
     }
 
-    /** Where the stock of a line is counted. */
-    private static function stockRow(array $line, bool $lock = false): Product|ProductVariant|null
+    /** The number of a line's product or variant at the default location, held until the transaction ends; null when it is gone. */
+    private static function stockRow(array $line): ?StockLevel
     {
-        $query = $line['variant_id']
-            ? ProductVariant::where('product_id', $line['product_id'])->whereKey($line['variant_id'])
-            : Product::whereKey($line['product_id']);
+        $product = Product::find($line['product_id']);
+        if (! $product || ($line['variant_id'] && ! ProductVariant::where('product_id', $product->id)->whereKey($line['variant_id'])->exists())) {
+            return null;
+        }
 
-        return $query->when($lock, fn ($q) => $q->lockForUpdate())->first();
+        return Stock::hold(Location::defaultOf($product->tenant_id)->id, $product->id, $line['variant_id'] ? (int) $line['variant_id'] : null);
     }
 }

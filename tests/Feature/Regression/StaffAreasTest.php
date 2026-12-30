@@ -13,7 +13,7 @@ use Tests\Support\StoreTestCase;
 class StaffAreasTest extends StoreTestCase
 {
     private const SCREENS = [
-        'analytics' => ['analytics'], 'products' => ['products', 'categories', 'products/import'], 'orders' => ['orders', 'orders/export', 'abandoned-checkouts', 'orders/drafts', 'orders/in-person', 'bookings'],
+        'analytics' => ['analytics'], 'products' => ['products', 'categories', 'products/import', 'locations'], 'orders' => ['orders', 'orders/export', 'abandoned-checkouts', 'orders/drafts', 'orders/in-person', 'bookings'],
         'customers' => ['customers', 'customers/segments', 'customers/export'], 'coupons' => ['coupons', 'gift-cards'], 'campaigns' => ['campaigns', 'campaigns/create'], 'posts' => ['posts'], 'media' => ['media'],
         'settings' => ['settings', 'settings/tax'], 'support' => ['support'],
     ];

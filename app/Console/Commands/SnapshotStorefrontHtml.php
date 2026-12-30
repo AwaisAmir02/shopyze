@@ -158,9 +158,9 @@ class SnapshotStorefrontHtml extends Command
         // One product of each kind the product page treats differently.
         $products = fn () => Product::where('status', 'active')->orderBy('id');
         foreach ([
-            'product' => $products()->doesntHave('variants')->where('stock_qty', '>', 0),
+            'product' => $products()->doesntHave('variants')->whereRelation('stock', 'qty', '>', 0),
             'product-variants' => $products()->has('variants'),
-            'product-sold-out' => $products()->doesntHave('variants')->where('stock_qty', '<=', 0),
+            'product-sold-out' => $products()->doesntHave('variants')->whereDoesntHave('stock', fn ($q) => $q->where('qty', '>', 0)),
         ] as $name => $query) {
             if ($slug = $query->value('slug')) {
                 yield $name => $this->render($tenant, "/product/{$slug}");
@@ -173,7 +173,7 @@ class SnapshotStorefrontHtml extends Command
     {
         yield 'cart-empty' => $this->render($tenant, '/cart');
 
-        $products = Product::where('status', 'active')->doesntHave('variants')->where('stock_qty', '>', 0)->orderBy('id')->take(2)->pluck('id');
+        $products = Product::where('status', 'active')->doesntHave('variants')->whereRelation('stock', 'qty', '>', 0)->orderBy('id')->take(2)->pluck('id');
         if ($products->isNotEmpty()) {
             foreach ($products as $id) {
                 $this->visit($tenant, '/cart/add', 'POST', ['product_id' => $id, 'qty' => 1]);

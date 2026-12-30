@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Tenant extends Model
 {
+    protected static function booted(): void
+    {
+        static::created(fn (self $tenant) => Location::defaultOf($tenant->id));
+    }
+
     protected $fillable = [
         'name',
         'currency_code',

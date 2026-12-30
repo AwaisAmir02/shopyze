@@ -101,9 +101,9 @@
                                 @if($p->isService())
                                     <span class="text-muted whitespace-nowrap">Service · {{ \App\Support\StoreTime::length($p->duration_minutes) }}</span>
                                 @elseif($p->stock_qty <= 5)
-                                    <span class="text-rose-600 font-bold">{{ $p->stock_qty }} left</span>
+                                    <a href="{{ route('client.products.stock', $p) }}" class="text-rose-600 font-bold hover:underline">{{ $p->stock_qty }} left</a>
                                 @else
-                                    <span class="text-muted whitespace-nowrap">{{ $p->stock_qty }} units</span>
+                                    <a href="{{ route('client.products.stock', $p) }}" class="text-muted whitespace-nowrap hover:underline">{{ $p->stock_qty }} units</a>
                                 @endif
                             </td>
                             <td class="px-6 py-4">

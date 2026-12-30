@@ -116,7 +116,7 @@ class ProductCsvTest extends StoreTestCase
         $csv = $this->asOwner()->get($this->url('admin/products/export?search=RUG'))->assertOk()->streamedContent();
         $this->assertStringContainsString("'=Rug", $csv);
         $before = fn () => [$rug->fresh()->only(['name', 'slug', 'sku', 'price', 'compare_at_price', 'stock_qty', 'status', 'category_id', 'tags', 'description', 'is_featured']),
-            $rug->images()->pluck('path')->all(), $rug->variants()->orderBy('id')->get(['id', 'name', 'value', 'option_type', 'price_adjustment', 'stock_qty'])->toArray()];
+            $rug->images()->pluck('path')->all(), $rug->variants()->orderBy('id')->get()->map->only(['id', 'name', 'value', 'option_type', 'price_adjustment', 'stock_qty'])->all()];
         $was = $before();
         $this->import($csv)->assertSessionHasNoErrors()->assertSessionHas('success', 'Import finished: 0 added, 1 updated.');
         $this->assertEquals($was, $before());

@@ -96,6 +96,7 @@
                     <label for="stock_qty" class="block text-sm font-semibold text-ink">Stock Quantity</label>
                     <input type="number" name="stock_qty" id="stock_qty" required value="{{ old('stock_qty', $product->stock_qty ?? 10) }}"
                         class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">
+                    @if($product)<p class="mt-1 text-xs text-muted">What shoppers can buy. <a href="{{ route('client.products.stock', $product) }}" class="font-semibold text-accent-text hover:text-ink">Stock at every location</a></p>@endif
                 </div>
 
                 <!-- Featured -->
