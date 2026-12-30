@@ -40,6 +40,15 @@ trait HasTags
         return $this->tags ? explode(', ', $this->tags) : [];
     }
 
+    /** One more, unless it has it or has the most it can have. */
+    public function addTag(string $tag): void
+    {
+        $tags = self::cleanTags(implode(', ', [...$this->tagList(), $tag]));
+        if ($tags !== $this->tags && count(explode(', ', (string) $tags)) <= self::MAX_TAGS) {
+            $this->update(['tags' => $tags]);
+        }
+    }
+
     public function scopeWithTag($query, string $tag): void
     {
         $query->whereRaw("CONCAT(', ', tags, ', ') LIKE ?", ['%, ' . addcslashes($tag, '%_\\') . ', %']);

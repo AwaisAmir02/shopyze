@@ -163,4 +163,87 @@ class AutomationTest extends StoreTestCase
         $this->asOwner()->delete($this->url("admin/automations/{$automation->id}"))->assertSessionHas('success');
         $this->assertSame(0, Automation::count());
     }
+
+    public function test_what_happens_at_once_and_only_if_the_order_and_the_customer_fit(): void
+    {
+        $this->automation(['trigger' => 'order_placed', 'timing' => 'now', 'min_total' => '10.00', 'customer_tag' => 'vip', 'subject' => 'Thanks {name}']);
+        $this->automation(['trigger' => 'order_placed', 'timing' => 'now', 'min_total' => 10.01, 'subject' => 'Too small']);
+        $this->automation(['timing' => 'now', 'order_status' => 'shipped', 'subject' => 'On its way {name}']);
+        $this->automation(['trigger' => 'customer_created', 'timing' => 'now', 'subject' => 'Welcome {name}']);
+        $this->assertSame(0, Automation::first()->days);
+
+        $order = $this->order($this->customer('Sana', ['tags' => 'Cotton, VIP']), 'shipped');
+        $this->order($this->customer('Omar'), 'completed');
+        $this->assertSame(['On its way Sana', 'Thanks Sana', 'Welcome Omar', 'Welcome Sana'], $this->sent());
+
+        // Once, also when it gets there again, and the daily run leaves these alone.
+        OrderStatus::change($order, 'processing');
+        OrderStatus::change($order, 'shipped');
+        $this->travel(1)->days();
+        $this->runs();
+        $this->assertCount(4, $this->sent());
+
+        // Money that isn't in yet: the order isn't placed.
+        $late = Order::create(['customer_id' => Customer::where('name', 'Sana')->value('id'), 'order_number' => 'ORD-ONLINE', 'status' => 'pending', 'payment_method' => 'online', 'payment_status' => 'pending', 'subtotal' => 20, 'total' => 20, 'shipping_cost' => 0, 'tax_cost' => 0, 'shipping_address' => ['raw' => 'x']]);
+        $this->assertCount(4, $this->sent());
+        $late->update(['payment_status' => 'paid']);
+        $this->assertSame(['On its way Sana', 'Thanks Sana', 'Thanks Sana', 'Too small', 'Welcome Omar', 'Welcome Sana'], $this->sent());
+
+        $this->tenant->update(['status' => 'suspended']);
+        $this->customer('Closed');
+        $this->assertCount(6, $this->sent());
+        $this->asOwner();
+        $this->tenant->update(['status' => 'active']);
+        $this->get($this->url('admin/automations'))->assertSee('As soon as an order is placed, orders of $10.00 or more, customers tagged “vip”')->assertSee('As soon as an order is shipped');
+    }
+
+    public function test_it_tags_the_customer_with_or_without_an_email(): void
+    {
+        $both = $this->automation(['trigger' => 'order_placed', 'timing' => 'now', 'actions' => ['email', 'tag'], 'add_tag' => ' big  spender ', 'subject' => 'Hi {name}']);
+        $this->assertSame('big spender', $both->add_tag);
+        // Looks for the tag that the first one gives: not with the same order.
+        $this->automation(['trigger' => 'order_placed', 'timing' => 'now', 'actions' => ['email'], 'customer_tag' => 'big spender', 'subject' => 'Again {name}']);
+        $only = $this->automation(['days' => 2, 'actions' => ['tag'], 'add_tag' => 'Happy', 'subject' => 'x', 'body' => '']);
+        $this->assertSame([false, null, null], [$only->sends_email, $only->subject, $only->body]);
+        $this->get($this->url("admin/automations/{$only->id}/edit"))->assertOk()->assertDontSee('Send a test');
+        $this->post($this->url("admin/automations/{$only->id}/test"))->assertNotFound();
+
+        $gone = $this->customer('Gone', ['unsubscribed_at' => now(), 'tags' => 'Cotton']);
+        $sana = $this->customer('Sana');
+        $this->order($gone, 'completed');
+        $this->order($sana, 'completed');
+        $this->assertSame(['Hi Sana'], $this->sent());
+        $this->travel(2)->days();
+        $this->runs();
+        $this->assertSame(['Cotton, big spender, Happy', 'big spender, Happy'], [$gone->fresh()->tags, $sana->fresh()->tags]);
+        $this->order($sana, 'pending');
+        $this->assertSame(['Again Sana', 'Hi Sana', 'Hi Sana'], $this->sent());
+        $this->assertSame('big spender, Happy', $sana->fresh()->tags);
+        $this->asOwner()->get($this->url('admin/automations'))->assertSee('Tag customers “Happy”')->assertSee('done 2×')->assertSee('email and tag “big spender”, done 3×');
+    }
+
+    public function test_the_form_wants_something_to_do_and_a_rule_that_can_be_true(): void
+    {
+        $send = fn (array $change) => $this->asOwner()->post($this->url('admin/automations'), $change + ['trigger' => 'order_placed', 'timing' => 'now', 'actions' => ['tag'], 'add_tag' => 'a']);
+        $send(['actions' => ''])->assertSessionHasErrors('actions');
+        $send(['actions' => ['sms']])->assertSessionHasErrors('actions.0');
+        $send(['add_tag' => ''])->assertSessionHasErrors('add_tag');
+        $send(['add_tag' => 'a, b'])->assertSessionHasErrors('add_tag');
+        $send(['min_total' => -1])->assertSessionHasErrors('min_total');
+        $send(['actions' => ['email']])->assertSessionHasErrors(['subject', 'body']);
+        $send(['timing' => 'later'])->assertSessionHasErrors('days');
+        $send(['trigger' => 'customer_created', 'customer_tag' => 'vip'])->assertSessionHasErrors('customer_tag');
+        $this->assertSame(0, Automation::count());
+        $send(['trigger' => 'customer_created', 'min_total' => 5])->assertSessionHasNoErrors();
+        $this->assertNull(Automation::sole()->min_total);
+
+        // Another condition counts from now, as another day does.
+        $automation = $this->automation(['subject' => 'Later']);
+        $this->travel(1)->days();
+        $automation->update(['min_total' => 5]);
+        $this->assertTrue($automation->on_since->isToday());
+        $automation->update(['subject' => 'Other words']);
+        $this->travel(1)->days();
+        $this->assertFalse($automation->fresh()->on_since->isToday());
+    }
 }

@@ -47,7 +47,7 @@ class CampaignEmail extends Mailable implements ShouldQueue
         if (! $this->customer) {
             return true;
         }
-        $fits = ! $this->campaign instanceof Automation || ($this->campaign->isOn() && (! $this->order || $this->order->status === $this->campaign->order_status));
+        $fits = ! $this->campaign instanceof Automation || ($this->campaign->isOn() && $this->campaign->sends_email && (! $this->order || $this->campaign->fits($this->order)));
 
         return $fits && ! $this->customer->unsubscribed_at;
     }

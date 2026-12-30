@@ -5,10 +5,11 @@ namespace App\Plugins;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Tenant;
+use App\Services\Marketing\Automations;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Tells a store's plugins about its orders and customers, wherever in the app
+ * Tells a store's plugins and its automations about its orders and customers, wherever in the app
  * they were written, once that is final. An order to be paid online counts as
  * placed when the money is in; before that the plugins hear nothing of it.
  */
@@ -44,7 +45,9 @@ class StoreEventObserver
     {
         DB::afterCommit(fn () => rescue(function () use ($name, $record, $previousStatus) {
             if ($store = Tenant::find($record->tenant_id)) {
-                app(StorePlugins::class)->tellOf(new StoreEvent($name, $store, $record, $previousStatus));
+                $event = new StoreEvent($name, $store, $record, $previousStatus);
+                app(StorePlugins::class)->tellOf($event);
+                app(Automations::class)->tellOf($event);
             }
         }));
     }
