@@ -34,21 +34,21 @@ final class Returns
             // Held, so that the same goods can't be sent back twice.
             $order = Order::lockForUpdate()->findOrFail($order->id);
             if ($order->status === 'cancelled') {
-                throw ValidationException::withMessages(['items' => 'This order was cancelled.']);
+                throw ValidationException::withMessages(['items' => __('This order was cancelled.')]);
             }
             $left = $order->returnable();
             $items = [];
             foreach ($order->items as $item) {
                 $qty = (int) ($wanted[$item->id] ?? 0);
                 if ($qty > $left[$item->id]) {
-                    throw ValidationException::withMessages(['items' => "Only {$left[$item->id]} of {$item->label()} can still be returned."]);
+                    throw ValidationException::withMessages(['items' => __('Only :count of :product can still be returned.', ['count' => $left[$item->id], 'product' => $item->label()])]);
                 }
                 if ($qty > 0) {
                     $items[] = ['order_item_id' => $item->id, 'qty' => $qty];
                 }
             }
             if (! $items) {
-                throw ValidationException::withMessages(['items' => 'Choose at least one item to return.']);
+                throw ValidationException::withMessages(['items' => __('Choose at least one item to return.')]);
             }
 
             $return = $order->returns()->create(['requested_by' => $by, 'items' => $items, 'reason' => $reason, 'status' => OrderReturn::REQUESTED]);

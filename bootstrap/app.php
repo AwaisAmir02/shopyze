@@ -42,7 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/client.php'));
 
             // Tenant storefront + end-customer portal
-            Route::middleware(['web', 'identify.tenant', 'check.subscription', 'company.prices'])
+            Route::middleware(['web', 'identify.tenant', 'store.language', 'check.subscription', 'company.prices'])
                 ->name('storefront.')
                 ->group(base_path('routes/storefront.php'));
         }
@@ -67,8 +67,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'client.owner' => \App\Http\Middleware\EnsureClientOwner::class,
             'client.permission' => \App\Http\Middleware\EnsureClientMayUse::class,
             'company.prices' => \App\Http\Middleware\UseCompanyPrices::class,
+            'store.language' => \App\Http\Middleware\UseStoreLanguage::class,
             'plugin' => \App\Http\Middleware\EnsurePluginIsOn::class,
         ]);
+
+        // The second language of a store is in the address, and routes don't know it.
+        $middleware->append(\App\Http\Middleware\ReadLanguagePrefix::class);
 
         // Without this, Laravel's default middleware priority runs the 'auth' guard
         // before these, so a guest on a suspended tenant's /admin route gets bounced
@@ -76,6 +80,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(
             before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
             prepend: \App\Http\Middleware\IdentifyTenantMiddleware::class,
+        );
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            prepend: \App\Http\Middleware\UseStoreLanguage::class,
         );
         $middleware->prependToPriorityList(
             before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,

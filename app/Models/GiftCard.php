@@ -54,10 +54,10 @@ class GiftCard extends Model
     public function problem(): ?string
     {
         return match (true) {
-            ! $this->is_active => 'This gift card is not active.',
-            $this->hasExpired() => "This gift card expired on {$this->expires_at->format('M d, Y')}.",
-            $this->remaining_balance <= 0 => 'This gift card has no credit left.',
-            $this->currency_code !== Currency::current() => 'This gift card is in another currency, so it cannot be used here.',
+            ! $this->is_active => __('This gift card is not active.'),
+            $this->hasExpired() => __('This gift card expired on :date.', ['date' => $this->expires_at->translatedFormat('M d, Y')]),
+            $this->remaining_balance <= 0 => __('This gift card has no credit left.'),
+            $this->currency_code !== Currency::current() => __('This gift card is in another currency, so it cannot be used here.'),
             default => null,
         };
     }

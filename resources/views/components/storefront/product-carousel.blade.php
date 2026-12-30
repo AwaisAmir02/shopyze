@@ -8,7 +8,7 @@
                 @if($title)<h3 class="text-lg font-extrabold text-slate-900 tracking-tight">{{ $title }}</h3>@endif
                 @if($subtitle)<p class="text-xs text-slate-400 mt-1">{{ $subtitle }}</p>@endif
             </div>
-            <a href="{{ route('storefront.catalog.index', ['sort' => 'newest']) }}" class="text-xs font-bold text-accent hover:underline shrink-0">View All</a>
+            <a href="{{ route('storefront.catalog.index', ['sort' => 'newest']) }}" class="text-xs font-bold text-accent hover:underline shrink-0">{{ __('View All') }}</a>
         </div>
     @endif
 

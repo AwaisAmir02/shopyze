@@ -48,7 +48,7 @@ class BookingController extends Controller
             'email' => 'required|email|max:255',
             'phone' => 'required|string|max:50',
             'note' => 'nullable|string|max:500',
-        ], ['start.required' => 'Choose a day and a time.']);
+        ], ['start.required' => __('Choose a day and a time.')]);
         $person = ! empty($data['staff']) ? $service->staff->firstWhere('id', (int) $data['staff']) : null;
         abort_if(! empty($data['staff']) && ! $person, 404);
 
@@ -56,7 +56,7 @@ class BookingController extends Controller
             'name' => $data['name'], 'email' => $data['email'], 'phone' => $data['phone'], 'note' => $data['note'] ?? null,
         ], auth('customer')->user());
         if (! $order) {
-            return back()->withInput()->with('error', 'Sorry, this time was just taken. Please choose another one.');
+            return back()->withInput()->with('error', __('Sorry, this time was just taken. Please choose another one.'));
         }
 
         Mail::to($data['email'])->send(new BookingConfirmed($order, app('tenant')));

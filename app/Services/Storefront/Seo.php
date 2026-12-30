@@ -4,6 +4,7 @@ namespace App\Services\Storefront;
 
 use App\Models\Tenant;
 use App\Plugins\StorePlugins;
+use App\Support\StoreLanguage;
 use App\Support\TenantUrl;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -122,10 +123,16 @@ class Seo
         return $this->schema(['@type' => 'BreadcrumbList', 'itemListElement' => $items]);
     }
 
-    /** Absolute URL on the canonical host for a site path. */
-    public function url(string $path = '/'): string
+    /** Absolute URL on the canonical host for a page, in the language of this one. */
+    public function url(string $path = '/', ?string $language = null): string
     {
-        return TenantUrl::toHost($this->canonicalHost(), $path);
+        return TenantUrl::toHost($this->canonicalHost(), StoreLanguage::path($path, $language));
+    }
+
+    /** The page in every language of the store: hreflang => URL. Empty when there is one. */
+    public function alternates(string $path): array
+    {
+        return StoreLanguage::alternates($this->canonicalHost(), $path);
     }
 
     /** Absolute URL for an image: own /storage paths go on the canonical host; http(s) URLs pass through. */
@@ -140,7 +147,7 @@ class Seo
             return $value;
         }
         if (str_starts_with($value, '/') && ! str_starts_with($value, '//') && ! preg_match('/[\s"\'<>]/', $value)) {
-            return $this->url($value);
+            return TenantUrl::toHost($this->canonicalHost(), $value);
         }
 
         return null;
@@ -159,7 +166,7 @@ class Seo
             $plugin->seo($this, $this->subject);
         }
 
-        $title = $this->title ?? (trim($fallbackTitle) !== '' ? trim($fallbackTitle) : 'Shop Online');
+        $title = $this->title ?? (trim($fallbackTitle) !== '' ? trim($fallbackTitle) : __('Shop Online'));
         $fullTitle = $this->titleIsFull || $title === $storeName ? $title : "{$title} - {$storeName}";
 
         $description = $this->description;
@@ -168,7 +175,8 @@ class Seo
         }
 
         $request = request();
-        $canonical = $this->url($this->canonicalPath ?? '/' . ltrim($request->path(), '/'));
+        $path = $this->canonicalPath ?? '/' . ltrim($request->path(), '/');
+        $canonical = $this->url($path);
 
         $noindex = $this->noindex || $request->routeIs(...self::NOINDEX_ROUTES);
         $image = $this->image ?? $this->defaultImage ?? $this->absolute($tenant->logo_path);
@@ -178,6 +186,7 @@ class Seo
             'full_title' => $fullTitle,
             'description' => $description,
             'canonical' => $canonical,
+            'alternates' => $noindex ? [] : $this->alternates($path),
             'noindex' => $noindex,
             'site_name' => $storeName,
             'type' => $this->type,

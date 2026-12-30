@@ -14,7 +14,7 @@
     @endif
     <figure class="space-y-2">
         <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-slate-900">
-            <iframe src="{{ $src }}" title="{{ $title ?: 'Video' }}" class="absolute inset-0 w-full h-full" loading="lazy"
+            <iframe src="{{ $src }}" title="{{ $title ?: __('Video') }}" class="absolute inset-0 w-full h-full" loading="lazy"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
                 referrerpolicy="strict-origin-when-cross-origin" allowfullscreen
                 sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"></iframe>

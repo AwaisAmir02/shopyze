@@ -19,6 +19,9 @@
     <meta name="robots" content="noindex, follow">
 @endif
     <link rel="canonical" href="{{ $seoTags['canonical'] }}">
+@foreach($seoTags['alternates'] as $language => $url)
+    <link rel="alternate" hreflang="{{ $language }}" href="{{ $url }}">
+@endforeach
     <meta property="og:site_name" content="{{ $seoTags['site_name'] }}">
     <meta property="og:type" content="{{ $seoTags['type'] }}">
     <meta property="og:title" content="{{ $seoTags['title'] }}">

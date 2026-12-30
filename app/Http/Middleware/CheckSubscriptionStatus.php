@@ -52,8 +52,8 @@ class CheckSubscriptionStatus
                 }
 
                 $error = $tenant->status === 'suspended'
-                    ? 'This store has been suspended and is currently unavailable.'
-                    : 'This store\'s subscription has expired and is currently unavailable.';
+                    ? __('This store has been suspended and is currently unavailable.')
+                    : __('This store\'s subscription has expired and is currently unavailable.');
 
                 return response()->view('storefront.suspended', ['tenant' => $tenant, 'error' => $error], 503, $headers);
             }

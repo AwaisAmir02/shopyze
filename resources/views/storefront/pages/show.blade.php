@@ -18,7 +18,7 @@
 <div class="space-y-10" data-page-layout="{{ $fullWidth ? 'full' : 'standard' }}">
     @if($isPreview)
         <div class="{{ $fullWidth ? '' : 'max-w-3xl mx-auto' }} p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">
-            Draft preview: only you can see this page. Publish it to make it visible to customers.
+            {{ __('Draft preview: only you can see this page. Publish it to make it visible to customers.') }}
         </div>
     @endif
 
@@ -29,7 +29,7 @@
         @include('storefront.sections.list', ['sections' => $resolvedSections])
 
         <div class="pt-4 border-t border-slate-100 text-xs text-slate-500">
-            Questions? Contact {{ $tenant->name }}
+            {{ __('Questions? Contact :store', ['store' => $tenant->name]) }}
             @if($contactLine)
                 : {!! $contactLine !!}
             @endif

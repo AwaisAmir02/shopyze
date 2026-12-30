@@ -21,11 +21,11 @@ class BlogController extends Controller
         abort_if($posts->currentPage() > 1 && $posts->isEmpty(), 404);
 
         $tenant = app('tenant');
-        $seo->title('Blog' . ($posts->currentPage() > 1 ? ' - Page ' . $posts->currentPage() : ''))
-            ->description('News, stories and guides from ' . $tenant->name . '.')
+        $seo->title(__('Blog') . ($posts->currentPage() > 1 ? ' - ' . __('Page :number', ['number' => $posts->currentPage()]) : ''))
+            ->description(__('News, stories and guides from :store.', ['store' => $tenant->name]))
             ->image($posts->first()?->featured_image)
             ->canonical('/blog' . ($posts->currentPage() > 1 ? '?page=' . $posts->currentPage() : ''))
-            ->breadcrumbs([['Home', '/'], ['Blog', '/blog']]);
+            ->breadcrumbs([[__('Home'), '/'], [__('Blog'), '/blog']]);
 
         return view('storefront.blog.index', compact('posts', 'tenant'));
     }
@@ -49,7 +49,7 @@ class BlogController extends Controller
             ->type('article')
             ->canonical($url)
             ->noindex($isPreview)
-            ->breadcrumbs([['Home', '/'], ['Blog', '/blog'], [$model->title, $url]]);
+            ->breadcrumbs([[__('Home'), '/'], [__('Blog'), '/blog'], [$model->title, $url]]);
 
         $seo->schema(array_filter([
             '@type' => 'BlogPosting',

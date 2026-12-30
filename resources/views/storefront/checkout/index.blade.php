@@ -1,18 +1,18 @@
 @extends('layouts.storefront')
 
-@section('title', 'Checkout')
+@section('title', __('Checkout'))
 
 @section('content')
 <div class="max-w-5xl mx-auto space-y-6">
     <!-- Header -->
     <div class="border-b border-slate-100 pb-4">
-        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Checkout</h1>
-        <p class="mt-1 text-sm text-slate-500 font-medium">Tell us where to deliver. {{ match (implode(' ', array_keys($payments))) { 'cash online' => 'Pay online now, or in cash when your order arrives.', 'cash' => 'You pay in cash when your order arrives.', 'terms' => 'You pay the invoice later.', default => 'Pay online now, or by invoice later.' } }}</p>
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ __('Checkout') }}</h1>
+        <p class="mt-1 text-sm text-slate-500 font-medium">{{ __('Tell us where to deliver.') }} {{ match (implode(' ', array_keys($payments))) { 'cash online' => __('Pay online now, or in cash when your order arrives.'), 'cash' => __('You pay in cash when your order arrives.'), 'terms' => __('You pay the invoice later.'), default => __('Pay online now, or by invoice later.') } }}</p>
     </div>
 
     @if ($errors->any())
-        <div class="p-4 bg-rose-50 border-l-4 border-rose-500 text-rose-800 text-xs rounded-r-xl">
-            <ul class="list-disc pl-4 space-y-1">
+        <div class="p-4 bg-rose-50 border-s-4 border-rose-500 text-rose-800 text-xs rounded-e-xl">
+            <ul class="list-disc ps-4 space-y-1">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
@@ -28,27 +28,27 @@
                 
                 <!-- Contact info -->
                 <div class="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
-                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-50 pb-2">1. Contact Details</h3>
+                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-50 pb-2">{{ __('1. Contact Details') }}</h3>
                     <div>
-                        <label for="email" class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
+                        <label for="email" class="block text-xs font-semibold text-slate-600 mb-1">{{ __('Email Address') }}</label>
                         <input type="email" name="email" id="email" required placeholder="buyer@domain.com" value="{{ old('email', auth('customer')->check() ? auth('customer')->user()->email : session(\App\Services\Checkout\AbandonedCheckouts::EMAIL)) }}"
                             class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                         @guest('customer')
-                            <p class="text-[10px] text-slate-400 mt-1">Already have an account? <a href="{{ route('storefront.login') }}" class="text-indigo-600 font-semibold hover:underline">Sign in</a> to keep this order in your history.</p>
-                            <p class="text-[10px] text-slate-400 mt-1">If you leave before ordering, we may email you a reminder of your bag.</p>
+                            <p class="text-[10px] text-slate-400 mt-1">{{ __('Already have an account?') }} <a href="{{ route('storefront.login') }}" class="text-indigo-600 font-semibold hover:underline">{{ __('Sign in') }}</a> {{ __('to keep this order in your history.') }}</p>
+                            <p class="text-[10px] text-slate-400 mt-1">{{ __('If you leave before ordering, we may email you a reminder of your bag.') }}</p>
                         @endguest
                     </div>
 
                     @guest('customer')
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                            <p class="sm:col-span-2 text-xs font-semibold text-slate-600">Create an account <span class="font-normal text-slate-400">(optional): set a password to track this order and check out faster next time.</span></p>
+                            <p class="sm:col-span-2 text-xs font-semibold text-slate-600">{{ __('Create an account') }} <span class="font-normal text-slate-400">{{ __('(optional): set a password to track this order and check out faster next time.') }}</span></p>
                             <div>
-                                <label for="password" class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
-                                <input type="password" name="password" id="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"
+                                <label for="password" class="block text-xs font-semibold text-slate-600 mb-1">{{ __('Password') }}</label>
+                                <input type="password" name="password" id="password" minlength="8" autocomplete="new-password" placeholder="{{ __('At least 8 characters') }}"
                                     class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                             </div>
                             <div>
-                                <label for="password_confirmation" class="block text-xs font-semibold text-slate-600 mb-1">Confirm Password</label>
+                                <label for="password_confirmation" class="block text-xs font-semibold text-slate-600 mb-1">{{ __('Confirm Password') }}</label>
                                 <input type="password" name="password_confirmation" id="password_confirmation" minlength="8" autocomplete="new-password"
                                     class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                             </div>
@@ -58,40 +58,40 @@
 
                 <!-- Shipping Destination -->
                 <div class="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
-                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-50 pb-2">2. Shipping Address</h3>
+                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-50 pb-2">{{ __('2. Shipping Address') }}</h3>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="sm:col-span-2">
-                            <label for="name" class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
-                            <input type="text" name="name" id="name" required placeholder="e.g. John Doe" value="{{ old('name', auth('customer')->check() ? auth('customer')->user()->name : '') }}"
+                            <label for="name" class="block text-xs font-semibold text-slate-600 mb-1">{{ __('Full Name') }}</label>
+                            <input type="text" name="name" id="name" required placeholder="{{ __('e.g. John Doe') }}" value="{{ old('name', auth('customer')->check() ? auth('customer')->user()->name : '') }}"
                                 class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                         </div>
                         <div class="sm:col-span-2">
-                            <label for="phone" class="block text-xs font-semibold text-slate-600 mb-1">Phone Number</label>
+                            <label for="phone" class="block text-xs font-semibold text-slate-600 mb-1">{{ __('Phone Number') }}</label>
                             <input type="tel" name="phone" id="phone" required maxlength="30" autocomplete="tel" value="{{ old('phone') }}"
                                 class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                            <span class="text-[10px] text-slate-400 mt-1 block">So the courier can reach you about your delivery.</span>
+                            <span class="text-[10px] text-slate-400 mt-1 block">{{ __('So the courier can reach you about your delivery.') }}</span>
                         </div>
                         <div class="sm:col-span-2">
-                            <label for="address" class="block text-xs font-semibold text-slate-600 mb-1">Street Address</label>
-                            <input type="text" name="address" id="address" required placeholder="123 Shop Lane, Apt 4B" value="{{ old('address') }}"
+                            <label for="address" class="block text-xs font-semibold text-slate-600 mb-1">{{ __('Street Address') }}</label>
+                            <input type="text" name="address" id="address" required placeholder="{{ __('123 Shop Lane, Apt 4B') }}" value="{{ old('address') }}"
                                 class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                         </div>
                         <div>
-                            <label for="country_code" class="block text-xs font-semibold text-slate-600 mb-1">Country</label>
+                            <label for="country_code" class="block text-xs font-semibold text-slate-600 mb-1">{{ __('Country') }}</label>
                             <select name="country_code" id="country_code" required autocomplete="country"
                                 class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                                 @foreach($countries as $code => $name)
                                     <option value="{{ $code }}" @selected($code === $country)>{{ $name }}</option>
                                 @endforeach
                             </select>
-                            <span class="text-[10px] text-slate-400 mt-1 block">Tax depends on the country.</span>
+                            <span class="text-[10px] text-slate-400 mt-1 block">{{ __('Tax depends on the country.') }}</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Shipping Options -->
                 <div class="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
-                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-50 pb-2">3. Shipping Service</h3>
+                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-50 pb-2">{{ __('3. Shipping Service') }}</h3>
                     <div class="space-y-3">
                         @foreach($delivery as $group => $methods)
                         @if($markets->isNotEmpty())
@@ -105,13 +105,13 @@
                                 <div class="flex-1 flex items-center justify-between text-xs">
                                     <div>
                                         <span class="font-bold text-slate-800 block">{{ $method->name }}</span>
-                                        <span class="text-[10px] text-slate-400 block mt-0.5">Est. Delivery: {{ $method->estimated_days }}</span>
+                                        <span class="text-[10px] text-slate-400 block mt-0.5">{{ __('Est. Delivery: :days', ['days' => $method->estimated_days]) }}</span>
                                     </div>
                                     <span class="font-black text-slate-950 text-sm">{{ \App\Support\Currency::format($method->cost, $markets->firstWhere('id', $group)?->currency_code) }}</span>
                                 </div>
                             </label>
                         @empty
-                            <p class="text-xs text-slate-400 py-4 text-center">No shipping configurations registered. Please setup shipping options first.</p>
+                            <p class="text-xs text-slate-400 py-4 text-center">{{ __('No shipping configurations registered. Please setup shipping options first.') }}</p>
                         @endforelse
                         @if($markets->isNotEmpty())
                         </div>
@@ -122,7 +122,7 @@
 
                 <!-- Payment & Submit -->
                 <div class="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
-                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-50 pb-2">4. Payment</h3>
+                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-50 pb-2">{{ __('4. Payment') }}</h3>
 
                     <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs">
                         @if(count($payments) > 1)
@@ -140,27 +140,27 @@
                         <p class="text-slate-500 mt-1">{{ $text }}</p>
                         @endif
                         @if(auth('customer')->user()?->company?->paysByInvoice())
-                            <label for="po_number" class="block font-semibold text-slate-600 border-t border-slate-200 mt-3 pt-3">PO number <span class="font-normal text-slate-500">(optional): it is printed on the invoice</span></label>
+                            <label for="po_number" class="block font-semibold text-slate-600 border-t border-slate-200 mt-3 pt-3">{{ __('PO number') }} <span class="font-normal text-slate-500">{{ __('(optional): it is printed on the invoice') }}</span></label>
                             <input type="text" name="po_number" id="po_number" maxlength="50" autocomplete="off" value="{{ old('po_number') }}"
                                 class="mt-1 w-full sm:max-w-60 px-3.5 py-2 border border-slate-200 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                         @endif
                         {{-- Also here: on phones the order summary comes after the button. --}}
                         <div class="flex justify-between text-sm font-black text-slate-900 border-t border-slate-200 mt-3 pt-3">
-                            <span>Total to Pay:</span>
+                            <span>{{ __('Total to Pay:') }}</span>
                             <span data-total="{{ $giftCard ? 'due' : 'total' }}">{{ $texts['due'] ?? ($totals['due'] === null ? '-' : \App\Support\Currency::format($totals['due'])) }}</span>
                         </div>
                         @if($texts)
                             <p class="text-slate-500 mt-1"><span data-total="pay-note">{{ $texts['pay-note'] }}</span> <span data-total="card-note">{{ $texts['card-note'] }}</span></p>
                         @elseif(\App\Support\Currency::isConverted())
-                            <p class="text-slate-500 mt-1">You pay in {{ \App\Support\Currency::current() }}. That is about <span data-total="about">{{ $totals['due'] === null ? '-' : \App\Support\Currency::price($totals['due']) }}</span>.</p>
+                            <p class="text-slate-500 mt-1">{{ __('You pay in :currency.', ['currency' => \App\Support\Currency::current()]) }} {{ __('That is about') }} <span data-total="about">{{ $totals['due'] === null ? '-' : \App\Support\Currency::price($totals['due']) }}</span>.</p>
                         @endif
-                        <p data-total-note class="text-slate-500 mt-1" @if($totals['total'] !== null) hidden @endif>Choose a delivery option and enter your 2-letter country code to see the total.</p>
+                        <p data-total-note class="text-slate-500 mt-1" @if($totals['total'] !== null) hidden @endif>{{ __('Choose a delivery option and enter your 2-letter country code to see the total.') }}</p>
                     </div>
 
                     <div class="pt-4">
                         <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all text-sm flex items-center justify-center gap-1.5 transform hover:-translate-y-0.5">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            Place Order
+                            {{ __('Place Order') }}
                         </button>
                     </div>
                 </div>
@@ -171,26 +171,26 @@
         <div class="space-y-6">
             <!-- Promo Coupon Input -->
             <div class="bg-white border border-slate-100 rounded-3xl shadow-sm p-6 space-y-4">
-                <h3 class="font-bold text-slate-900 text-sm">Have a Promo Coupon?</h3>
+                <h3 class="font-bold text-slate-900 text-sm">{{ __('Have a Promo Coupon?') }}</h3>
                 
                 @if($couponProblem)
-                    <p class="text-xs text-rose-600 font-semibold">{{ $couponProblem }} It was removed.</p>
+                    <p class="text-xs text-rose-600 font-semibold">{{ $couponProblem }} {{ __('It was removed.') }}</p>
                 @endif
                 @if($coupon)
                     <div class="p-3 bg-emerald-50 border border-emerald-150 rounded-xl flex items-center justify-between text-xs font-bold text-emerald-800">
-                        <span><span class="uppercase tracking-wider block">Applied: {{ $coupon->code }}</span><span class="font-medium">{{ $coupon->summary() }}</span></span>
+                        <span><span class="uppercase tracking-wider block">{{ __('Applied: :code', ['code' => $coupon->code]) }}</span><span class="font-medium">{{ $coupon->summary() }}</span></span>
                         <form action="{{ route('storefront.checkout.coupon.remove') }}" method="POST">
                             @csrf
-                            <button type="submit" class="text-rose-600 hover:underline">Remove</button>
+                            <button type="submit" class="text-rose-600 hover:underline">{{ __('Remove') }}</button>
                         </form>
                     </div>
                 @else
                     <form action="{{ route('storefront.checkout.coupon') }}" method="POST" class="flex gap-2">
                         @csrf
-                        <input type="text" name="coupon_code" placeholder="e.g. WELCOME10" required
+                        <input type="text" name="coupon_code" placeholder="{{ __('e.g. WELCOME10') }}" required
                             class="flex-1 px-3 py-2 border border-slate-200 rounded-lg text-xs uppercase focus:outline-none font-mono">
                         <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg text-xs transition-colors">
-                            Apply
+                            {{ __('Apply') }}
                         </button>
                     </form>
                 @endif
@@ -199,25 +199,25 @@
             @if($giftCard || $giftCardProblem || \App\Models\GiftCard::where('is_active', true)->exists())
                 <!-- Gift card -->
                 <div class="bg-white border border-slate-100 rounded-3xl shadow-sm p-6 space-y-4">
-                    <h3 class="font-bold text-slate-900 text-sm">Have a Gift Card?</h3>
+                    <h3 class="font-bold text-slate-900 text-sm">{{ __('Have a Gift Card?') }}</h3>
                     @if($giftCardProblem)
-                        <p class="text-xs text-rose-600 font-semibold">{{ $giftCardProblem }} It was removed.</p>
+                        <p class="text-xs text-rose-600 font-semibold">{{ $giftCardProblem }} {{ __('It was removed.') }}</p>
                     @endif
                     @if($giftCard)
                         <div class="p-3 bg-emerald-50 border border-emerald-150 rounded-xl flex items-center justify-between text-xs font-bold text-emerald-800">
-                            <span>Gift card {{ $giftCard->ending() }}<span class="block font-medium">{{ $giftCard->money($giftCard->remaining_balance) }} credit</span></span>
+                            <span>{{ __('Gift card :number', ['number' => $giftCard->ending()]) }}<span class="block font-medium">{{ __(':amount credit', ['amount' => $giftCard->money($giftCard->remaining_balance)]) }}</span></span>
                             <form action="{{ route('storefront.checkout.gift-card.remove') }}" method="POST">
                                 @csrf
-                                <button type="submit" class="text-rose-600 hover:underline">Remove</button>
+                                <button type="submit" class="text-rose-600 hover:underline">{{ __('Remove') }}</button>
                             </form>
                         </div>
                     @else
                         <form action="{{ route('storefront.checkout.gift-card') }}" method="POST" class="flex gap-2">
                             @csrf
-                            <input type="text" name="gift_card_code" aria-label="Gift card code" placeholder="Gift card code" required maxlength="100" autocomplete="off"
+                            <input type="text" name="gift_card_code" aria-label="{{ __('Gift card code') }}" placeholder="{{ __('Gift card code') }}" required maxlength="100" autocomplete="off"
                                 class="flex-1 min-w-0 px-3 py-2 border border-slate-200 rounded-lg text-xs uppercase focus:outline-none font-mono">
                             <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg text-xs transition-colors">
-                                Apply
+                                {{ __('Apply') }}
                             </button>
                         </form>
                     @endif
@@ -226,8 +226,8 @@
 
             <!-- Items & calculations -->
             <div class="bg-white border border-slate-100 rounded-3xl shadow-sm p-6 space-y-4">
-                <h3 class="font-bold text-slate-900 text-sm pb-2 border-b border-slate-100">Order Items</h3>
-                <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto pr-1">
+                <h3 class="font-bold text-slate-900 text-sm pb-2 border-b border-slate-100">{{ __('Order Items') }}</h3>
+                <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto pe-1">
                     @foreach($cart as $item)
                         <div class="py-3 flex items-center gap-3 text-xs">
                             <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" class="w-10 h-10 object-cover rounded-lg border border-slate-100 shrink-0">
@@ -236,7 +236,7 @@
                                 @if($item['variant_name'])
                                     <span class="text-indigo-600 font-semibold block text-[10px] uppercase tracking-wider mt-0.5">{{ $item['variant_name'] }}</span>
                                 @endif
-                                <span class="text-slate-400 block mt-0.5">Qty: {{ $item['qty'] }}</span>
+                                <span class="text-slate-400 block mt-0.5">{{ __('Qty: :count', ['count' => $item['qty']]) }}</span>
                             </div>
                             <span class="font-black text-slate-950"{!! $texts ? " data-total='line-{$loop->index}'" : '' !!}>{{ $texts['line-' . $loop->index] ?? \App\Support\Currency::format($item['price'] * $item['qty']) }}</span>
                         </div>
@@ -246,38 +246,38 @@
                 <!-- Totals -->
                 <div class="border-t border-slate-150 pt-4 space-y-2.5 text-xs text-slate-650">
                     <div class="flex justify-between">
-                        <span>Subtotal:</span>
+                        <span>{{ __('Subtotal:') }}</span>
                         <span class="font-bold text-slate-950"><span data-total="subtotal">{{ $texts['subtotal'] ?? ($totals['subtotal'] === null ? '-' : \App\Support\Currency::format($totals['subtotal'])) }}</span></span>
                     </div>
                     @if($totals['discount'] > 0)
                         <div class="flex justify-between text-emerald-600 font-bold">
-                            <span>Coupon Discount:</span>
+                            <span>{{ __('Coupon Discount:') }}</span>
                             <span>-<span data-total="discount">{{ $texts['discount'] ?? ($totals['discount'] === null ? '-' : \App\Support\Currency::format($totals['discount'])) }}</span></span>
                         </div>
                     @endif
                     <div class="flex justify-between">
-                        <span>Delivery:</span>
+                        <span>{{ __('Delivery:') }}</span>
                         <span class="font-bold text-slate-950" data-total="shipping">{{ $texts['shipping'] ?? ($totals['shipping'] === null ? '-' : \App\Support\Currency::format($totals['shipping'])) }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span>Tax:</span>
+                        <span>{{ __('Tax:') }}</span>
                         <span class="font-bold text-slate-950" data-total="tax">{{ $texts['tax'] ?? ($totals['tax'] === null ? '-' : \App\Support\Currency::format($totals['tax'])) }}</span>
                     </div>
                     <div class="flex justify-between text-sm font-black text-slate-900 border-t border-slate-100 pt-3">
-                        <span>Total:</span>
+                        <span>{{ __('Total:') }}</span>
                         <span class="text-indigo-650" data-total="total" aria-live="polite">{{ $texts['total'] ?? ($totals['total'] === null ? '-' : \App\Support\Currency::format($totals['total'])) }}</span>
                     </div>
                     @if($giftCard)
                         <div class="flex justify-between text-emerald-600 font-bold">
-                            <span>Gift Card:</span>
+                            <span>{{ __('Gift Card:') }}</span>
                             <span>-<span data-total="gift_card">{{ $texts['gift_card'] ?? ($totals['gift_card'] === null ? '' : \App\Support\Currency::format($totals['gift_card'])) }}</span></span>
                         </div>
                         <div class="flex justify-between text-sm font-black text-slate-900">
-                            <span>Left to Pay:</span>
+                            <span>{{ __('Left to Pay:') }}</span>
                             <span data-total="due">{{ $texts['due'] ?? ($totals['due'] === null ? '-' : \App\Support\Currency::format($totals['due'])) }}</span>
                         </div>
                     @endif
-                    <p data-total-note class="text-[10px] text-slate-500" @if($totals['total'] !== null) hidden @endif>Choose a delivery option and enter your 2-letter country code to see the total.</p>
+                    <p data-total-note class="text-[10px] text-slate-500" @if($totals['total'] !== null) hidden @endif>{{ __('Choose a delivery option and enter your 2-letter country code to see the total.') }}</p>
                 </div>
             </div>
         </div>
@@ -289,7 +289,7 @@
     (function() {
         var form = document.getElementById('checkout-form');
         var notes = document.querySelectorAll('[data-total-note]');
-        var url = @json(route('storefront.checkout.total', [], false));
+        var url = @json(\App\Support\StoreLanguage::prefix() . route('storefront.checkout.total', [], false));
         var hint = notes[0].textContent;
         var latest = 0, timer;
 
@@ -327,7 +327,7 @@
             clearTimeout(timer);
             if (!method || !country) return show(null, hint);
 
-            show(null, 'Calculating the total...');
+            show(null, @js(__('Calculating the total...')));
             timer = setTimeout(function() {
                 var query = new URLSearchParams({ shipping_method_id: method.value, country_code: country });
                 fetch(url + '?' + query, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
@@ -342,7 +342,7 @@
                         put('discount', totals.discount);
                     })
                     .catch(function() {
-                        if (request === latest) show(null, 'The total could not be loaded. Reload the page to see it before you order.');
+                        if (request === latest) show(null, @js(__('The total could not be loaded. Reload the page to see it before you order.')));
                     });
             }, 150);
         }
@@ -351,7 +351,7 @@
         // With an email, the store can bring the shopper back to this bag.
         form.email.addEventListener('change', function() {
             if (form.email.checkValidity()) {
-                fetch(@json(route('storefront.checkout.contact', [], false)), { method: 'POST', keepalive: true, headers: { 'Accept': 'application/json' },
+                fetch(@json(\App\Support\StoreLanguage::prefix() . route('storefront.checkout.contact', [], false)), { method: 'POST', keepalive: true, headers: { 'Accept': 'application/json' },
                     body: new URLSearchParams({ _token: form._token.value, email: form.email.value }) }).catch(function() {});
             }
         });

@@ -20,7 +20,7 @@ class AccountSubscriptionController extends Controller
             $subscription->skip();
         }
 
-        return $this->done("Skipped. Your next order of {$subscription->label()} is for {$subscription->next_on->format('M j, Y')}.");
+        return $this->done(__('Skipped. Your next order of :product is for :date.', ['product' => $subscription->label(), 'date' => $subscription->next_on->translatedFormat('M j, Y')]));
     }
 
     public function pause(string $subscription)
@@ -28,7 +28,7 @@ class AccountSubscriptionController extends Controller
         $subscription = $this->find($subscription);
         $subscription->pause();
 
-        return $this->done("Paused. You hear nothing about {$subscription->label()} until you resume it here.");
+        return $this->done(__('Paused. You hear nothing about :product until you resume it here.', ['product' => $subscription->label()]));
     }
 
     public function resume(string $subscription)
@@ -36,7 +36,7 @@ class AccountSubscriptionController extends Controller
         $subscription = $this->find($subscription);
         $subscription->resume();
 
-        return $this->done("Resumed. Your next order of {$subscription->label()} is for {$subscription->next_on->format('M j, Y')}.");
+        return $this->done(__('Resumed. Your next order of :product is for :date.', ['product' => $subscription->label(), 'date' => $subscription->next_on->translatedFormat('M j, Y')]));
     }
 
     public function rhythm(Request $request, string $subscription)
@@ -46,7 +46,7 @@ class AccountSubscriptionController extends Controller
         $data = $request->validate(['repeat_months' => ['required', Rule::in(array_keys(Product::REPEATS))]]);
         $subscription->repeatEvery((int) $data['repeat_months']);
 
-        return $this->done("Saved: {$subscription->label()}, " . lcfirst($subscription->rhythm()) . ". Your next order is for {$subscription->next_on->format('M j, Y')}.");
+        return $this->done(__('Saved: :product, :rhythm. Your next order is for :date.', ['product' => $subscription->label(), 'rhythm' => lcfirst(__($subscription->rhythm())), 'date' => $subscription->next_on->translatedFormat('M j, Y')]));
     }
 
     private function find(string $id): ProductSubscription

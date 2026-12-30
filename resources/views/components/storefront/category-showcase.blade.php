@@ -25,7 +25,7 @@
                         </div>
                     @endif
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/10 to-transparent"></div>
-                    <span class="absolute bottom-3 left-3 right-3 text-white font-bold text-sm truncate">{{ $item['label'] ?: $category->name }}</span>
+                    <span class="absolute bottom-3 start-3 end-3 text-white font-bold text-sm truncate">{{ $item['label'] ?: $category->name }}</span>
                 </a>
             @endif
         @endforeach

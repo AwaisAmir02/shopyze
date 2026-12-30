@@ -16,7 +16,7 @@
                     @endif
                 </a>
                 <p class="text-xs text-slate-400 font-medium leading-relaxed">
-                    {{ filled($part['about'] ?? null) ? $part['about'] : (app('tenant')->about_text ?? (app('tenant')->tagline ?? 'Premium shopping experience powered by GetShopyze.')) }}
+                    {{ filled($part['about'] ?? null) ? $part['about'] : (app('tenant')->about_text ?? (app('tenant')->tagline ?? __('Premium shopping experience powered by GetShopyze.'))) }}
                 </p>
 @if(($part['social'] ?? 'show') === 'show')
                 <div class="flex gap-3 text-slate-400">
@@ -49,7 +49,7 @@
 @endif
                 @if($footerMenu && (app('tenant')->footer_address || app('tenant')->contact_phone || app('tenant')->contact_email))
                     <div class="text-xs text-slate-400 font-medium">
-                        <span class="block font-semibold text-slate-500">Contact Us</span>
+                        <span class="block font-semibold text-slate-500">{{ __('Contact Us') }}</span>
                         @foreach(array_filter([app('tenant')->footer_address, app('tenant')->contact_phone, app('tenant')->contact_email]) as $line)
                             <span class="block break-words">{{ $line }}</span>
                         @endforeach
@@ -61,7 +61,7 @@
                 @php
                     // The store's footer menu: a column per item that has links under it, and one for the rest.
                     [$footerColumns, $footerLinks] = collect($footerMenu)->partition(fn ($item) => $item['children']);
-                    $footerColumns = $footerLinks->isEmpty() ? $footerColumns : $footerColumns->push(['label' => 'Quick Links', 'url' => null, 'children' => $footerLinks->all()]);
+                    $footerColumns = $footerLinks->isEmpty() ? $footerColumns : $footerColumns->push(['label' => __('Quick Links'), 'url' => null, 'children' => $footerLinks->all()]);
                 @endphp
                 @foreach($footerColumns as $column)
                     <div class="space-y-4">
@@ -71,7 +71,7 @@
                                 <li>
                                     @if($link['url'])<a href="{{ $link['url'] }}" class="hover:text-accent transition-colors">{{ $link['label'] }}</a>@else{{ $link['label'] }}@endif
                                     @if($link['children'])
-                                        <ul class="mt-2 pl-3 space-y-2 font-medium text-slate-400">
+                                        <ul class="mt-2 ps-3 space-y-2 font-medium text-slate-400">
                                             @foreach($link['children'] as $sub)
                                                 <li><a href="{{ $sub['url'] }}" class="hover:text-accent transition-colors">{{ $sub['label'] }}</a></li>
                                             @endforeach
@@ -85,24 +85,24 @@
             @else
             <!-- Column 2: Shop -->
             <div class="space-y-4">
-                <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">Shop</h4>
+                <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">{{ __('Shop') }}</h4>
                 <ul class="space-y-2 text-xs font-semibold text-slate-500">
                     @forelse($footerCategories as $navCat)
                         <li><a href="{{ $navCat->url() }}" class="hover:text-accent transition-colors">{{ $navCat->name }}</a></li>
                     @empty
-                        <li><a href="{{ route('storefront.catalog.index') }}" class="hover:text-accent transition-colors">All Products</a></li>
+                        <li><a href="{{ route('storefront.catalog.index') }}" class="hover:text-accent transition-colors">{{ __('All Products') }}</a></li>
                     @endforelse
                 </ul>
             </div>
 
             <!-- Column 3: Customer Service -->
             <div class="space-y-4">
-                <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">Customer Service</h4>
+                <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">{{ __('Customer Service') }}</h4>
                 <ul class="space-y-2 text-xs font-semibold text-slate-500">
-                    <li><a href="{{ auth('customer')->check() ? route('storefront.account.index') : route('storefront.track') }}" class="hover:text-accent transition-colors">Track Your Order</a></li>
-                    <li><a href="{{ route('storefront.page', 'returns') }}" class="hover:text-accent transition-colors">Returns &amp; Refunds Policy</a></li>
+                    <li><a href="{{ auth('customer')->check() ? route('storefront.account.index') : route('storefront.track') }}" class="hover:text-accent transition-colors">{{ __('Track Your Order') }}</a></li>
+                    <li><a href="{{ route('storefront.page', 'returns') }}" class="hover:text-accent transition-colors">{{ __('Returns & Refunds Policy') }}</a></li>
                     <li>
-                        <span class="block text-slate-500">Contact Us</span>
+                        <span class="block text-slate-500">{{ __('Contact Us') }}</span>
                         @if(app('tenant')->footer_address)
                             <span class="block text-slate-400 font-medium normal-case">{{ app('tenant')->footer_address }}</span>
                         @endif
@@ -113,17 +113,17 @@
                             <span class="block text-slate-400 font-medium normal-case">{{ app('tenant')->contact_email }}</span>
                         @endif
                     </li>
-                    <li><a href="{{ route('storefront.page', 'faq') }}" class="hover:text-accent transition-colors">Frequently Asked Questions</a></li>
+                    <li><a href="{{ route('storefront.page', 'faq') }}" class="hover:text-accent transition-colors">{{ __('Frequently Asked Questions') }}</a></li>
                 </ul>
             </div>
 
             <!-- Column 4: Company Info -->
             <div class="space-y-4">
-                <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">Company</h4>
+                <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">{{ __('Company') }}</h4>
                 <ul class="space-y-2 text-xs font-semibold text-slate-500">
-                    <li><a href="{{ route('storefront.page', 'about') }}" class="hover:text-accent transition-colors">About Us</a></li>
-                    <li><a href="{{ route('storefront.page', 'privacy') }}" class="hover:text-accent transition-colors">Privacy Policy</a></li>
-                    <li><a href="{{ route('storefront.page', 'terms') }}" class="hover:text-accent transition-colors">Terms &amp; Conditions</a></li>
+                    <li><a href="{{ route('storefront.page', 'about') }}" class="hover:text-accent transition-colors">{{ __('About Us') }}</a></li>
+                    <li><a href="{{ route('storefront.page', 'privacy') }}" class="hover:text-accent transition-colors">{{ __('Privacy Policy') }}</a></li>
+                    <li><a href="{{ route('storefront.page', 'terms') }}" class="hover:text-accent transition-colors">{{ __('Terms & Conditions') }}</a></li>
                 </ul>
             </div>
             @endif

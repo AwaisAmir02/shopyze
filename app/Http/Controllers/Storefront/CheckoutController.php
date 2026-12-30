@@ -44,7 +44,7 @@ class CheckoutController extends Controller
     {
         $cart = session()->get('cart', []);
         if (count($cart) === 0) {
-            return redirect()->route('storefront.cart.index')->with('error', 'Your shopping bag is empty.');
+            return redirect()->route('storefront.cart.index')->with('error', __('Your shopping bag is empty.'));
         }
 
         if ($email = auth('customer')->user()?->email ?? session(AbandonedCheckouts::EMAIL)) {
@@ -110,12 +110,12 @@ class CheckoutController extends Controller
     {
         $checkout = AbandonedCheckout::where('token', $token)->first();
         if (! $checkout || $checkout->recovered_at) {
-            return redirect()->route('storefront.cart.index')->with('error', 'This link no longer works.');
+            return redirect()->route('storefront.cart.index')->with('error', __('This link no longer works.'));
         }
 
         return $abandoned->resume($checkout)
-            ? redirect()->route('storefront.checkout.index')->with('success', 'Welcome back! Here is your bag, at today\'s prices.')
-            : redirect()->route('storefront.catalog.index')->with('error', 'Sorry, what was in your bag is no longer available.');
+            ? redirect()->route('storefront.checkout.index')->with('success', __('Welcome back! Here is your bag, at today\'s prices.'))
+            : redirect()->route('storefront.catalog.index')->with('error', __('Sorry, what was in your bag is no longer available.'));
     }
 
     /** What the order would cost with this delivery method and country, for the checkout page's live total. */
@@ -126,7 +126,7 @@ class CheckoutController extends Controller
             'country_code' => self::countryRule(),
         ] + self::deliveryRule($market = Market::of($request->input('country_code'))));
         $cart = session()->get('cart', []);
-        abort_if(count($cart) === 0, 409, 'Your shopping bag is empty.');
+        abort_if(count($cart) === 0, 409, __('Your shopping bag is empty.'));
 
         $card = $this->giftCard()?->problem() ? null : $this->giftCard();
         $totals = CartTotals::of($cart, self::method($market, $data['shipping_method_id']), $data['country_code'], $this->usableCoupon($cart), $card, market: $market)->toArray();
@@ -143,10 +143,10 @@ class CheckoutController extends Controller
     {
         $company = auth('customer')->user()?->company;
         $ways = $company?->paysByInvoice()
-            ? [Order::TERMS => ["Pay by invoice ({$company->terms()})", "{$company->name} pays the invoice by {$company->dueOn()->format('M j, Y')}."]]
-            : ['cash' => ['Cash on Delivery', 'Pay in cash when your order arrives.']];
+            ? [Order::TERMS => [__('Pay by invoice (:terms)', ['terms' => __($company->terms())]), __(':company pays the invoice by :date.', ['company' => $company->name, 'date' => $company->dueOn()->translatedFormat('M j, Y')])]]
+            : ['cash' => [__('Cash on Delivery'), __('Pay in cash when your order arrives.')]];
         if (OnlinePayments::isOffered(app('tenant'))) {
-            $ways[Order::ONLINE] = ['Pay online now', 'By card or wallet, on the secure page of Safepay.' . (app('tenant')->payment_keys['environment'] === 'production' ? '' : ' Test mode: shoppers do not see this.')];
+            $ways[Order::ONLINE] = [__('Pay online now'), __('By card or wallet, on the secure page of Safepay.') . (app('tenant')->payment_keys['environment'] === 'production' ? '' : ' ' . __('Test mode: shoppers do not see this.'))];
         }
 
         return $ways;
@@ -180,8 +180,8 @@ class CheckoutController extends Controller
         $shown = Currency::shown();
 
         return $texts + [
-            'pay-note' => $shown === $code ? '' : "You pay in {$code}." . ($totals['due'] === null ? '' : ' That is about ' . Currency::price($totals['due'] / ($market?->rate() ?? 1)) . '.'),
-            'card-note' => $card && $market?->isForeign() ? "Your gift card is in {$card->currency_code}, so it can't pay for an order in {$code}. It stays as it is." : '',
+            'pay-note' => $shown === $code ? '' : __('You pay in :currency.', ['currency' => $code]) . ($totals['due'] === null ? '' : ' ' . __('That is about :amount.', ['amount' => Currency::price($totals['due'] / ($market?->rate() ?? 1))])),
+            'card-note' => $card && $market?->isForeign() ? __('Your gift card is in :card, so it can\'t pay for an order in :currency. It stays as it is.', ['card' => $card->currency_code, 'currency' => $code]) : '',
         ];
     }
 
@@ -218,7 +218,7 @@ class CheckoutController extends Controller
         ]);
 
         $coupon = Coupon::where('code', strtoupper(trim($request->input('coupon_code'))))->first();
-        $problem = $coupon ? $coupon->problemWith(session()->get('cart', [])) : 'Invalid or expired coupon code.';
+        $problem = $coupon ? $coupon->problemWith(session()->get('cart', [])) : __('Invalid or expired coupon code.');
         if ($problem) {
             return redirect()->route('storefront.checkout.index')->with('error', $problem);
         }
@@ -226,7 +226,7 @@ class CheckoutController extends Controller
         // Only which one: what it gives is looked up again whenever it is used.
         session()->put('coupon', ['coupon_id' => $coupon->id, 'code' => $coupon->code]);
 
-        return redirect()->route('storefront.checkout.index')->with('success', 'Promo coupon code applied!');
+        return redirect()->route('storefront.checkout.index')->with('success', __('Promo coupon code applied!'));
     }
 
     /**
@@ -235,7 +235,7 @@ class CheckoutController extends Controller
     public function removeCoupon()
     {
         session()->forget('coupon');
-        return redirect()->route('storefront.checkout.index')->with('success', 'Coupon removed.');
+        return redirect()->route('storefront.checkout.index')->with('success', __('Coupon removed.'));
     }
 
     public function applyGiftCard(Request $request)
@@ -243,19 +243,19 @@ class CheckoutController extends Controller
         $request->validate(['gift_card_code' => 'required|string|max:100']);
 
         $card = GiftCard::where('code', GiftCard::cleanCode($request->input('gift_card_code')))->first();
-        if ($problem = $card ? $card->problem() : 'We do not know this gift card code.') {
+        if ($problem = $card ? $card->problem() : __('We do not know this gift card code.')) {
             return redirect()->route('storefront.checkout.index')->with('error', $problem);
         }
         session()->put('gift_card', ['id' => $card->id, 'balance' => $card->remaining_balance]);
 
-        return redirect()->route('storefront.checkout.index')->with('success', 'Gift card added.');
+        return redirect()->route('storefront.checkout.index')->with('success', __('Gift card added.'));
     }
 
     public function removeGiftCard()
     {
         session()->forget('gift_card');
 
-        return redirect()->route('storefront.checkout.index')->with('success', 'Gift card removed.');
+        return redirect()->route('storefront.checkout.index')->with('success', __('Gift card removed.'));
     }
 
     /**
@@ -276,12 +276,12 @@ class CheckoutController extends Controller
             'po_number' => 'nullable|string|max:50',
             // Optional: lets a guest create a usable account at checkout.
             'password' => ['nullable', 'confirmed', PasswordRule::min(8)],
-        ] + self::deliveryRule($market = Market::of($request->input('country_code'))), ['shipping_method_id.in' => 'Choose how to deliver to this country.', 'country_code.in' => 'This store does not deliver to this country.']);
+        ] + self::deliveryRule($market = Market::of($request->input('country_code'))), ['shipping_method_id.in' => __('Choose how to deliver to this country.'), 'country_code.in' => __('This store does not deliver to this country.')]);
         $payment = $request->input('payment') ?? array_key_first($ways);
 
         $cart = session()->get('cart', []);
         if (count($cart) === 0) {
-            return redirect()->route('storefront.cart.index')->with('error', 'Your shopping bag is empty.');
+            return redirect()->route('storefront.cart.index')->with('error', __('Your shopping bag is empty.'));
         }
 
         $hadCoupon = session()->has('coupon');
@@ -299,7 +299,7 @@ class CheckoutController extends Controller
 
                 // The coupon too, so that its last use isn't given twice.
                 $coupon = $hadCoupon ? Coupon::lockForUpdate()->find(session('coupon.coupon_id')) : null;
-                if ($hadCoupon && ($problem = $coupon ? $coupon->problemWith($cart) : 'This coupon is no longer available.')) {
+                if ($hadCoupon && ($problem = $coupon ? $coupon->problemWith($cart) : __('This coupon is no longer available.'))) {
                     throw new CouponRefused($problem);
                 }
                 $card = $market?->isForeign() ? null : $this->lockGiftCard();
@@ -317,7 +317,7 @@ class CheckoutController extends Controller
                         // Never let a guest set/replace the password of an existing
                         // account - that would be an account takeover.
                         if ($request->filled('password')) {
-                            $accountNote = 'An account with this email already exists, so no new password was set. Sign in (or use "Forgot your password?") to see this order in your account.';
+                            $accountNote = __('An account with this email already exists, so no new password was set. Sign in (or use "Forgot your password?") to see this order in your account.');
                         }
                     } else {
                         $newAccountWithPassword = $request->filled('password');
@@ -404,14 +404,14 @@ class CheckoutController extends Controller
             } catch (\Throwable $e) {
                 report($e);
 
-                return redirect()->route('storefront.checkout.pay', $order->order_number)->with('error', 'The payment page could not be opened. Please try again in a moment.');
+                return redirect()->route('storefront.checkout.pay', $order->order_number)->with('error', __('The payment page could not be opened. Please try again in a moment.'));
             }
         }
 
         $redirect = redirect()->route('storefront.checkout.confirmation', $order->order_number)
             ->with('success', $newAccountWithPassword
-                ? 'Order placed successfully! Your account has been created and you are signed in.'
-                : 'Order placed successfully!')
+                ? __('Order placed successfully! Your account has been created and you are signed in.')
+                : __('Order placed successfully!'))
             // For the next page only: opening the confirmation again is not another order.
             ->with('plugin_events', $plugins->tell(fn () => ShopEvent::orderPlaced($order)));
 
@@ -430,12 +430,12 @@ class CheckoutController extends Controller
             return null;
         }
         $card = GiftCard::lockForUpdate()->find($entered['id']);
-        if ($problem = $card ? $card->problem() : 'This gift card is no longer available.') {
+        if ($problem = $card ? $card->problem() : __('This gift card is no longer available.')) {
             session()->forget('gift_card');
             throw new GiftCardRefused($problem . ' It was removed.');
         }
         if ((float) $card->remaining_balance < (float) $entered['balance']) {
-            throw new GiftCardRefused('The credit on your gift card was used elsewhere in the meantime.');
+            throw new GiftCardRefused(__('The credit on your gift card was used elsewhere in the meantime.'));
         }
 
         return $card;
@@ -474,14 +474,14 @@ class CheckoutController extends Controller
     {
         // It was goods when it went into the bag.
         if ($service = Product::whereIn('id', array_column($cart, 'product_id'))->where('product_type', Product::SERVICE)->first()) {
-            throw new InsufficientStock("{$service->name} is by appointment now. Please take it out of your bag and book it on its own page.");
+            throw new InsufficientStock(__(':product is by appointment now. Please take it out of your bag and book it on its own page.', ['product' => $service->name]));
         }
         $problems = array_map(fn ($line) => $line['available'] > 0
-            ? "Only {$line['available']} left of {$line['label']} (you have {$line['wanted']} in your bag)."
-            : "{$line['label']} is now out of stock.", OrderWriter::lockStock($cart));
+            ? __('Only :count left of :product (you have :mine in your bag).', ['count' => $line['available'], 'product' => $line['label'], 'mine' => $line['wanted']])
+            : __(':product is now out of stock.', ['product' => $line['label']]), OrderWriter::lockStock($cart));
 
         if ($problems) {
-            throw new InsufficientStock(implode(' ', $problems) . ' Please update your bag and try again.');
+            throw new InsufficientStock(implode(' ', $problems) . ' ' . __('Please update your bag and try again.'));
         }
     }
 }

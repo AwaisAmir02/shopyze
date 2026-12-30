@@ -45,7 +45,7 @@ class PaymentController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return $back->with('error', 'The payment page could not be opened. Please try again in a moment.');
+            return $back->with('error', __('The payment page could not be opened. Please try again in a moment.'));
         }
     }
 
@@ -60,10 +60,10 @@ class PaymentController extends Controller
         }
         if ($order->payment_status !== 'paid') {
             return redirect()->route('storefront.checkout.pay', $orderNumber)
-                ->with('error', 'We have not received your payment yet. If you just paid, reload this page in a minute. Otherwise you can try again.');
+                ->with('error', __('We have not received your payment yet. If you just paid, reload this page in a minute. Otherwise you can try again.'));
         }
 
-        return $this->placed($order, $plugins, 'Thank you, your payment was received.');
+        return $this->placed($order, $plugins, __('Thank you, your payment was received.'));
     }
 
     /** Pay in cash after all. */
@@ -88,7 +88,7 @@ class PaymentController extends Controller
             Mail::to($order->customer->email)->send(new OrderPlaced($order, app('tenant')));
         }
 
-        return $this->placed($order, $plugins, 'Order placed successfully!');
+        return $this->placed($order, $plugins, __('Order placed successfully!'));
     }
 
     /** The confirmation page; the first time the store's plugins hear of the order. */

@@ -37,7 +37,7 @@ class WishlistController extends Controller
             'product_id' => $request->product_id,
         ]);
 
-        return back()->with('success', 'Added to your wishlist.');
+        return back()->with('success', __('Added to your wishlist.'));
     }
 
     /**
@@ -53,6 +53,6 @@ class WishlistController extends Controller
             ->where('product_id', $request->product_id)
             ->delete();
 
-        return back()->with('success', 'Removed from your wishlist.');
+        return back()->with('success', __('Removed from your wishlist.'));
     }
 }

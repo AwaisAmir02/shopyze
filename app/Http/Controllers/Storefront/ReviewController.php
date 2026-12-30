@@ -32,7 +32,7 @@ class ReviewController extends Controller
             'rating' => 'required|integer|between:1,5',
             'name' => 'required|string|max:60',
             'body' => 'nullable|string|max:2000',
-        ], ['rating.required' => 'Choose from 1 to 5 stars.']);
+        ], ['rating.required' => __('Choose from 1 to 5 stars.')]);
         // A changed review is looked at again.
         $isShown = app('tenant')->auto_approve_reviews;
         ProductReview::updateOrCreate(
@@ -40,7 +40,7 @@ class ReviewController extends Controller
             ['order_id' => $order->id, 'name' => $data['name'], 'rating' => $data['rating'], 'body' => $data['body'] ?? null, 'status' => $isShown ? ProductReview::APPROVED : ProductReview::PENDING],
         );
 
-        return redirect()->to($request->fullUrl())->with('success', 'Thank you for your review!' . ($isShown ? '' : ' It appears once the store has read it.'));
+        return redirect()->to($request->fullUrl())->with('success', __('Thank you for your review!') . ($isShown ? '' : ' ' . __('It appears once the store has read it.')));
     }
 
     private function order(string $id): Order

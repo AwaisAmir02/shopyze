@@ -15,7 +15,7 @@ class SubscriptionController extends Controller
         $subscription = $this->find($token);
         $bag = $subscription->bag();
         if (! $bag) {
-            return redirect()->route('storefront.catalog.index')->with('error', "Sorry, {$subscription->label()} is not available at the moment.");
+            return redirect()->route('storefront.catalog.index')->with('error', __('Sorry, :product is not available at the moment.', ['product' => $subscription->label()]));
         }
         session()->put('cart', $bag + session('cart', []));
         // Theirs, so that they needn't type it; they still see and send everything themselves.

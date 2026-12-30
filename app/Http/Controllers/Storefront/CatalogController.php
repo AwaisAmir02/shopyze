@@ -211,7 +211,7 @@ class CatalogController extends Controller
                 ->image($category->image_path)
                 ->canonical($category->path() . ($page > 1 ? '?page=' . $page : ''));
 
-            $trail = [['Home', '/']];
+            $trail = [[__('Home'), '/']];
             if ($category->parent) {
                 $trail[] = [$category->parent->name, $category->parent->path()];
             }
@@ -222,7 +222,7 @@ class CatalogController extends Controller
         }
 
         $this->seo
-            ->title($request->filled('search') ? 'Search results for "' . $request->input('search') . '"' : ($category ? $category->name : 'All Products'))
+            ->title($request->filled('search') ? __('Search results for ":words"', ['words' => $request->input('search')]) : ($category ? $category->name : __('All Products')))
             ->noindex()
             ->canonical('/' . ltrim($request->path(), '/') . $this->queryString($request->query()));
     }
@@ -267,7 +267,7 @@ class CatalogController extends Controller
             ]))->all() : null,
         ], fn ($v) => $v !== null));
 
-        $trail = [['Home', '/']];
+        $trail = [[__('Home'), '/']];
         if ($product->category) {
             if ($product->category->parent) {
                 $trail[] = [$product->category->parent->name, $product->category->parent->path()];

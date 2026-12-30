@@ -9,6 +9,7 @@ use App\Models\TaxSetting;
 use App\Models\ActivityLog;
 use App\Services\Payments\SafepayGateway;
 use App\Support\Currency;
+use App\Support\StoreLanguage;
 use App\Support\WhatsApp;
 use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Http\Request;
@@ -88,6 +89,21 @@ class SettingsController extends Controller
         ActivityLog::log('settings.whatsapp', $url ? "WhatsApp: {$url}" : 'Removed the WhatsApp number', $tenant);
 
         return redirect()->to(route('client.settings.index') . '#whatsapp')->with('success', $url ? 'WhatsApp saved.' : 'The WhatsApp button is off.');
+    }
+
+    /** The languages of the storefront. */
+    public function languages(Request $request)
+    {
+        $data = $request->validate([
+            'language' => ['required', Rule::in(array_keys(StoreLanguage::ALL))],
+            'second_language' => ['nullable', 'different:language', Rule::in(array_keys(StoreLanguage::ALL))],
+        ], ['second_language.different' => 'Choose another language than the first one, or none.']);
+        $tenant = app('tenant');
+        $tenant->update($data + ['second_language' => null]);
+        $names = implode(' and ', array_map(fn ($code) => StoreLanguage::ALL[$code][2], StoreLanguage::of($tenant)));
+        ActivityLog::log('settings.languages', "Storefront languages: {$names}", $tenant);
+
+        return redirect()->to(route('client.settings.index') . '#languages')->with('success', "Saved. Your storefront is in {$names}.");
     }
 
     /** Whether shoppers who left at checkout are reminded without anybody doing it (checkouts:remind). */

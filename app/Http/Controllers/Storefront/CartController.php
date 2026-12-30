@@ -78,9 +78,10 @@ class CartController extends Controller
         if ($alreadyInBag + $qty > $available) {
             $label = $product->name . ($variantName ? " ({$variantName})" : '');
             $message = match (true) {
-                $available <= 0 => "Sorry, {$label} is out of stock.",
-                $alreadyInBag >= $available => "You already have all {$available} available of {$label} in your bag.",
-                default => "Only {$available} of {$label} available" . ($alreadyInBag ? " ({$alreadyInBag} already in your bag)." : '.'),
+                $available <= 0 => __('Sorry, :product is out of stock.', ['product' => $label]),
+                $alreadyInBag >= $available => __('You already have all :count available of :product in your bag.', ['count' => $available, 'product' => $label]),
+                $alreadyInBag > 0 => __('Only :count of :product available (:mine already in your bag).', ['count' => $available, 'product' => $label, 'mine' => $alreadyInBag]),
+                default => __('Only :count of :product available.', ['count' => $available, 'product' => $label]),
             };
 
             return $this->stockNotice($request, $message);
@@ -99,7 +100,7 @@ class CartController extends Controller
             return response()->json($this->cartSummary() + ($events ? ['plugin_events' => $events] : []));
         }
 
-        return redirect()->route('storefront.cart.index')->with('success', 'Product added to shopping bag.')->with('plugin_events', $events);
+        return redirect()->route('storefront.cart.index')->with('success', __('Product added to shopping bag.'))->with('plugin_events', $events);
     }
 
     /**
@@ -122,7 +123,7 @@ class CartController extends Controller
 
             // Increasing beyond stock is refused; decreasing is always allowed.
             if ($newQty > $cart[$cartKey]['qty'] && $newQty > $available) {
-                return $this->stockNotice($request, "Only {$available} of {$cart[$cartKey]['name']} available.");
+                return $this->stockNotice($request, __('Only :count of :product available.', ['count' => $available, 'product' => $cart[$cartKey]['name']]));
             }
 
             if ($newQty > 0) {
@@ -137,7 +138,7 @@ class CartController extends Controller
             return response()->json($this->cartSummary());
         }
 
-        return redirect()->route('storefront.cart.index')->with('success', 'Cart updated.');
+        return redirect()->route('storefront.cart.index')->with('success', __('Cart updated.'));
     }
 
     /**
@@ -161,7 +162,7 @@ class CartController extends Controller
             return response()->json($this->cartSummary());
         }
 
-        return redirect()->route('storefront.cart.index')->with('success', 'Item removed from bag.');
+        return redirect()->route('storefront.cart.index')->with('success', __('Item removed from bag.'));
     }
 
     private function keep(array $cart): void

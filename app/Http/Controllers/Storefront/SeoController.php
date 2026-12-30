@@ -9,6 +9,7 @@ use App\Models\Post;
 use App\Models\Product;
 use App\Plugins\StorePlugins;
 use App\Services\Storefront\Seo;
+use App\Support\StoreLanguage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -36,11 +37,16 @@ class SeoController extends Controller
     public function robots(Seo $seo)
     {
         $lines = ['User-agent: *'];
-        foreach (self::DISALLOW as $path) {
-            $lines[] = 'Disallow: ' . $path;
+        foreach (StoreLanguage::of(app('tenant')) as $language) {
+            foreach (self::DISALLOW as $path) {
+                // The rules for a search or filter ("/*?") are for every address already.
+                if (($prefix = StoreLanguage::prefix($language)) === '' || ! str_starts_with($path, '/*')) {
+                    $lines[] = "Disallow: {$prefix}{$path}";
+                }
+            }
         }
         $lines[] = '';
-        $lines[] = 'Sitemap: ' . $seo->url('/sitemap.xml');
+        $lines[] = 'Sitemap: ' . $seo->url('/sitemap.xml', StoreLanguage::of(app('tenant'))[0]);
 
         return response(implode("\n", $lines) . "\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
@@ -56,7 +62,10 @@ class SeoController extends Controller
         $urls = [];
         $add = function (string $path, $lastmod = null, ?Model $subject = null) use (&$urls, $seo, $plugins) {
             if (count($urls) < self::MAX_URLS && ! ($subject && $plugins->hideFromSearch($subject))) {
-                $urls[] = [$seo->url($path), $lastmod ? Carbon::parse($lastmod) : null];
+                $links = $seo->alternates($path);
+                foreach (StoreLanguage::of(app('tenant')) as $language) {
+                    $urls[] = [$seo->url($path, $language), $lastmod ? Carbon::parse($lastmod) : null, $links];
+                }
             }
         };
 
@@ -85,9 +94,10 @@ class SeoController extends Controller
         }
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
-            . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-        foreach ($urls as [$loc, $lastmod]) {
+            . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"' . (count(StoreLanguage::of($tenant)) > 1 ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : '') . '>' . "\n";
+        foreach ($urls as [$loc, $lastmod, $links]) {
             $xml .= '  <url><loc>' . htmlspecialchars($loc, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc>'
+                . implode('', array_map(fn ($language, $url) => '<xhtml:link rel="alternate" hreflang="' . $language . '" href="' . htmlspecialchars($url, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '"/>', array_keys($links), $links))
                 . ($lastmod ? '<lastmod>' . $lastmod->toAtomString() . '</lastmod>' : '')
                 . "</url>\n";
         }

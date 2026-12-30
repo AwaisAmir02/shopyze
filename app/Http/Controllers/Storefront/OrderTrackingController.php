@@ -24,7 +24,7 @@ class OrderTrackingController extends Controller
             ->with('items.product', 'items.variant', 'returns', 'booking.product')->first();
         if (! $order) {
             // The same for a wrong number and a wrong email.
-            throw ValidationException::withMessages(['order_number' => 'We found no order with this number and email. Both are in the email you got when you ordered.']);
+            throw ValidationException::withMessages(['order_number' => __('We found no order with this number and email. Both are in the email you got when you ordered.')]);
         }
 
         return view('storefront.track-order', ['order' => $order, 'number' => $order->order_number]);

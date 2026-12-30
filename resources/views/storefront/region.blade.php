@@ -7,7 +7,7 @@
 @foreach($regionCanvas[$region] as $html)
 {!! $html !!}
 @endforeach
-<div data-builder-end>Drag a block here, or click one in the Blocks panel to add it.</div>
+<div data-builder-end>{{ __('Drag a block here, or click one in the Blocks panel to add it.') }}</div>
 @else
 @inject('renderer', \App\Services\Storefront\SectionRenderer::class)
 @foreach($sections as $section)

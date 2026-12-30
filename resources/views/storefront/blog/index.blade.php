@@ -5,12 +5,12 @@
 @section('content')
 <div class="space-y-8" data-blog-index>
     <div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Blog</h1>
-        <p class="text-sm text-slate-500 mt-1">News, stories and guides from {{ $tenant->name }}.</p>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">{{ __('Blog') }}</h1>
+        <p class="text-sm text-slate-500 mt-1">{{ __('News, stories and guides from :store.', ['store' => $tenant->name]) }}</p>
     </div>
 
     @if($posts->isEmpty())
-        <div class="bg-white border border-slate-100 rounded-3xl p-12 text-center text-sm text-slate-400">No posts yet. Check back soon.</div>
+        <div class="bg-white border border-slate-100 rounded-3xl p-12 text-center text-sm text-slate-400">{{ __('No posts yet. Check back soon.') }}</div>
     @else
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             @foreach($posts as $post)
@@ -22,14 +22,14 @@
                     </a>
                     <div class="p-5 flex flex-col gap-2 flex-1">
                         <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                            <time datetime="{{ $post->published_at?->toDateString() }}">{{ $post->published_at?->format('j M Y') }}</time>
+                            <time datetime="{{ $post->published_at?->toDateString() }}">{{ $post->published_at?->translatedFormat('j M Y') }}</time>
                             @if($post->authorName()) · {{ $post->authorName() }} @endif
                         </p>
                         <h2 class="text-lg font-extrabold text-slate-900 leading-snug">
                             <a href="{{ route('storefront.blog.show', $post->slug) }}" class="hover:text-accent">{{ $post->title }}</a>
                         </h2>
                         <p class="text-sm text-slate-500 leading-relaxed">{{ $post->excerptText() }}</p>
-                        <a href="{{ route('storefront.blog.show', $post->slug) }}" class="mt-auto pt-2 text-xs font-bold text-accent hover:underline">Read more →</a>
+                        <a href="{{ route('storefront.blog.show', $post->slug) }}" class="mt-auto pt-2 text-xs font-bold text-accent hover:underline">{{ __('Read more →') }}</a>
                     </div>
                 </article>
             @endforeach

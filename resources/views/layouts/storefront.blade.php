@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-slate-50"{{ $theme->attributes() }}>
+<html lang="{{ app()->getLocale() }}" dir="{{ \App\Support\StoreLanguage::direction() }}" class="h-full bg-slate-50"{{ $theme->attributes() }}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -50,7 +50,7 @@
     <div id="categories-drawer-overlay" onclick="document.getElementById('categories-drawer').classList.add('hidden', '-translate-x-full'); this.classList.add('hidden');" class="hidden fixed inset-0 bg-slate-950/50 z-50"></div>
     <aside id="categories-drawer" class="hidden fixed top-0 left-0 h-full w-80 max-w-[85vw] bg-white z-50 shadow-2xl transform -translate-x-full transition-transform duration-300 ease-in-out overflow-y-auto">
         <div class="flex items-center justify-between p-5 border-b border-slate-100 sticky top-0 bg-white z-10">
-            <h3 class="font-extrabold text-slate-900 text-sm">Menu</h3>
+            <h3 class="font-extrabold text-slate-900 text-sm">{{ __('Menu') }}</h3>
             <button type="button" onclick="document.getElementById('categories-drawer').classList.add('hidden', '-translate-x-full'); document.getElementById('categories-drawer-overlay').classList.add('hidden');" class="p-1.5 text-slate-400 hover:text-slate-700">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
@@ -77,13 +77,14 @@
                             @endif
                         </a>
                         @foreach($child['children'] as $grandchild)
-                            <a href="{{ $grandchild['url'] }}" class="block pl-10 pr-6 py-1.5 text-xs font-medium text-slate-500 hover:text-accent">{{ $grandchild['label'] }}</a>
+                            <a href="{{ $grandchild['url'] }}" class="block ps-10 pe-6 py-1.5 text-xs font-medium text-slate-500 hover:text-accent">{{ $grandchild['label'] }}</a>
                         @endforeach
                     @endforeach
                 </details>
             @empty
-                <p class="px-3 py-4 text-xs text-slate-400">No menu items yet.</p>
+                <p class="px-3 py-4 text-xs text-slate-400">{{ __('No menu items yet.') }}</p>
             @endforelse
+@include('storefront.partials.language-switcher', ['class' => 'block px-3 py-3 text-sm font-bold text-slate-800 hover:text-accent'])
         </div>
     </aside>
 
@@ -91,9 +92,9 @@
 @unless($hideSearch)
     <div class="bg-white border-b border-slate-100 px-4 py-3 md:hidden">
         <form action="{{ route('storefront.catalog.index') }}" method="GET" class="relative w-full">
-            <input type="text" name="search" placeholder="Search catalog..." value="{{ request('search') }}"
-                class="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-full text-xs focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all">
-            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <input type="text" name="search" placeholder="{{ __('Search catalog...') }}" value="{{ request('search') }}"
+                class="w-full ps-10 pe-4 py-2 border border-slate-200 rounded-full text-xs focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all">
+            <div class="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-slate-400">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             </div>
         </form>
@@ -132,6 +133,9 @@
 
         <!-- Payment Icons & Copyright -->
 @include('storefront.footer.bottom')
+@endif
+@if(\App\Support\StoreLanguage::choices())
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 text-center md:text-end">@include('storefront.partials.language-switcher', ['class' => 'inline-block px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 hover:text-accent'])</div>
 @endif
 @include('storefront.partials.currency-switcher')
     </footer>
@@ -206,7 +210,8 @@
                 // Items
                 body.innerHTML = '';
                 if (data.items.length === 0) {
-                    body.innerHTML = '<div class="py-16 text-center text-slate-400 text-sm">Your cart is empty.</div>';
+                    body.innerHTML = '<div class="py-16 text-center text-slate-400 text-sm"></div>';
+                    body.firstElementChild.textContent = @js(__('Your cart is empty.'));
                     footer.classList.add('hidden');
                     return;
                 }

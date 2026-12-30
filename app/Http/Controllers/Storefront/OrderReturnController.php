@@ -20,7 +20,7 @@ class OrderReturnController extends Controller
         $data = $request->validate(['items' => 'required|array', 'items.*' => 'nullable|integer|min:0', 'reason' => 'required|string|max:1000']);
         $returns->open($this->order($order), $data['items'], $data['reason'], 'customer');
 
-        return redirect()->route('storefront.account.index')->with('success', 'Your return request was sent. We will email you about it.');
+        return redirect()->route('storefront.account.index')->with('success', __('Your return request was sent. We will email you about it.'));
     }
 
     /** One of their own orders that they have received, with something left to return. */

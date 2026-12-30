@@ -36,11 +36,11 @@ class CustomerAuthController extends Controller
             $request->session()->regenerate();
 
             return redirect()->intended(route('storefront.account.index'))
-                ->with('success', 'Successfully logged into your account!');
+                ->with('success', __('Successfully logged into your account!'));
         }
 
         return back()->withErrors([
-            'email' => 'The provided credentials do not match our customer records.',
+            'email' => __('The provided credentials do not match our customer records.'),
         ])->onlyInput('email');
     }
 
@@ -76,7 +76,7 @@ class CustomerAuthController extends Controller
         ], [
             // Guest checkout creates an account without a usable password, so
             // point returning guests at password reset to claim it.
-            'email.unique' => 'An account with this email already exists. If you have ordered here as a guest before, use "Forgot your password?" on the sign-in page to set a password.',
+            'email.unique' => __('An account with this email already exists. If you have ordered here as a guest before, use "Forgot your password?" on the sign-in page to set a password.'),
         ]);
 
         $customer = Customer::create([
@@ -90,7 +90,7 @@ class CustomerAuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route('storefront.account.index')
-            ->with('success', 'Welcome! Your account has been created.');
+            ->with('success', __('Welcome! Your account has been created.'));
     }
 
     /**
@@ -104,6 +104,6 @@ class CustomerAuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('storefront.catalog.index')
-            ->with('success', 'Logged out successfully.');
+            ->with('success', __('Logged out successfully.'));
     }
 }

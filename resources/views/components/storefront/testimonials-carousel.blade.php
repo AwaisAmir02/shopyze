@@ -31,7 +31,7 @@
                     @endif
                     <span class="text-xs font-bold text-slate-800">{{ $t->customer_name }}</span>
                     @if($t->verified)
-                        <span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded uppercase">Verified</span>
+                        <span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded uppercase">{{ __('Verified') }}</span>
                     @endif
                     @if($t->product)
                         <span class="text-[10px] text-slate-400">&middot; {{ $t->product->name }}</span>
@@ -43,7 +43,7 @@
         @if($testimonials->count() > 1)
             <div class="flex items-center justify-center gap-4 pt-6">
                 <button type="button" onclick="moveTestimonial('{{ $uid }}', -1)" class="p-2 rounded-full border border-slate-200 text-slate-500 hover:bg-white transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
+                    <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
                 </button>
                 <div class="flex gap-1.5">
                     @foreach($testimonials as $idx => $t)
@@ -51,7 +51,7 @@
                     @endforeach
                 </div>
                 <button type="button" onclick="moveTestimonial('{{ $uid }}', 1)" class="p-2 rounded-full border border-slate-200 text-slate-500 hover:bg-white transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                    <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
                 </button>
             </div>
 

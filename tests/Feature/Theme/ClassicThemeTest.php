@@ -32,7 +32,7 @@ class ClassicThemeTest extends StoreTestCase
         $classic = StoreTheme::of($this->tenant, app(ThemeRegistry::class)->find('classic'));
         $this->assertSame(['', ''], [(string) $classic->attributes(), (string) $classic->variables()]);
         $this->shop('/')->assertOk()
-            ->assertSee('<html lang="en" class="h-full bg-slate-50">', false)
+            ->assertSee('<html lang="en" dir="ltr" class="h-full bg-slate-50">', false)
             ->assertSee("body { font-family: 'Plus Jakarta Sans', sans-serif; }", false)
             ->assertSee('Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">', false);
     }

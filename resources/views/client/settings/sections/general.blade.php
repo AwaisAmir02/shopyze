@@ -34,6 +34,38 @@
         @if(app('tenant')->whatsapp_url && ! $whatsApp)<p class="text-xs text-muted">This link shows as an icon in your footer. Enter a number to get the chat button.</p>@endif
     </form>
 
+    <form id="languages" action="{{ route('client.settings.languages') }}" method="POST" class="bg-white border border-line rounded-2xl p-6 sm:p-8 space-y-4">
+        @csrf
+        @method('PUT')
+        <div>
+            <h3 class="text-base font-bold text-ink">Storefront Languages</h3>
+            <p class="text-xs text-muted">With two languages, shoppers get a link to switch, and search engines are told about both. The buttons, forms and messages of your store are translated. Your own texts, such as product names and pages, stay as you wrote them, and emails and this dashboard stay in English.</p>
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+            <div>
+                <label for="language" class="block text-xs font-semibold text-muted mb-1">First language</label>
+                <select name="language" id="language" class="px-3 py-2 border border-field rounded-lg text-sm bg-white">
+                    @foreach(\App\Support\StoreLanguage::ALL as $code => [, , $name])
+                        <option value="{{ $code }}" @selected(old('language', app('tenant')->language ?: 'en') === $code)>{{ $name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="second_language" class="block text-xs font-semibold text-muted mb-1">Second language</label>
+                <select name="second_language" id="second_language" class="px-3 py-2 border border-field rounded-lg text-sm bg-white">
+                    <option value="">None</option>
+                    @foreach(\App\Support\StoreLanguage::ALL as $code => [, , $name])
+                        <option value="{{ $code }}" @selected(old('second_language', app('tenant')->second_language) === $code)>{{ $name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit" class="px-4 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl">Save Languages</button>
+        </div>
+        @error('language')<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
+        @error('second_language')<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
+        @if(\App\Support\StoreLanguage::of(app('tenant'))[1] ?? null)<p class="text-xs text-muted">The second language is at the same addresses, after <span class="font-mono">/{{ app('tenant')->second_language }}</span>.</p>@endif
+    </form>
+
     <form id="checkout-reminder" action="{{ route('client.settings.checkout-reminder') }}" method="POST" class="bg-white border border-line rounded-2xl p-6 sm:p-8 space-y-4">
         @csrf
         @method('PUT')

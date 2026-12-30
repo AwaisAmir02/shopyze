@@ -8,6 +8,6 @@
             @for($i = 0; $i < 5; $i++)<svg class="{{ $size }} shrink-0 fill-current" viewBox="0 0 20 20"><path d="{{ $path }}"/></svg>@endfor
         </span>
     </span>
-    <span class="sr-only">{{ round($rating, 1) }} out of 5 stars</span>
+    <span class="sr-only">{{ __(':rating out of 5 stars', ['rating' => round($rating, 1)]) }}</span>
     {{ $slot }}
 </span>

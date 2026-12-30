@@ -22,6 +22,6 @@ class NewsletterController extends Controller
             'email' => $request->input('email'),
         ]);
 
-        return redirect()->back()->with('success', 'Thanks for subscribing! Watch your inbox for a 10% off code.');
+        return redirect()->back()->with('success', __('Thanks for subscribing! Watch your inbox for a 10% off code.'));
     }
 }

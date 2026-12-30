@@ -28,6 +28,12 @@ final class StoreTime
         return $time->copy()->setTimezone(self::zone($tenant))->format($format);
     }
 
+    /** The same in the language of the page; format() is always English, for emails and the dashboard. */
+    public static function shown(CarbonInterface $time): string
+    {
+        return $time->copy()->setTimezone(self::zone())->translatedFormat(__('D, M j, Y \a\t g:i A'));
+    }
+
     /** The date in the store, as a day without a zone. */
     public static function today(?Tenant $tenant = null): Carbon
     {
@@ -38,6 +44,12 @@ final class StoreTime
     public static function length(int $minutes): string
     {
         return implode(' ', array_filter([intdiv($minutes, 60) ? intdiv($minutes, 60) . ' h' : '', $minutes % 60 ? $minutes % 60 . ' min' : '']));
+    }
+
+    /** The same in the language of the page. */
+    public static function shownLength(int $minutes): string
+    {
+        return strtr(self::length($minutes), [' h' => ' ' . __('h'), ' min' => ' ' . __('min')]);
     }
 
     /** "Karachi time" */

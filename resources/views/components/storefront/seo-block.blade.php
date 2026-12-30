@@ -14,9 +14,9 @@
             {!! nl2br(e($tenant->seo_body)) !!}
         </div>
         @if($tenant->seo_cta_enabled)
-            <button type="button" onclick="const el = document.getElementById('{{ $uid }}'); el.classList.toggle('max-h-24'); el.classList.toggle('overflow-hidden'); this.textContent = this.textContent === 'Read More' ? 'Read Less' : 'Read More';"
+            <button type="button" onclick="const el = document.getElementById('{{ $uid }}'); el.classList.toggle('max-h-24'); el.classList.toggle('overflow-hidden'); this.textContent = el.classList.contains('max-h-24') ? '{{ __('Read More') }}' : '{{ __('Read Less') }}';"
                 class="text-xs font-bold text-accent hover:underline">
-                Read More
+                {{ __('Read More') }}
             </button>
         @endif
     @endif

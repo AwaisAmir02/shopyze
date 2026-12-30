@@ -29,11 +29,11 @@
                         <x-product-card :product="$product" :in-wishlist="in_array($product->id, $wishlistProductIds)" />
                     @endforeach
                 </div>
-                <div class="pt-4 text-right">
-                    <a href="{{ $tab['url'] ?? route('storefront.catalog.index') }}" class="text-xs font-bold text-accent hover:underline">See more</a>
+                <div class="pt-4 text-end">
+                    <a href="{{ $tab['url'] ?? route('storefront.catalog.index') }}" class="text-xs font-bold text-accent hover:underline">{{ __('See more') }}</a>
                 </div>
             @else
-                <p class="text-xs text-slate-400 py-8 text-center">No products in this category yet.</p>
+                <p class="text-xs text-slate-400 py-8 text-center">{{ __('No products in this category yet.') }}</p>
             @endif
         </div>
     @endforeach

@@ -6,7 +6,7 @@
 <div class="max-w-6xl mx-auto space-y-12">
     <!-- Breadcrumbs -->
     <nav class="flex text-xs font-semibold text-slate-400 gap-2 items-center">
-        <a href="{{ route('storefront.catalog.index') }}" class="hover:text-slate-600 transition-colors">Home</a>
+        <a href="{{ route('storefront.catalog.index') }}" class="hover:text-slate-600 transition-colors">{{ __('Home') }}</a>
         <span>/</span>
         @if($product->category)
             @if($product->category->parent)
@@ -31,7 +31,7 @@
         <div class="space-y-4">
             <div class="overflow-hidden rounded-2xl border border-slate-100 aspect-w-4 aspect-h-3 bg-slate-50 relative">
                 <img id="main-product-image" src="{{ $gallery[0] ?? '' }}" alt="{{ $product->name }}" class="w-full h-[400px] object-cover object-center transition-all duration-300 {{ $gallery ? '' : 'hidden' }}">
-                <div id="main-product-placeholder" class="w-full h-[400px] flex items-center justify-center text-slate-400 {{ $gallery ? 'hidden' : '' }}">No Image Available</div>
+                <div id="main-product-placeholder" class="w-full h-[400px] flex items-center justify-center text-slate-400 {{ $gallery ? 'hidden' : '' }}">{{ __('No Image Available') }}</div>
             </div>
 
             <!-- Thumbnail List -->
@@ -39,7 +39,7 @@
                 @if(count($gallery) > 1)
                     @foreach($gallery as $idx => $path)
                         <button type="button" onclick="setMainImage(this.dataset.path, this)" data-path="{{ $path }}" class="w-16 h-16 rounded-xl border border-slate-200 overflow-hidden shrink-0 transition-all {{ $idx == 0 ? 'ring-2 ring-indigo-600 border-transparent' : 'opacity-70 hover:opacity-100' }}">
-                            <img src="{{ $path }}" alt="Thumbnail" class="w-full h-full object-cover">
+                            <img src="{{ $path }}" alt="{{ __('Thumbnail') }}" class="w-full h-full object-cover">
                         </button>
                     @endforeach
                 @endif
@@ -50,7 +50,7 @@
         <div class="flex flex-col justify-between space-y-6">
             <div class="space-y-4">
                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-full border border-indigo-100 uppercase tracking-wider">
-                    {{ $product->category->name ?? 'General' }}
+                    {{ $product->category->name ?? __('General') }}
                 </span>
                 
                 <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">{{ $product->name }}</h1>
@@ -60,39 +60,39 @@
                 @php $stock = $product->availableStock(); @endphp
                 <div class="flex items-center gap-2 py-1">
                     @if($product->isService())
-                        <span class="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-bold rounded-full">{{ \App\Support\StoreTime::length($product->duration_minutes) }}, by appointment</span>
+                        <span class="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-bold rounded-full">{{ __(':length, by appointment', ['length' => \App\Support\StoreTime::shownLength($product->duration_minutes)]) }}</span>
                     @elseif($stock > 10)
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-250">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> In Stock ({{ $stock }} available)
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> {{ __('In Stock (:count available)', ['count' => $stock]) }}
                         </span>
                     @elseif($stock > 0)
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-700 text-xs font-bold rounded-full border border-amber-250">
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Low Stock (Only {{ $stock }} left!)
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> {{ __('Low Stock (Only :count left!)', ['count' => $stock]) }}
                         </span>
                     @else
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 text-rose-700 text-xs font-bold rounded-full border border-rose-250">
-                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Out of Stock
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> {{ __('Out of Stock') }}
                         </span>
                     @endif
                 </div>
 
                 @if($product->rating_count > 0)
-                    <a href="#reviews" class="inline-flex"><x-storefront.stars :rating="$product->rating_avg" class="text-xs font-semibold text-slate-600">{{ $product->rating_count }} {{ Str::plural('review', $product->rating_count) }}</x-storefront.stars></a>
+                    <a href="#reviews" class="inline-flex"><x-storefront.stars :rating="$product->rating_avg" class="text-xs font-semibold text-slate-600">{{ trans_choice(':count review|:count reviews', $product->rating_count) }}</x-storefront.stars></a>
                 @endif
 
                 <!-- Price and dynamic calculator -->
                 <div class="pt-2 border-t border-slate-100 flex items-baseline gap-2">
                     <span class="text-3xl font-black text-slate-950">{{ \App\Support\Currency::prefix(\App\Support\Currency::shown()) }}<span id="final-price">{{ number_format(\App\Support\Currency::convert($product->price), 2) }}</span></span>
                     @if($product->hasDiscount())
-                        <span class="text-lg text-slate-400 line-through"><span class="sr-only">Was </span>{{ \App\Support\Currency::prefix(\App\Support\Currency::shown()) }}<span id="compare-price">{{ number_format(\App\Support\Currency::convert($product->compare_at_price), 2) }}</span></span>
-                        <span class="px-2 py-0.5 bg-rose-500 text-white text-xs font-bold rounded-md">Sale</span>
+                        <span class="text-lg text-slate-400 line-through"><span class="sr-only">{{ __('Was') }} </span>{{ \App\Support\Currency::prefix(\App\Support\Currency::shown()) }}<span id="compare-price">{{ number_format(\App\Support\Currency::convert($product->compare_at_price), 2) }}</span></span>
+                        <span class="px-2 py-0.5 bg-rose-500 text-white text-xs font-bold rounded-md">{{ __('Sale') }}</span>
                     @endif
-                    <span id="adjustment-label" class="text-xs font-medium text-slate-400 hidden">Adjusted Price</span>
+                    <span id="adjustment-label" class="text-xs font-medium text-slate-400 hidden">{{ __('Adjusted Price') }}</span>
                 </div>
                 @if($more = \App\Services\Companies\CompanyPrices::forMore($product))
                     <ul class="text-sm text-slate-700" data-quantity-prices>
                         @foreach($more as $from => $price)
-                            <li>{{ $from }} or more: <strong class="text-slate-950">@price($price)</strong> each{{ $product->variants->contains(fn ($v) => $v->price_adjustment != 0) ? ', and what the option adds' : '' }}</li>
+                            <li>{{ __(':count or more:', ['count' => $from]) }} <strong class="text-slate-950">@price($price)</strong> {{ $product->variants->contains(fn ($v) => $v->price_adjustment != 0) ? __('each, and what the option adds') : __('each') }}</li>
                         @endforeach
                     </ul>
                 @endif
@@ -101,7 +101,7 @@
 
                 @if($product->isBundle())
                     <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700">
-                        <h2 class="font-bold text-slate-900">In this bundle</h2>
+                        <h2 class="font-bold text-slate-900">{{ __('In this bundle') }}</h2>
                         <ul class="mt-2 space-y-1">
                             @foreach($product->bundleItems->filter->isThere() as $item)
                                 <li class="break-words">{{ $item->qty }} × @if($item->product->status === 'active')<a href="{{ route('storefront.catalog.show', $item->product->slug) }}" class="font-semibold text-slate-900 underline hover:no-underline">{{ $item->label() }}</a>@else{{ $item->label() }}@endif</li>
@@ -146,10 +146,10 @@
                         @endforeach
                         @if($textVariants->isNotEmpty())
                             <div class="space-y-2">
-                                <label for="variant_select" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Choose Options</label>
+                                <label for="variant_select" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">{{ __('Choose Options') }}</label>
                                 <select id="variant_select" data-variant-select class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-shadow">
                                     @if($colorGroups->isNotEmpty())
-                                        <option value="" data-adjustment="0" @selected($defaultVariant->isColor())>{{ $defaultVariant->isColor() ? 'Color chosen above' : 'Choose…' }}</option>
+                                        <option value="" data-adjustment="0" @selected($defaultVariant->isColor())>{{ $defaultVariant->isColor() ? __('Color chosen above') : __('Choose…') }}</option>
                                     @endif
                                     @foreach($textVariants as $v)
                                         <option value="{{ $v->id }}" data-adjustment="{{ $shift($v) }}" @selected($v->is($defaultVariant))>{{ $v->name }}: {{ $v->value . $adjust($v) }}</option>
@@ -161,12 +161,12 @@
                 @endif
 
                 @if($product->repeat_months)
-                    <p class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600"><strong class="text-slate-800">Subscription, {{ lcfirst(\App\Models\Product::REPEATS[$product->repeat_months]) }}.</strong> When it is time for your next order, we email you a link to place it. Nothing is ordered or charged by itself, and you can stop the emails at any time.</p>
+                    <p class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600"><strong class="text-slate-800">{{ __('Subscription, :rhythm.', ['rhythm' => lcfirst(__(\App\Models\Product::REPEATS[$product->repeat_months]))]) }}</strong> {{ __('When it is time for your next order, we email you a link to place it. Nothing is ordered or charged by itself, and you can stop the emails at any time.') }}</p>
                 @endif
                 <!-- Quantity & Add to Cart -->
                 <div class="grid grid-cols-3 gap-4 items-end">
                     <div class="col-span-1">
-                        <label for="qty" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Quantity</label>
+                        <label for="qty" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">{{ __('Quantity') }}</label>
                         <input type="number" name="qty" id="qty" min="1" value="1" max="{{ $product->maxPerLine() }}" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
 
@@ -174,11 +174,11 @@
                         @if($stock > 0)
                             <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all flex items-center justify-center gap-2">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
-                                Add to Shopping Bag
+                                {{ __('Add to Shopping Bag') }}
                             </button>
                         @else
                             <button type="button" disabled class="w-full py-2.5 bg-slate-100 text-slate-400 text-sm font-bold rounded-xl border border-slate-200 cursor-not-allowed">
-                                Out of Stock
+                                {{ __('Out of Stock') }}
                             </button>
                         @endif
                     </div>
@@ -191,7 +191,7 @@
                 <input type="hidden" name="product_id" value="{{ $product->id }}">
                 <button type="submit" class="w-full py-2.5 border text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 {{ $inWishlist ? 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100' : 'border-slate-200 text-slate-700 hover:bg-slate-50' }}">
                     <svg class="w-5 h-5" fill="{{ $inWishlist ? 'currentColor' : 'none' }}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
-                    {{ $inWishlist ? 'Remove from Wishlist' : 'Add to Wishlist' }}
+                    {{ $inWishlist ? __('Remove from Wishlist') : __('Add to Wishlist') }}
                 </button>
             </form>
         </div>
@@ -210,7 +210,7 @@
 
     @if($relatedProducts->count() > 0)
         <div class="space-y-6 pt-8 border-t border-slate-100">
-            <h3 class="text-xl font-bold text-slate-900">You May Also Like</h3>
+            <h3 class="text-xl font-bold text-slate-900">{{ __('You May Also Like') }}</h3>
             
             <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
                 @foreach($relatedProducts as $rel)
@@ -219,11 +219,11 @@
                             @if($rel->images->first())
                                 <img src="{{ $rel->images->first()->path }}" alt="{{ $rel->name }}" class="w-full h-40 object-cover object-center group-hover:scale-105 transition-transform duration-300">
                             @else
-                                <span class="w-full h-40 flex items-center justify-center text-slate-400 text-xs">No Image</span>
+                                <span class="w-full h-40 flex items-center justify-center text-slate-400 text-xs">{{ __('No Image') }}</span>
                             @endif
                         </a>
                         <div class="p-4 space-y-2">
-                            <span class="text-[9px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full uppercase tracking-wider">{{ $rel->category->name ?? 'General' }}</span>
+                            <span class="text-[9px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full uppercase tracking-wider">{{ $rel->category->name ?? __('General') }}</span>
                             <a href="{{ route('storefront.catalog.show', $rel->slug) }}" class="block font-bold text-slate-900 text-sm hover:text-indigo-600 transition-colors line-clamp-1">
                                 {{ $rel->name }}
                             </a>
@@ -286,7 +286,7 @@
             b.className = 'w-16 h-16 rounded-xl border border-slate-200 overflow-hidden shrink-0 transition-all ' + (i === 0 ? 'ring-2 ring-indigo-600 border-transparent' : 'opacity-70 hover:opacity-100');
             b.addEventListener('click', () => setMainImage(path, b));
             const img = document.createElement('img');
-            img.src = path; img.alt = 'Thumbnail'; img.className = 'w-full h-full object-cover';
+            img.src = path; img.alt = @js(__('Thumbnail')); img.className = 'w-full h-full object-cover';
             b.append(img);
             thumbs.append(b);
         });

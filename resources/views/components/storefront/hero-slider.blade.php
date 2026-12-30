@@ -25,7 +25,7 @@
                 @else
                     <div class="absolute inset-0 bg-brand-primary" style="background-color: var(--brand-primary);"></div>
                 @endif
-                <div class="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/50 to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-slate-950/80 via-slate-950/50 to-transparent"></div>
                 <div class="w-full max-w-xl mx-8 sm:mx-16 relative z-10 text-white space-y-4">
                     @if(!empty($slide['heading']))
                         <h1 class="text-3xl sm:text-5xl font-black leading-tight tracking-tight">{{ $slide['heading'] }}</h1>
@@ -51,11 +51,11 @@
                 <button onclick="setHeroSlide({{ $idx }})" class="hero-dot w-2.5 h-2.5 rounded-full transition-all {{ $idx === 0 ? 'bg-white scale-125' : 'bg-white/40' }}" data-index="{{ $idx }}"></button>
             @endforeach
         </div>
-        <button onclick="prevHeroSlide()" class="absolute left-4 p-2 bg-black/20 hover:bg-black/40 text-white rounded-full transition-colors z-20 hidden sm:block">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
+        <button onclick="prevHeroSlide()" class="absolute start-4 p-2 bg-black/20 hover:bg-black/40 text-white rounded-full transition-colors z-20 hidden sm:block">
+            <svg class="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
         </button>
-        <button onclick="nextHeroSlide()" class="absolute right-4 p-2 bg-black/20 hover:bg-black/40 text-white rounded-full transition-colors z-20 hidden sm:block">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+        <button onclick="nextHeroSlide()" class="absolute end-4 p-2 bg-black/20 hover:bg-black/40 text-white rounded-full transition-colors z-20 hidden sm:block">
+            <svg class="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
         </button>
 
         <script>

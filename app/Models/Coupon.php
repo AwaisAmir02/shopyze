@@ -66,21 +66,21 @@ class Coupon extends Model
     public function problemWith(array $cart): ?string
     {
         if (! $this->hasStarted() || $this->hasEnded()) {
-            return 'Invalid or expired coupon code.';
+            return __('Invalid or expired coupon code.');
         }
         if ($this->isUsedUp()) {
-            return 'This coupon has reached its usage limit.';
+            return __('This coupon has reached its usage limit.');
         }
         $subtotal = array_sum(array_map(fn ($item) => $item['price'] * $item['qty'], $cart));
         if ($this->min_purchase_amount > 0 && round($subtotal, 2) < (float) $this->min_purchase_amount) {
-            return "Coupon {$this->code} needs a bag of " . Currency::format($this->min_purchase_amount) . ' or more.';
+            return __('Coupon :code needs a bag of :amount or more.', ['code' => $this->code, 'amount' => Currency::format($this->min_purchase_amount)]);
         }
         $units = array_sum(array_column($this->eligible($cart), 'qty'));
         if ($units === 0) {
-            return "Coupon {$this->code} is not for the products in your bag.";
+            return __('Coupon :code is not for the products in your bag.', ['code' => $this->code]);
         }
         if ($this->discount_type === 'buy_x_get_y' && $units < $this->buy_qty + $this->get_qty) {
-            return "Coupon {$this->code} needs " . ($this->buy_qty + $this->get_qty) . ($this->isLimitedToProducts() ? ' of the products it is for' : ' products') . " in your bag; you have {$units}.";
+            return __($this->isLimitedToProducts() ? 'Coupon :code needs :count of the products it is for in your bag; you have :mine.' : 'Coupon :code needs :count products in your bag; you have :mine.', ['code' => $this->code, 'count' => $this->buy_qty + $this->get_qty, 'mine' => $units]);
         }
 
         return null;
@@ -120,10 +120,10 @@ class Coupon extends Model
         $percent = rtrim(rtrim(number_format((float) $this->value, 2), '0'), '.');
 
         return match ($this->discount_type) {
-            'percentage' => "{$percent}% off",
-            'free_shipping' => 'Free shipping',
-            'buy_x_get_y' => "Buy {$this->buy_qty}, get {$this->get_qty} " . ($this->value >= 100 ? 'free' : "at {$percent}% off"),
-            default => Currency::format($this->value) . ' off',
+            'percentage' => __(':percent% off', ['percent' => $percent]),
+            'free_shipping' => __('Free shipping'),
+            'buy_x_get_y' => __($this->value >= 100 ? 'Buy :buy, get :get free' : 'Buy :buy, get :get at :percent% off', ['buy' => $this->buy_qty, 'get' => $this->get_qty, 'percent' => $percent]),
+            default => __(':amount off', ['amount' => Currency::format($this->value)]),
         };
     }
 
