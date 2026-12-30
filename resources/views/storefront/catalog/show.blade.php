@@ -138,6 +138,9 @@
                     </div>
                 @endif
 
+                @if($product->repeat_months)
+                    <p class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600"><strong class="text-slate-800">Subscription, {{ lcfirst(\App\Models\Product::REPEATS[$product->repeat_months]) }}.</strong> When it is time for your next order, we email you a link to place it. Nothing is ordered or charged by itself, and you can stop the emails at any time.</p>
+                @endif
                 <!-- Quantity & Add to Cart -->
                 <div class="grid grid-cols-3 gap-4 items-end">
                     <div class="col-span-1">

@@ -19,6 +19,26 @@
         </form>
     </div>
 
+    @if($subscriptions->isNotEmpty())
+        <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-slate-100">
+                <h2 class="font-bold text-slate-900">Your Subscriptions</h2>
+                <p class="text-xs text-slate-500">We email you when it is time to order again. Nothing is charged by itself.</p>
+            </div>
+            <ul class="divide-y divide-slate-100 text-sm text-slate-700">
+                @foreach($subscriptions as $subscription)
+                    <li class="px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                        <span class="min-w-0"><span class="font-semibold text-slate-900 break-words">{{ $subscription->label() }} × {{ $subscription->qty }}</span> <span class="block text-xs text-slate-500">{{ $subscription->rhythm() }} · next order {{ $subscription->next_on->format('M j, Y') }}</span></span>
+                        <span class="flex gap-4 text-xs font-semibold text-indigo-600">
+                            <a href="{{ route('storefront.reorder', $subscription->token) }}" class="hover:text-indigo-800">Order now</a>
+                            <a href="{{ route('storefront.subscription.stop', $subscription->token) }}" class="hover:text-indigo-800">Cancel</a>
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <!-- Order History -->
     <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden">
         <div class="p-6 border-b border-slate-100">

@@ -298,6 +298,7 @@ class ProductController extends Controller
                     $fail('A service has no variants. Remove the variants first, or add the service as a new product.');
                 }
             }],
+            'repeat_months' => ['nullable', Rule::in(array_keys(Product::REPEATS))],
             'duration_minutes' => 'exclude_unless:product_type,service|required|integer|min:5|max:720',
             'staff_ids' => 'exclude_unless:product_type,service|required|array',
             'staff_ids.*' => ['integer', TenantRule::exists('client_users')],
@@ -372,7 +373,8 @@ class ProductController extends Controller
         $isService = $request->input('product_type') === Product::SERVICE;
 
         return $request->only(['product_type', 'category_id', 'name', 'description', 'price', 'compare_at_price', 'sku', $isService ? 'duration_minutes' : 'stock_qty', 'status'])
-            + ($isService ? ['stock_qty' => 0] : [])
+            + ($isService ? ['stock_qty' => 0, 'repeat_months' => null] : [])
+            + ($request->has('repeat_months') ? ['repeat_months' => $request->input('repeat_months')] : [])
             + ($request->has('tags') ? ['tags' => Product::cleanTags($request->input('tags'))] : [])
             + ($request->has('is_featured') ? ['is_featured' => $request->boolean('is_featured')] : []);
     }

@@ -29,6 +29,9 @@ class Product extends Model
 
     protected $attributes = ['product_type' => self::PHYSICAL];
 
+    /** Months between two orders of a product sold as a subscription (ProductSubscription). */
+    public const REPEATS = [1 => 'Every month', 3 => 'Every 3 months'];
+
     protected $fillable = [
         'tenant_id',
         'category_id',
@@ -36,6 +39,7 @@ class Product extends Model
         'slug',
         'product_type',
         'duration_minutes',
+        'repeat_months',
         'description',
         'price',
         'compare_at_price',
@@ -50,6 +54,7 @@ class Product extends Model
         'price' => 'decimal:2',
         'compare_at_price' => 'decimal:2',
         'duration_minutes' => 'integer',
+        'repeat_months' => 'integer',
         'is_featured' => 'boolean',
     ];
 

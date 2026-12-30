@@ -99,6 +99,18 @@
                     @if($product)<p class="mt-1 text-xs text-muted">What shoppers can buy. <a href="{{ route('client.products.stock', $product) }}" class="font-semibold text-accent-text hover:text-ink">Stock at every location</a></p>@endif
                 </div>
 
+                <!-- Subscription -->
+                <div data-show-when="product_type=physical">
+                    <label for="repeat_months" class="block text-sm font-semibold text-ink">Sell as a subscription</label>
+                    <select name="repeat_months" id="repeat_months" aria-describedby="repeat-help" class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm bg-white">
+                        <option value="">No</option>
+                        @foreach(\App\Models\Product::REPEATS as $months => $label)
+                            <option value="{{ $months }}" @selected((int) old('repeat_months', $product?->repeat_months) === $months)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <p id="repeat-help" class="mt-1 text-xs text-muted">Whoever buys it gets an email with a link to order it again when the time is up. Nothing is charged by itself.</p>
+                </div>
+
                 <!-- Featured -->
                 <div class="sm:self-end sm:pb-2">
                     <input type="hidden" name="is_featured" value="0">

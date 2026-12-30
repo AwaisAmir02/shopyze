@@ -16,6 +16,7 @@ use App\Models\ShippingMethod;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductSubscription;
 use App\Mail\Orders\OrderPlaced;
 use App\Plugins\StorePlugins;
 use App\Services\Checkout\AbandonedCheckouts;
@@ -338,6 +339,8 @@ class CheckoutController extends Controller
                     'company_name' => $company?->name,
                     'shipping_address' => OrderWriter::address($request->name, $request->address, $request->country_code, $request->phone),
                 ], $market?->cart($cart) ?? $cart);
+
+                ProductSubscription::follow($order);
 
                 // Track coupon usage
                 $coupon?->increment('used_count');

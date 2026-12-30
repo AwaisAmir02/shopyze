@@ -20,6 +20,7 @@ use App\Http\Controllers\Client\BookingController;
 use App\Http\Controllers\Client\PasswordResetController;
 use App\Http\Controllers\Client\DashboardController;
 use App\Http\Controllers\Client\ProductController;
+use App\Http\Controllers\Client\ProductSubscriptionController;
 use App\Http\Controllers\Client\CampaignController;
 use App\Http\Controllers\Client\CategoryController;
 use App\Http\Controllers\Client\DraftOrderController;
@@ -119,6 +120,10 @@ Route::middleware(['auth:client'])->group(function () {
         Route::get('bookings', [BookingController::class, 'index'])->name('bookings.index');
 
         // Shoppers who left at checkout
+        // Customers who are reminded to order a product again
+        Route::get('subscriptions', [ProductSubscriptionController::class, 'index'])->name('subscriptions.index');
+        Route::delete('subscriptions/{subscription}', [ProductSubscriptionController::class, 'destroy'])->name('subscriptions.destroy');
+
         Route::get('abandoned-checkouts', [AbandonedCheckoutController::class, 'index'])->name('abandoned.index');
         Route::post('abandoned-checkouts/{checkout}/remind', [AbandonedCheckoutController::class, 'remind'])->name('abandoned.remind');
         Route::delete('abandoned-checkouts/{checkout}', [AbandonedCheckoutController::class, 'destroy'])->name('abandoned.destroy');

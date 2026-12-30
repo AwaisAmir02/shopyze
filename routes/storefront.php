@@ -15,6 +15,7 @@ use App\Http\Controllers\Storefront\NewsletterController;
 use App\Http\Controllers\Storefront\PageController;
 use App\Http\Controllers\Storefront\BlogController;
 use App\Http\Controllers\Storefront\SeoController;
+use App\Http\Controllers\Storefront\SubscriptionController;
 use App\Http\Controllers\Storefront\UnsubscribeController;
 use App\Http\Controllers\Storefront\WishlistController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -86,6 +87,11 @@ Route::middleware('signed:relative')->group(function () {
     Route::get('/unsubscribe/{customer}', [UnsubscribeController::class, 'show'])->name('unsubscribe');
     Route::post('/unsubscribe/{customer}', [UnsubscribeController::class, 'store'])->withoutMiddleware(ValidateCsrfToken::class)->name('unsubscribe.store');
 });
+
+// The links in the email for the next order of a subscription product
+Route::get('/reorder/{token}', [SubscriptionController::class, 'reorder'])->middleware('throttle:30,10,reorder')->name('reorder');
+Route::get('/subscription/{token}/stop', [SubscriptionController::class, 'confirmStop'])->name('subscription.stop');
+Route::post('/subscription/{token}/stop', [SubscriptionController::class, 'stop'])->name('subscription.stop.store');
 
 // Prices in another currency
 Route::post('/currency', CurrencyController::class)->name('currency');
