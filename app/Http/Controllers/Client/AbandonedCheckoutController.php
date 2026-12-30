@@ -3,10 +3,8 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
-use App\Mail\Orders\CheckoutReminder;
 use App\Models\AbandonedCheckout;
 use App\Models\ActivityLog;
-use Illuminate\Support\Facades\Mail;
 
 /** Shoppers who gave their email at checkout and left without ordering. */
 class AbandonedCheckoutController extends Controller
@@ -24,13 +22,7 @@ class AbandonedCheckoutController extends Controller
             return back()->with('error', $problem);
         }
 
-        $checkout->update(['reminders' => $checkout->reminders + 1, 'reminded_at' => now()]);
-        $lines = array_map(fn ($line) => [
-            'name' => $line['name'] . ($line['variant_name'] ? " ({$line['variant_name']})" : ''),
-            'qty' => (int) $line['qty'],
-            'price' => $checkout->money($line['price'] * $line['qty']),
-        ], array_values($checkout->cart));
-        Mail::to($checkout->email)->send(new CheckoutReminder(app('tenant'), $lines, route('storefront.checkout.resume', $checkout->token)));
+        $checkout->remind();
         ActivityLog::log('checkout.reminded', "Reminded {$checkout->email} of their bag", $checkout);
 
         return back()->with('success', "Reminder sent to {$checkout->email}.");

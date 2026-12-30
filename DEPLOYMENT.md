@@ -95,7 +95,7 @@ php artisan up                 # LAST
 
 - **Staff keep access to everything they had**, and also get the new screens. An owner narrows it per person under Store admin → Staff.
 - **Email campaigns** (Store admin → Campaigns) go out through the queue, one email per customer: they need the mail settings (section 1) and the cron worker (section 4). A store can start three in 24 hours. All stores share one mail account, so check how many emails per hour and day your mail host allows before you promote this feature.
-- **Reminders for abandoned checkouts** are sent by the store, not on their own. The data is deleted after 90 days (`checkouts:prune`).
+- **Reminders for abandoned checkouts** are sent by the store. Only the first one can go out by itself, an hour after the shopper left (`checkouts:remind`), in stores that turn this on under Settings → General; it is off everywhere at first. The data is deleted after 90 days (`checkouts:prune`).
 - **The shopper's currency by country** works only when the site is behind Cloudflare with IP Geolocation on (it reads the `CF-IPCountry` header). Without it shoppers choose the currency themselves. Orders are always in the store's own currency.
 - **Bookings** use the store's time zone (Store admin → Bookings → Opening hours). Until the owner saves it, it is guessed from the store's currency.
 
@@ -150,7 +150,7 @@ On shared hosting these are in hPanel → Advanced → PHP Configuration. SVG is
 * * * * * cd /path/to/app && php artisan queue:work --stop-when-empty --max-time=55 >> /dev/null 2>&1
 ```
 
-`schedule:run` drives the hourly `subscriptions:expire`, and `payments:check` every ten minutes, which asks the payment gateway about purchases of themes and plugins still pending. Once a day (04:00 UTC) `payments:check --paid` asks about the paid ones of the last 100 days, to find refunds made in the gateway's dashboard whose webhook never arrived. At 03:30 UTC `checkouts:prune` deletes abandoned checkouts older than 90 days. `orders:check-payments` does the same for shoppers' payments every ten minutes. Once a day `model:prune` deletes the list of webhooks sent more than 30 days ago (03:40), `reorders:remind` emails customers whose next order of a subscription product is due (06:00), and `automations:run` sends the emails of stores' automations (07:00).
+`schedule:run` drives the hourly `subscriptions:expire`, and `payments:check` every ten minutes, which asks the payment gateway about purchases of themes and plugins still pending. Once a day (04:00 UTC) `payments:check --paid` asks about the paid ones of the last 100 days, to find refunds made in the gateway's dashboard whose webhook never arrived. At 03:30 UTC `checkouts:prune` deletes abandoned checkouts older than 90 days. `orders:check-payments` does the same for shoppers' payments every ten minutes, and `checkouts:remind` sends the first reminders of abandoned checkouts every ten minutes. Once a day `model:prune` deletes the list of webhooks sent more than 30 days ago (03:40), `reorders:remind` emails customers whose next order of a subscription product is due (06:00), and `automations:run` sends the emails of stores' automations (07:00).
 
 The `queue:work` line is not needed if `QUEUE_CONNECTION=sync`, but then failed webhooks are not tried again.
 
@@ -188,7 +188,7 @@ If this returns no rows, nothing to do.
 - [ ] Super-admin creates a test tenant → welcome email arrives → its `https://` link opens the store login → owner signs in → dashboard. No "Page Expired".
 - [ ] If "Page Expired" still appears: browser DevTools → Network → the failing `POST /admin/login`. Check the request URL scheme (`https`), whether the `shopyze-session` cookie was sent, and the response `Set-Cookie`.
 - [ ] "Forgot your password?" email arrives for the super-admin, a store admin and a customer.
-- [ ] `php artisan schedule:list` shows `subscriptions:expire`, `checkouts:prune`, `payments:check`, `payments:check --paid`, `orders:check-payments`, `reorders:remind`, `automations:run` and `model:prune`.
+- [ ] `php artisan schedule:list` shows `subscriptions:expire`, `checkouts:prune`, `checkouts:remind`, `payments:check`, `payments:check --paid`, `orders:check-payments`, `reorders:remind`, `automations:run` and `model:prune`.
 - [ ] Sign up for a test store: you arrive in its dashboard, signed in. Change its address under Settings → Store address: you stay signed in, and the old address leads to the new one.
 - [ ] `https://<a store>/robots.txt` lists `Disallow: /admin` etc. and ends with a `Sitemap:` line, and `https://<a store>/sitemap.xml` is XML. If robots.txt only says `User-agent: * / Disallow:`, the old static `public/robots.txt` is still on the server: delete it. It was removed from the repo, but an upload-based deploy won't remove it, and it shadows every store's own robots.txt.
 - [ ] A store's header category links point to `/category/<name>`, and an old `/?category=<id>` link redirects there.

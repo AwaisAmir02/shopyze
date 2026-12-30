@@ -90,6 +90,17 @@ class SettingsController extends Controller
         return redirect()->to(route('client.settings.index') . '#whatsapp')->with('success', $url ? 'WhatsApp saved.' : 'The WhatsApp button is off.');
     }
 
+    /** Whether shoppers who left at checkout are reminded without anybody doing it (checkouts:remind). */
+    public function checkoutReminder(Request $request)
+    {
+        $isOn = $request->boolean('auto_checkout_reminder');
+        app('tenant')->update(['auto_checkout_reminder' => $isOn]);
+        ActivityLog::log('settings.checkout_reminder', 'Automatic checkout reminder ' . ($isOn ? 'on' : 'off'), app('tenant'));
+
+        return redirect()->to(route('client.settings.index') . '#checkout-reminder')->with('success', $isOn
+            ? 'Saved. Shoppers who leave at checkout get a reminder after an hour.' : 'Saved. Reminders only go out when you send them.');
+    }
+
     /** The store's display currency (owner only). Prices are not converted. */
     public function currency(Request $request)
     {

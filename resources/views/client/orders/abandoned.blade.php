@@ -6,7 +6,7 @@
 <div class="space-y-6">
     <div>
         <h1 class="text-2xl font-bold text-ink">Abandoned Checkouts</h1>
-        <p class="text-sm text-muted">Shoppers who gave their email at checkout and left without ordering, at least an hour ago. They stay here for {{ \App\Models\AbandonedCheckout::KEEP_DAYS }} days.</p>
+        <p class="text-sm text-muted">Shoppers who gave their email at checkout and left without ordering, at least an hour ago. They stay here for {{ \App\Models\AbandonedCheckout::KEEP_DAYS }} days. {{ app('tenant')->auto_checkout_reminder ? 'The first reminder goes out by itself after an hour.' : 'You can have the first reminder go out by itself: Settings → General.' }}</p>
     </div>
 
     <div class="bg-white border border-line rounded-2xl divide-y divide-line">

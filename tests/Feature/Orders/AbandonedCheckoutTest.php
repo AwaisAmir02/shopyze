@@ -148,6 +148,51 @@ class AbandonedCheckoutTest extends StoreTestCase
         $this->get($this->url('checkout/resume/unknown'))->assertRedirect($this->url('cart'));
     }
 
+    public function test_the_first_reminder_goes_out_by_itself_where_the_store_wants_it(): void
+    {
+        $run = function () {
+            app()->forgetInstance('tenant');
+            $this->artisan('checkouts:remind')->assertSuccessful();
+            app()->instance('tenant', $this->tenant);
+        };
+        $row = $this->leave();
+        $this->travel(61)->minutes();
+        $run();
+        Mail::assertNotQueued(CheckoutReminder::class);
+
+        $this->asOwner()->put($this->url('admin/settings/checkout-reminder'), ['auto_checkout_reminder' => 1])->assertSessionHas('success');
+        $this->get($this->url('admin/settings'))->assertSee('name="auto_checkout_reminder" value="1" checked', false);
+        $fresh = $this->leave('new@shopper.test');
+        $run();
+        $run();
+        Mail::assertQueued(CheckoutReminder::class, 1);
+        Mail::assertQueued(CheckoutReminder::class, fn ($mail) => $mail->hasTo('sana@shopper.test') && $mail->url === $this->url("checkout/resume/{$row->token}"));
+        $this->assertSame([1, 0], [$row->fresh()->reminders, $fresh->fresh()->reminders]);
+        // The next one is the store's, a day later.
+        $this->travel(25)->hours();
+        $run();
+        Mail::assertQueued(CheckoutReminder::class, 1);
+        $this->remind($row->fresh())->assertSessionHas('success');
+        Mail::assertQueued(CheckoutReminder::class, 2);
+    }
+
+    public function test_no_reminder_goes_by_itself_to_who_does_not_want_it_or_for_what_is_gone(): void
+    {
+        $this->tenant->update(['auto_checkout_reminder' => true]);
+        Customer::create(['name' => 'Bilal', 'email' => 'bilal@shopper.test', 'password' => 'password'])->forceFill(['unsubscribed_at' => now()])->save();
+        $this->leave('bilal@shopper.test');
+        $old = $this->leave('old@shopper.test');
+        $old->update(['last_active_at' => now()->subDays(2)]);
+        $this->travel(61)->minutes();
+        $this->artisan('checkouts:remind')->assertSuccessful();
+        app()->instance('tenant', $this->tenant);
+        $this->leave('sana@shopper.test');
+        $this->product->update(['stock_qty' => 0]);
+        $this->travel(61)->minutes();
+        $this->artisan('checkouts:remind')->assertSuccessful();
+        Mail::assertNotQueued(CheckoutReminder::class);
+    }
+
     public function test_stores_dont_share_them_and_old_ones_are_forgotten(): void
     {
         $row = $this->leave();

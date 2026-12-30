@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Mail\Orders\CheckoutReminder;
 use App\Support\Currency;
+use App\Support\TenantUrl;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Mail;
 
 class AbandonedCheckout extends Model
 {
@@ -51,6 +54,25 @@ class AbandonedCheckout extends Model
             $this->reminded_at?->gt(now()->subHours(self::HOURS_BETWEEN)) === true => 'You reminded this shopper less than a day ago.',
             default => null,
         };
+    }
+
+    /** Sends a reminder. False when another one went out at the same moment. */
+    public function remind(): bool
+    {
+        // Written down first: nobody gets the email twice.
+        $isOurs = self::whereKey($this->id)->whereNull('recovered_at')->where('reminders', $this->reminders)->update(['reminders' => $this->reminders + 1, 'reminded_at' => now()]);
+        if (! $isOurs) {
+            return false;
+        }
+        $lines = array_map(fn ($line) => [
+            'name' => $line['name'] . ($line['variant_name'] ? " ({$line['variant_name']})" : ''),
+            'qty' => (int) $line['qty'],
+            'price' => $this->money($line['price'] * $line['qty']),
+        ], array_values($this->cart));
+        $store = app('tenant');
+        Mail::to($this->email)->send(new CheckoutReminder($store, $lines, TenantUrl::forTenant($store, route('storefront.checkout.resume', $this->token, false))));
+
+        return true;
     }
 
     public function money(float|string $amount): string

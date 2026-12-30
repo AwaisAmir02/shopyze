@@ -11,14 +11,14 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-/** "You left something in your bag", sent when the store asks for it. */
+/** "You left something in your bag", sent when the store asks for it or by itself (checkouts:remind). */
 class CheckoutReminder extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
     /**
      * @param list<array{name: string, qty: int, price: string}> $lines
-     * @param string $url back to the bag; made in the store's request, so it has the store's own host
+     * @param string $url back to the bag
      */
     public function __construct(public Tenant $tenant, public array $lines, public string $url)
     {

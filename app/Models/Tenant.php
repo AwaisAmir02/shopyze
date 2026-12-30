@@ -63,6 +63,7 @@ class Tenant extends Model
         'youtube_url',
         'tiktok_url',
         'newsletter_enabled',
+        'auto_checkout_reminder',
     ];
 
     protected $casts = [
@@ -74,6 +75,7 @@ class Tenant extends Model
         'offer_marquee_enabled' => 'boolean',
         'seo_cta_enabled' => 'boolean',
         'newsletter_enabled' => 'boolean',
+        'auto_checkout_reminder' => 'boolean',
     ];
 
     public function plan(): BelongsTo

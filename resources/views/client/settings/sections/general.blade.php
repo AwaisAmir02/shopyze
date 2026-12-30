@@ -34,6 +34,20 @@
         @if(app('tenant')->whatsapp_url && ! $whatsApp)<p class="text-xs text-muted">This link shows as an icon in your footer. Enter a number to get the chat button.</p>@endif
     </form>
 
+    <form id="checkout-reminder" action="{{ route('client.settings.checkout-reminder') }}" method="POST" class="bg-white border border-line rounded-2xl p-6 sm:p-8 space-y-4">
+        @csrf
+        @method('PUT')
+        <div>
+            <h3 class="text-base font-bold text-ink">Abandoned Checkouts</h3>
+            <p class="text-xs text-muted">Some shoppers give their email at checkout and leave without ordering. One reminder can go to them by itself, an hour later. You can send more yourself under Orders → Abandoned.</p>
+        </div>
+        <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" name="auto_checkout_reminder" value="1" @checked(app('tenant')->auto_checkout_reminder) class="mt-0.5 h-4 w-4 text-accent-text border-field rounded focus:ring-accent-deep">
+            <span class="text-sm font-medium text-ink">Send the first reminder automatically</span>
+        </label>
+        <button type="submit" class="px-4 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl">Save Reminder</button>
+    </form>
+
     @php
         $currentCurrency = \App\Support\Currency::current();
     @endphp
