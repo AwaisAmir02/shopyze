@@ -8,7 +8,7 @@
     $promises = [
         'No code, no installing' => 'You choose a theme, drag blocks onto your pages and fill in forms. We look after the hosting side.',
         'Your store is yours' => 'Your name, your logo, your products and your own web address if your plan includes it. Your products, orders and customers are kept apart from every other store.',
-        'Paid the way your customers pay' => 'Shoppers order online and pay cash on delivery. The money goes straight to you, not through us.',
+        'Paid the way your customers pay' => 'Shoppers pay cash on delivery, or online if you connect your own Safepay account. The money goes straight to you, not through us.',
         'No surprise charges' => 'The trial needs no card and nothing is charged automatically. When it ends, your store pauses and waits for you.',
         'The same tools for everyone' => 'Every plan has the page builder, orders, coupons, blog and SEO tools. Bigger plans add room for more products.',
         'What you see is what you get' => 'The screens on this website are real ones from a demo store. If we don\'t have a feature, we don\'t list it.',

@@ -6,7 +6,7 @@
 @php($contact = config('mail.contact_address'))
 
 @section('content')
-@component('marketing.partials.legal', ['title' => 'Terms of Service', 'intro' => 'The rules for using GetShopyze to run an online store.', 'updated' => 'December 29, 2026'])
+@component('marketing.partials.legal', ['title' => 'Terms of Service', 'intro' => 'The rules for using GetShopyze to run an online store.', 'updated' => 'December 30, 2026'])
     <h2>Your account</h2>
     <p>You are responsible for giving us correct account details, for keeping your password secure and for everything done in your store's admin with your login.</p>
 
@@ -27,7 +27,7 @@
     <p>To ask for a refund, email <a href="mailto:{{ $contact }}">{{ $contact }}</a> or send a support ticket from your dashboard. Tell us your store address and which theme or plugin it is about.</p>
 
     <h2>Your store and your customers</h2>
-    <p>You are the seller to your customers. Their orders are paid to you, in cash on delivery, and not to us. You are responsible for your products, prices, taxes, deliveries, returns and refunds, and for following the laws that apply to your business, including consumer protection and privacy law.</p>
+    <p>You are the seller to your customers. Their orders are paid to you, in cash or through your own payment account, and not to us. You are responsible for your products, prices, taxes, deliveries, returns and refunds, and for following the laws that apply to your business, including consumer protection and privacy law.</p>
 
     <h2>Acceptable use</h2>
     <p>Do not use GetShopyze to sell illegal goods, infringe the rights of others, send spam, or try to disrupt the platform or get into parts of it that are not yours. We may suspend stores that do.</p>

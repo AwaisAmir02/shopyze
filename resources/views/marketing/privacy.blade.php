@@ -6,7 +6,7 @@
 @php($contact = config('mail.contact_address'))
 
 @section('content')
-@component('marketing.partials.legal', ['title' => 'Privacy Policy', 'intro' => 'How GetShopyze collects, uses and protects information.', 'updated' => 'December 29, 2026'])
+@component('marketing.partials.legal', ['title' => 'Privacy Policy', 'intro' => 'How GetShopyze collects, uses and protects information.', 'updated' => 'December 30, 2026'])
     <h2>Information we collect</h2>
     <ul>
         <li><strong>When you create a store:</strong> your name, email address, password (stored in a form we can't read) and store name, and then whatever you add to your store.</li>
@@ -15,7 +15,7 @@
     </ul>
 
     <h2>Shoppers</h2>
-    <p>Each store on GetShopyze is run by an independent merchant. What shoppers give to a store, such as their name, email, phone number, delivery address and orders, is collected by that merchant. We store and process it for them. Shoppers pay the store in cash on delivery, so we ask them for no card or bank details.</p>
+    <p>Each store on GetShopyze is run by an independent merchant. What shoppers give to a store, such as their name, email, phone number, delivery address and orders, is collected by that merchant. We store and process it for them. Shoppers pay the store in cash, or online on the page of Safepay if the store offers it. They enter their card or account details there, not on GetShopyze: we only receive whether the payment went through, its amount and its reference number.</p>
     <p>A merchant can connect their store to Meta, Google or TikTok to measure their ads. On such a store those services use cookies, and we tell them which pages are visited, what is added to the cart and what is ordered, but not the shopper's name, email, phone number or address. What they collect themselves depends on the merchant's settings there and on their own privacy policies.</p>
     <p>A merchant can also have new orders and customers sent to their own software, with the shopper's name, contact details and address. We send them only to the address that the merchant gives, and the merchant is responsible for what happens to them there.</p>
 

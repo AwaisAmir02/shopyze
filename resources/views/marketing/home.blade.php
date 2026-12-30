@@ -22,7 +22,7 @@
         ['What happens when the trial ends?', 'Your store pauses and everything in it is kept. Contact us to choose a plan, we arrange the payment with you, and your store comes back as you left it.'],
         $domainPlans ? ['Can I use my own domain?', "Yes, with {$domainPlans}. You add a record at your domain provider to prove the domain is yours, and we connect it. Every store also has a free GetShopyze address."] : null,
         ['Can I change my theme later?', 'Yes, whenever you like. Your products, pages and orders stay exactly as they are, and you can preview a theme on your own store first.'],
-        ['How do my customers pay?', 'Cash on delivery. They order on your store and pay you when the order arrives. You mark the order as paid in your dashboard.'],
+        ['How do my customers pay?', 'Cash on delivery, or online if you connect your own Safepay account. Either way the money goes to you, not through us.'],
         ['Which currencies can I sell in?', 'You choose one of ten, such as US dollars, Pakistani rupees, euros or pounds. You can also show your prices in others, at rates you set; orders are always in your own.'],
     ]);
 @endphp

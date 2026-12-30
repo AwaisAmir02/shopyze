@@ -99,6 +99,16 @@ php artisan up                 # LAST
 - **The shopper's currency by country** works only when the site is behind Cloudflare with IP Geolocation on (it reads the `CF-IPCountry` header). Without it shoppers choose the currency themselves. Orders are always in the store's own currency.
 - **Bookings** use the store's time zone (Store admin → Bookings → Opening hours). Until the owner saves it, it is guessed from the store's currency.
 
+**Phase 15 migrations** (`2026_12_31_000001` to `000009`). **Back up the database first:** `000001` moves the stock of products and variants into `stock_levels` and then drops the old `stock_qty` columns. `000008` writes down since when each order has its status. The others only add columns and tables, and existing stores look the same after them. New since then:
+
+- **Stock per location.** Every store gets one location that holds all its stock. Only the default location is for sale.
+- **Cancelled orders put their goods back in stock.** Orders cancelled before this deploy are left as they are.
+- **Shoppers can pay online**, at the store's own Safepay account. The owner enters the keys under Store admin → Settings → Payments, which also shows the webhook address to add in Safepay. With sandbox keys only signed-in staff see the choice at checkout. The keys are stored encrypted with `APP_KEY`: with another key they can't be read and have to be entered again. `orders:check-payments` asks Safepay about open payments every ten minutes, and cancels an order that was not paid within two hours.
+- **Subscriptions, automations and webhooks need both cron lines** (section 4): `reorders:remind`, `automations:run`, and the queue for the emails and webhooks themselves. All stores share one mail account: check how many emails your mail host allows.
+- **Custom Webhook** makes requests from this server to addresses that store owners give. It refuses private addresses. If the server has services on its own *public* address that trust it, close them.
+- **Signup no longer asks for an address.** It is made from the store's name, and the owner changes it under Store admin → Settings → Store address. This needs the wildcard DNS record and certificate for `*.<CENTRAL_DOMAIN>` (section 1 and 2), as before. An old address leads to the new one and stays reserved for the store.
+- **Owners add their own domain themselves**, on plans that include one. When its DNS is verified, a support ticket "Set up <domain>" arrives under Super admin → Support Tickets: do steps 4 to 6 of section 7, then answer it.
+
 **`storage:link` is required.** Uploaded logos, banners and favicons are saved under `storage/app/public/uploads/<store id>/` and served from `/storage/...`. That URL only works through the `public/storage` link. The link is gitignored, so it is never part of a deploy and must be created on the server once:
 
 - Check: `ls -la public/storage` should show `storage -> .../storage/app/public`.
@@ -140,7 +150,9 @@ On shared hosting these are in hPanel → Advanced → PHP Configuration. SVG is
 * * * * * cd /path/to/app && php artisan queue:work --stop-when-empty --max-time=55 >> /dev/null 2>&1
 ```
 
-`schedule:run` drives the hourly `subscriptions:expire`, and `payments:check` every ten minutes, which asks the payment gateway about purchases of themes and plugins still pending. Once a day (04:00 UTC) `payments:check --paid` asks about the paid ones of the last 100 days, to find refunds made in the gateway's dashboard whose webhook never arrived. At 03:30 UTC `checkouts:prune` deletes abandoned checkouts older than 90 days. The `queue:work` line is not needed if `QUEUE_CONNECTION=sync`.
+`schedule:run` drives the hourly `subscriptions:expire`, and `payments:check` every ten minutes, which asks the payment gateway about purchases of themes and plugins still pending. Once a day (04:00 UTC) `payments:check --paid` asks about the paid ones of the last 100 days, to find refunds made in the gateway's dashboard whose webhook never arrived. At 03:30 UTC `checkouts:prune` deletes abandoned checkouts older than 90 days. `orders:check-payments` does the same for shoppers' payments every ten minutes. Once a day `model:prune` deletes the list of webhooks sent more than 30 days ago (03:40), `reorders:remind` emails customers whose next order of a subscription product is due (06:00), and `automations:run` sends the emails of stores' automations (07:00).
+
+The `queue:work` line is not needed if `QUEUE_CONNECTION=sync`, but then failed webhooks are not tried again.
 
 ## 5. Data check (one-off)
 
@@ -176,7 +188,8 @@ If this returns no rows, nothing to do.
 - [ ] Super-admin creates a test tenant → welcome email arrives → its `https://` link opens the store login → owner signs in → dashboard. No "Page Expired".
 - [ ] If "Page Expired" still appears: browser DevTools → Network → the failing `POST /admin/login`. Check the request URL scheme (`https`), whether the `shopyze-session` cookie was sent, and the response `Set-Cookie`.
 - [ ] "Forgot your password?" email arrives for the super-admin, a store admin and a customer.
-- [ ] `php artisan schedule:list` shows `subscriptions:expire`, `checkouts:prune`, `payments:check` and `payments:check --paid`.
+- [ ] `php artisan schedule:list` shows `subscriptions:expire`, `checkouts:prune`, `payments:check`, `payments:check --paid`, `orders:check-payments`, `reorders:remind`, `automations:run` and `model:prune`.
+- [ ] Sign up for a test store: you arrive in its dashboard, signed in. Change its address under Settings → Store address: you stay signed in, and the old address leads to the new one.
 - [ ] `https://<a store>/robots.txt` lists `Disallow: /admin` etc. and ends with a `Sitemap:` line, and `https://<a store>/sitemap.xml` is XML. If robots.txt only says `User-agent: * / Disallow:`, the old static `public/robots.txt` is still on the server: delete it. It was removed from the repo, but an upload-based deploy won't remove it, and it shadows every store's own robots.txt.
 - [ ] A store's header category links point to `/category/<name>`, and an old `/?category=<id>` link redirects there.
 - [ ] A store's page source has `<link rel="canonical" href="https://…">` on its custom domain, if it has a verified one, otherwise on its subdomain. All sitemap URLs are on that same host.
@@ -185,7 +198,7 @@ If this returns no rows, nothing to do.
 
 The app verifies **ownership**. The hosting side is **manual**, because shared hosting (Hostinger / StackCP) has no API the app can call to add domains or issue certificates.
 
-1. [ ] **Add the domain.** Super-admin → Tenants → Edit store → **Domains** → *Add a custom domain*. Alternatively, enter it on *Provision Tenant Store*. It is created as **Pending verification**; a pending domain returns 404 and never routes to the store.
+1. [ ] **Add the domain.** The owner does it under Store admin → Settings → Store address, or you do it: Super-admin → Tenants → Edit store → **Domains** → *Add a custom domain*. Alternatively, enter it on *Provision Tenant Store*. It is created as **Pending verification**; a pending domain returns 404 and never routes to the store.
 2. [ ] **Owner creates two DNS records** at their DNS provider. The edit page and the owner's Store Settings page both show the exact values.
    - **TXT** `_shopyze-verify.<domain>` = the token shown, which proves ownership.
    - **Routing**: point the domain at this server, either a `CNAME` to `ecommerce.aeworkspvtltd.com` (subdomains like `shop.example.com`) or an `A` record to the server's IP (root domains like `example.com`).
@@ -218,7 +231,9 @@ Until this is done, `PAYMENT_GATEWAY` is `fake`, which refuses to run in product
 ## Known limitations (not production features yet)
 
 - **Plans can't be paid online yet.** Signup starts a free trial (length: Super admin → Plans). When it ends the store pauses and its owner is told to contact you: once they have paid, open Super admin → Subscriptions → Manage, choose Paid plan, Active and the new expiry date, and fill in the payment received. It then shows on Invoices and in the dashboard's revenue.
-- **Shoppers can only pay in cash**: on delivery, on pickup, or at their appointment. For a sale at the counter the store can note that it was paid by card, on its own card machine; nothing is charged by the app. Refunds are written down, and the store hands the money back itself. Orders start as "Payment pending" and the store marks them paid (Orders → Details → Mark as Paid). Orders placed before this change were marked paid by the old simulated checkout.
+- **Shoppers pay in cash** (on delivery, on pickup, or at their appointment), or online if the store has connected its own Safepay account. Orders of companies can be paid by invoice. Appointments and orders that the store writes itself can't be paid online. Part of an online payment can be refunded only once Safepay has settled it. For a sale at the counter the store can note that it was paid by card, on its own card machine; nothing is charged by the app. Refunds of cash are written down, and the store hands the money back itself. Orders start as "Payment pending" and the store marks them paid (Orders → Details → Mark as Paid). Orders placed before this change were marked paid by the old simulated checkout.
+- **Subscription products** are never charged automatically: customers get an email with a link to order again.
+- **Markets** set the currency and delivery options for a country. They have no import duties, languages or domains of their own, and gift cards can't pay in another currency.
 - **Appointments** can't be moved (cancel the order and book again), and no reminder is sent before them.
 - **Custom-domain hosting setup is manual** (section 7): the app verifies DNS ownership, but adding the domain to the hosting panel and getting SSL issued can't be automated on shared hosting.
 - Custom-domain ownership is checked **once**. Deleting the TXT record later does not deactivate a verified domain: remove the domain in the app instead.
