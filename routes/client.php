@@ -44,6 +44,7 @@ use App\Http\Controllers\Client\StaffController;
 use App\Http\Controllers\Client\AppearanceController;
 use App\Http\Controllers\Client\BillingController;
 use App\Http\Controllers\Client\StoreAddressController;
+use App\Http\Controllers\Client\StoreSwitchController;
 use App\Http\Controllers\Client\SupportTicketController;
 use App\Http\Controllers\Client\StorefrontSectionController;
 use App\Http\Controllers\Client\TestimonialController;
@@ -231,7 +232,8 @@ Route::middleware(['auth:client'])->group(function () {
         Route::put('welcome', [SetupGuideController::class, 'choose'])->name('setup.look.choose');
         Route::put('setup-guide', [SetupGuideController::class, 'hide'])->name('setup.hide');
 
-        // One more store for the same owner
+        // The other stores of the same owner, and one more
+        Route::post('stores/{store}/open', StoreSwitchController::class)->whereNumber('store')->name('stores.open');
         Route::get('stores/create', [ExtraStoreController::class, 'create'])->name('stores.create');
         Route::post('stores', [ExtraStoreController::class, 'store'])->middleware('throttle:10,60')->name('stores.store');
 

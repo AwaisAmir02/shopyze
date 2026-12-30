@@ -13,6 +13,8 @@
     @php
         $me = auth('client')->user();
         $isOwner = $me->isOwner();
+        $organization = $isOwner ? app('tenant')->organization : null;
+        $mayAddStore = $isOwner && app('tenant')->isOperational() && \App\Services\ExtraStores::refusal(app('tenant')) === null;
         $menu = array_filter(array_map('array_filter', [
         '' => [
             ['Dashboard', 'client.dashboard', 'M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4zM14 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z', 'client.dashboard'],
@@ -50,19 +52,23 @@
             $isOwner ? ['Staff', 'client.staff.index', 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', 'client.staff.*'] : null,
             $me->mayUse('settings') ? ['Store Settings', 'client.settings.index', 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z', 'client.settings.*'] : null,
             $isOwner ? ['Billing / Plans', 'client.billing', 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z', 'client.billing'] : null,
-            $isOwner && \App\Services\ExtraStores::refusal(app('tenant')) === null ? ['Add a Store', 'client.stores.create', 'M4 4h16l1 5a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0l1-5zM5 12v8h7M18 15v6m-3-3h6', 'client.stores.*'] : null,
+            $mayAddStore && ! $organization ? ['Add a Store', 'client.stores.create', 'M4 4h16l1 5a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0l1-5zM5 12v8h7M18 15v6m-3-3h6', 'client.stores.*'] : null,
             $me->mayUse('support') ? ['Support', 'client.support.index', 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'client.support.*'] : null,
         ],
         ]));
     @endphp
     <x-portal.sidebar menu-id="client-menu" :groups="$menu" :user="auth('client')->user()" logout="client.logout">
         <x-slot:brand>
-            <span class="min-w-0 flex items-center gap-2.5 font-heading text-lg font-bold text-white">
-                <span class="p-1.5 bg-accent rounded-lg text-ink">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+            @if($organization)
+                @include('client.partials.store-switcher')
+            @else
+                <span class="min-w-0 flex items-center gap-2.5 font-heading text-lg font-bold text-white">
+                    <span class="p-1.5 bg-accent rounded-lg text-ink">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                    </span>
+                    <span class="truncate">{{ app('tenant')->name }}</span>
                 </span>
-                <span class="truncate">{{ app('tenant')->name }}</span>
-            </span>
+            @endif
         </x-slot:brand>
     </x-portal.sidebar>
     @endauth

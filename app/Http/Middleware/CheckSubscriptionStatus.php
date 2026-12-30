@@ -25,13 +25,16 @@ class CheckSubscriptionStatus
                 if ($request->is('admin') || $request->is('admin/*')) {
                     $routeName = $request->route() ? $request->route()->getName() : null;
 
-                    // Allow login, logout and the billing page. The billing
+                    // Allow login, logout and the billing page, and coming from
+                    // or going to another store of the same owner. The billing
                     // page is open to staff too (read-only notice), otherwise staff
                     // were redirected to a page that 403'd - a dead end.
                     $allowedRoutes = [
                         'client.login',
                         'client.login.submit',
                         'client.logout',
+                        'client.sign-in',
+                        'client.stores.open',
                         'client.billing',
                     ];
 

@@ -119,6 +119,11 @@ class Tenant extends Model
      */
     public function activeSubscription(): ?Subscription
     {
+        // Loaded for a list of stores
+        if ($this->relationLoaded('subscriptions')) {
+            return $this->subscriptions->where('status', 'active')->where('ends_at', '>=', now())->sortByDesc('ends_at')->first();
+        }
+
         return $this->subscriptions()
             ->where('status', 'active')
             ->where('ends_at', '>=', now())

@@ -252,6 +252,65 @@ class OrganizationTest extends StoreTestCase
         $this->assertNull($this->tenant->refresh()->organization_id);
     }
 
+    /** Presses the store's name in the switcher and follows where it leads. */
+    private function open(Tenant $store, string $from = 'acme')
+    {
+        $location = $this->post($this->url("admin/stores/{$store->id}/open", $from))->assertRedirectContains("http://{$store->slug}.localhost/admin/sign-in/")->headers->get('Location');
+        auth('client')->forgetUser(); // every store has a session of its own
+        $this->flushSession();
+
+        return $this->get($location);
+    }
+
+    public function test_an_owner_switches_between_their_stores(): void
+    {
+        $this->allowMoreStores();
+        [$second] = $this->extraStore($this->organization(), 'Second', trialDays: 14);
+        $second->forceFill(['look_chosen_at' => now()])->save();
+        $this->makeStore('other');
+
+        $this->asOwner()->get($this->url('admin/products'))->assertOk()
+            ->assertSeeInOrder(['data-store-switcher', 'Acme', 'Your stores', 'aria-current="true"', 'Acme', 'Active', $this->url("admin/stores/{$second->id}/open"), 'Second', 'Free trial', $this->url('admin/stores/create'), 'Search menu'], false)
+            ->assertDontSee('Other');
+
+        $this->open($second)->assertRedirect($this->url('admin', 'second'))->assertSessionHas('success', 'You are now in Second.');
+        $this->assertSame($second->id, auth('client')->user()->tenant_id);
+        $this->get($this->url('admin', 'second'))->assertOk()->assertSee($this->url("admin/stores/{$this->tenant->id}/open", 'second'), false);
+
+        $this->tenant->forceFill(['look_chosen_at' => now()])->save();
+        $this->open($this->tenant, 'second')->assertRedirect($this->url('admin'));
+        $this->assertSame($this->owner->id, auth('client')->id());
+    }
+
+    public function test_a_store_that_is_not_active_opens_on_its_billing_page(): void
+    {
+        [$second] = $this->extraStore($this->organization(), 'Second');
+        $second->update(['status' => 'suspended']);
+        $this->asOwner()->get($this->url('admin/products'))->assertOk()->assertSeeInOrder(['Second', 'Not active']);
+
+        $this->open($second)->assertRedirect($this->url('admin/billing', 'second'));
+        $this->get($this->url('admin/billing', 'second'))->assertOk()->assertSee('You are now in Second.')->assertDontSee('stores/create', false);
+        $this->get($this->url('admin/products', 'second'))->assertRedirect($this->url('admin/billing', 'second'));
+
+        // And back again.
+        $this->open($this->tenant, 'second');
+        $this->assertSame($this->owner->id, auth('client')->id());
+    }
+
+    public function test_nobody_else_can_switch(): void
+    {
+        [$second] = $this->extraStore($this->organization(), 'Second');
+        [$stranger, $strangerOwner] = $this->makeStore('other');
+        $this->asOwner()->post($this->url("admin/stores/{$stranger->id}/open"))->assertNotFound();
+
+        $this->actingAs($this->makeStaff(), 'client')->get($this->url('admin/products'))->assertOk()->assertDontSee('data-store-switcher', false)->assertDontSee('Second');
+        $this->post($this->url("admin/stores/{$second->id}/open"))->assertForbidden();
+
+        app()->instance('tenant', $stranger);
+        $this->actingAs($strangerOwner, 'client')->get($this->url('admin/products', 'other'))->assertOk()->assertDontSee('data-store-switcher', false);
+        $this->post($this->url("admin/stores/{$second->id}/open", 'other'))->assertNotFound();
+    }
+
     public function test_the_super_admin_sets_the_discount_for_extra_stores(): void
     {
         $this->assertSame(20, PlatformSetting::extraStoreDiscount());

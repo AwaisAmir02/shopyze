@@ -6,7 +6,7 @@
 --}}
 @props(['menuId', 'groups', 'user', 'logout'])
 <aside class="group w-full md:w-64 bg-ink text-[#a3abb8] flex flex-col shrink-0 max-h-3/4 md:max-h-none">
-    <div class="h-16 shrink-0 flex items-center justify-between gap-4 px-5 border-b border-white/10">
+    <div class="relative h-16 shrink-0 flex items-center justify-between gap-4 px-5 border-b border-white/10">
         {{ $brand }}
         <button type="button" data-menu-toggle aria-expanded="false" aria-controls="{{ $menuId }}" class="md:hidden shrink-0 px-3 py-1.5 rounded-xl border border-white/25 text-sm font-semibold text-white">
             <span class="group-data-open:hidden">Menu</span><span class="hidden group-data-open:inline">Close</span>

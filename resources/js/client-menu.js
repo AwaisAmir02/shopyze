@@ -9,6 +9,7 @@ export function initClientMenu() {
     if (!toggle) return;
     const sidebar = toggle.closest('aside');
     initFilter(sidebar);
+    initStoreSwitcher(sidebar.querySelector('[data-store-switcher]'));
 
     const show = (open) => {
         sidebar.toggleAttribute('data-open', open);
@@ -22,6 +23,18 @@ export function initClientMenu() {
             show(false);
             toggle.focus();
         }
+    });
+}
+
+/** The list of the owner's stores is a <details>; it also closes on a click next to it and with Escape. */
+function initStoreSwitcher(switcher) {
+    if (!switcher) return;
+    document.addEventListener('click', (e) => { if (!switcher.contains(e.target)) switcher.open = false; });
+    switcher.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !switcher.open) return;
+        e.stopPropagation(); // the menu around it stays as it is
+        switcher.open = false;
+        switcher.querySelector('summary').focus();
     });
 }
 
