@@ -124,7 +124,7 @@ php artisan up                 # LAST
 - **The discount** for each store after the first is under Super-admin → Plans (20% to begin with). A new store keeps the discount of the day it was added; changing the setting later changes only stores added after that.
 - **Owners see "Add a Store"** once one of their stores has such a plan, is active and is marked *Paid plan*. A new store starts with the normal free trial, then you activate it like any other.
 - **Record payments per store**, also when an owner pays for all of them at once: Super-admin → Subscriptions → Manage shows what to receive after the discount. The owner sees all stores and the total on their Billing page.
-- **When the first store is deleted**, or moves to a plan without this, the owner's oldest other store becomes the first one and loses its discount. When only one store is left, it becomes an ordinary store at the full price.
+- **When the first store is deleted**, or moves to a plan without this, the owner's oldest other store becomes the first one and loses its discount. A former first store that is still there gets the discount for extra stores instead. When only one store is left, it becomes an ordinary store at the full price.
 - **Stores that were signed up separately can't be joined** to each other yet.
 - Each store keeps its own address and its own sign-in, and the owner is signed in on the way from one to the other. This needs `SESSION_DOMAIN` to stay `null` and a cache that all requests share (`CACHE_STORE=database` or `redis`, not `array`).
 

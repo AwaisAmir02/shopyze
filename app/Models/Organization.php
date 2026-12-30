@@ -76,12 +76,18 @@ class Organization extends Model
         });
     }
 
-    /** The primary store pays the full price. The organization is called after it. */
+    /**
+     * The primary store pays the full price, and the one it takes over from, if
+     * that is still there, gets the discount for extra stores. The others keep
+     * theirs. The organization is called after its primary store.
+     */
     private function makePrimary(Tenant $store): void
     {
         DB::transaction(function () use ($store) {
+            $former = Tenant::find($this->primary_tenant_id);
             $this->update(['primary_tenant_id' => $store->id, 'name' => $store->name]);
             $store->subscriptions()->update(['discount_percent' => 0]);
+            $former?->subscriptions()->update(['discount_percent' => PlatformSetting::extraStoreDiscount()]);
         });
         ActivityLog::log('organization.primary_changed', "\"{$store->name}\" is now the first store of its owner and pays the full price", $store, null, $store->id);
     }

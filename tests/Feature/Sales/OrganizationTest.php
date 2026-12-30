@@ -420,9 +420,11 @@ class OrganizationTest extends StoreTestCase
         $save($this->tenant, $bigger);
         $this->assertSame($this->tenant->id, $organization->refresh()->primary_tenant_id);
 
+        // The former first store gets the discount of today; the third keeps the one it has.
+        PlatformSetting::updateOrCreate(['key' => PlatformSetting::EXTRA_STORE_DISCOUNT], ['value' => '35']);
         $save($this->tenant, $small);
         $this->assertSame($second->id, $organization->refresh()->primary_tenant_id);
-        $this->assertSame([0, 0, 20], $this->discounts($this->tenant, $second, $third));
+        $this->assertSame([35, 0, 20], $this->discounts($this->tenant, $second, $third));
 
         // No store on such a plan any more: the stores stay, but there are no new ones.
         app()->instance('tenant', $this->tenant->refresh());
@@ -444,7 +446,7 @@ class OrganizationTest extends StoreTestCase
         app()->forgetInstance('tenant');
         $this->asAdmin()->put("http://localhost/admin/tenants/{$this->tenant->id}", ['name' => 'Acme', 'plan_id' => $small->id, 'status' => 'active'])->assertSessionHasNoErrors();
         $this->assertSame($second->id, $organization->refresh()->primary_tenant_id);
-        $this->assertSame([0], $this->discounts($second));
+        $this->assertSame([20, 0], $this->discounts($this->tenant, $second));
     }
 
     public function test_the_super_admin_sets_the_discount_for_extra_stores(): void
