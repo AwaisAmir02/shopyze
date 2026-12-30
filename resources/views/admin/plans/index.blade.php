@@ -35,6 +35,25 @@
         @enderror
     </form>
 
+    <!-- Discount for extra stores -->
+    <form action="{{ route('admin.plans.extra-store-discount') }}" method="POST" class="bg-white border border-line rounded-2xl p-6 flex flex-wrap items-end gap-4">
+        @csrf
+        @method('PUT')
+        <div class="flex-1 min-w-56">
+            <h2 class="text-base font-bold text-ink">Discount for extra stores</h2>
+            <p class="text-sm text-muted">What an owner pays less for each store after their first. Stores that are there already keep the discount they started with.</p>
+        </div>
+        <div>
+            <label for="extra_store_discount" class="block text-sm font-semibold text-ink">Percent</label>
+            <input type="number" name="extra_store_discount" id="extra_store_discount" min="0" max="100" required value="{{ old('extra_store_discount', $extraStoreDiscount) }}"
+                class="mt-1 w-24 px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep text-sm">
+        </div>
+        <button type="submit" class="px-5 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl transition-colors">Save</button>
+        @error('extra_store_discount')
+            <p role="alert" class="w-full text-sm font-medium text-rose-700">{{ $message }}</p>
+        @enderror
+    </form>
+
     <!-- Plans Cards Grid -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         @forelse($plans as $p)
@@ -63,6 +82,12 @@
                                 <span>Subdomain Only</span>
                             @endif
                         </div>
+                        @if($p->allows_extra_stores)
+                            <div class="flex items-center gap-2 text-xs font-semibold text-muted bg-surface p-2 rounded-lg border border-line">
+                                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                <span>Owner Can Add More Stores</span>
+                            </div>
+                        @endif
                     </div>
 
                     @if($p->features)

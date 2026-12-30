@@ -15,7 +15,7 @@ class PlanController extends Controller
      */
     public function index()
     {
-        return view('admin.plans.index', ['plans' => Plan::all(), 'trialDays' => PlatformSetting::trialDays()]);
+        return view('admin.plans.index', ['plans' => Plan::all(), 'trialDays' => PlatformSetting::trialDays(), 'extraStoreDiscount' => PlatformSetting::extraStoreDiscount()]);
     }
 
     /** The free trial for new signups. Trials already running keep their end date. */
@@ -27,6 +27,17 @@ class PlanController extends Controller
         ActivityLog::log('settings.trial_days', "Set the free trial to {$data['trial_days']} day(s)");
 
         return redirect()->route('admin.plans.index')->with('success', 'New stores now get a free trial of ' . $data['trial_days'] . ' ' . str('day')->plural((int) $data['trial_days']) . '.');
+    }
+
+    /** What a new store of an organization pays less. Stores that are there keep the discount they started with. */
+    public function updateExtraStoreDiscount(Request $request)
+    {
+        $data = $request->validate(['extra_store_discount' => 'required|integer|min:0|max:100']);
+
+        PlatformSetting::updateOrCreate(['key' => PlatformSetting::EXTRA_STORE_DISCOUNT], ['value' => (string) $data['extra_store_discount']]);
+        ActivityLog::log('settings.extra_store_discount', "Set the discount for extra stores to {$data['extra_store_discount']}%");
+
+        return redirect()->route('admin.plans.index')->with('success', "New extra stores now get {$data['extra_store_discount']}% off their plan.");
     }
 
     /**
@@ -49,6 +60,7 @@ class PlanController extends Controller
             'billing_cycle' => 'required|in:monthly,yearly',
             'max_products' => 'required|integer|min:1',
             'custom_domain_allowed' => 'required|boolean',
+            'allows_extra_stores' => 'required|boolean',
             'features' => 'nullable|array',
             'features.*' => 'nullable|string|max:255',
         ]);
@@ -65,6 +77,7 @@ class PlanController extends Controller
             'billing_cycle' => $request->billing_cycle,
             'max_products' => $request->max_products,
             'custom_domain_allowed' => $request->custom_domain_allowed,
+            'allows_extra_stores' => $request->allows_extra_stores,
             'features' => $features,
         ]);
 
@@ -91,6 +104,7 @@ class PlanController extends Controller
             'billing_cycle' => 'required|in:monthly,yearly',
             'max_products' => 'required|integer|min:1',
             'custom_domain_allowed' => 'required|boolean',
+            'allows_extra_stores' => 'required|boolean',
             'features' => 'nullable|array',
             'features.*' => 'nullable|string|max:255',
         ]);
@@ -106,6 +120,7 @@ class PlanController extends Controller
             'billing_cycle' => $request->billing_cycle,
             'max_products' => $request->max_products,
             'custom_domain_allowed' => $request->custom_domain_allowed,
+            'allows_extra_stores' => $request->allows_extra_stores,
             'features' => $features,
         ]);
 

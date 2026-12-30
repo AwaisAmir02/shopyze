@@ -118,7 +118,7 @@ class TrialTest extends StoreTestCase
         $plan = Plan::first();
         $this->get('http://localhost/pricing')->assertSee('$10')->assertDontSee('Rs ');
 
-        $data = ['name' => 'Test', 'price' => 10, 'price_pkr' => 2800, 'billing_cycle' => 'yearly', 'max_products' => 100, 'custom_domain_allowed' => 1];
+        $data = ['name' => 'Test', 'price' => 10, 'price_pkr' => 2800, 'billing_cycle' => 'yearly', 'max_products' => 100, 'custom_domain_allowed' => 1, 'allows_extra_stores' => 0];
         $this->actingAs($this->admin(), 'admin')->put("http://localhost/admin/plans/{$plan->id}", $data)->assertSessionHasNoErrors();
         foreach (['/', '/pricing', "/signup/{$plan->id}", '/admin/plans', '/admin/subscriptions'] as $path) {
             $this->get('http://localhost' . $path)->assertOk()->assertSee('$10')->assertSee('Rs 2,800')->assertSee('year');

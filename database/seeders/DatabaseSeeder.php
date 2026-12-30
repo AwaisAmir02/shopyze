@@ -64,6 +64,7 @@ class DatabaseSeeder extends Seeder
             'billing_cycle' => 'monthly',
             'max_products' => 1000,
             'custom_domain_allowed' => true,
+            'allows_extra_stores' => true,
             'features' => [], // extra lines on the website; the limits above show by themselves
         ]);
 

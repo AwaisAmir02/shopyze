@@ -15,6 +15,7 @@ class Plan extends Model
         'billing_cycle',
         'max_products',
         'custom_domain_allowed',
+        'allows_extra_stores',
         'features',
     ];
 
@@ -22,6 +23,7 @@ class Plan extends Model
         'price' => 'decimal:2',
         'price_pkr' => 'decimal:2',
         'custom_domain_allowed' => 'boolean',
+        'allows_extra_stores' => 'boolean',
         'features' => 'array',
     ];
 

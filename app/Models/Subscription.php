@@ -16,12 +16,14 @@ class Subscription extends Model
         'plan_id',
         'status',
         'is_trial',
+        'discount_percent',
         'starts_at',
         'ends_at',
     ];
 
     protected $casts = [
         'is_trial' => 'boolean',
+        'discount_percent' => 'integer',
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
     ];

@@ -78,6 +78,17 @@
                         <option value="1" {{ old('custom_domain_allowed') === '1' ? 'selected' : '' }}>Enabled (Allowed)</option>
                     </select>
                 </div>
+
+                <!-- More stores -->
+                <div class="sm:col-span-2">
+                    <label for="allows_extra_stores" class="block text-sm font-semibold text-ink">More Stores for the Same Owner</label>
+                    <select name="allows_extra_stores" id="allows_extra_stores" required aria-describedby="allows_extra_stores_help"
+                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm bg-white">
+                        <option value="0" @selected(old('allows_extra_stores') !== '1')>No</option>
+                        <option value="1" @selected(old('allows_extra_stores') === '1')>Yes</option>
+                    </select>
+                    <p id="allows_extra_stores_help" class="mt-1 text-xs text-muted">With Yes, an owner who has paid for this plan can add stores themselves, up to {{ \App\Models\Organization::MAX_STORES }} in all. They get the discount for extra stores.</p>
+                </div>
             </div>
 
             <!-- Features list section -->

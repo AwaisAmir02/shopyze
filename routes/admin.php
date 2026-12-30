@@ -41,6 +41,7 @@ Route::middleware(['auth:admin'])->group(function () {
 
     // System Plan Management
     Route::put('plans/trial', [PlanController::class, 'updateTrial'])->name('plans.trial'); // before plans/{plan}
+    Route::put('plans/extra-store-discount', [PlanController::class, 'updateExtraStoreDiscount'])->name('plans.extra-store-discount');
     Route::resource('plans', PlanController::class)->except(['show']);
 
     // What stores can buy: prices of themes and plugins

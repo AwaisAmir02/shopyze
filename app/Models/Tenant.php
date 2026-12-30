@@ -24,6 +24,7 @@ class Tenant extends Model
         'slug',
         'status',
         'plan_id',
+        'organization_id',
         'owner_name',
         'owner_email',
         'logo_path',
@@ -91,6 +92,12 @@ class Tenant extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    /** The owner's group of stores, if they have more than this one. */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
     }
 
     /** The homepage's whole <title>. */
