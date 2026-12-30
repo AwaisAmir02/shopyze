@@ -21,6 +21,17 @@
         @includeWhen($figures, 'client.partials.report-period', ['route' => 'client.dashboard'])
     </div>
 
+    @if($setupSteps)
+        @include('client.setup.guide', ['steps' => $setupSteps])
+    @elseif($me->isOwner() && app('tenant')->setup_hidden_at)
+        <form action="{{ route('client.setup.hide') }}" method="POST" class="-mt-6">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="hidden" value="0">
+            <button type="submit" class="text-xs font-semibold text-accent-text hover:text-ink">Show the setup guide</button>
+        </form>
+    @endif
+
     @if($figures)
     <!-- Figures of the period, and what waits now -->
     @php

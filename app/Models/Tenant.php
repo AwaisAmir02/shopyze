@@ -77,6 +77,8 @@ class Tenant extends Model
         'currencies' => 'array',
         'payment_keys' => 'encrypted:array',
         'theme_settings' => 'array',
+        'look_chosen_at' => 'datetime',
+        'setup_hidden_at' => 'datetime',
         'announcement_bar_enabled' => 'boolean',
         'offer_marquee_enabled' => 'boolean',
         'seo_cta_enabled' => 'boolean',

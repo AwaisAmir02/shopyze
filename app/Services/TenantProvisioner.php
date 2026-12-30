@@ -32,6 +32,18 @@ use Spatie\Permission\Models\Role;
  */
 class TenantProvisioner
 {
+    /** The examples of a new store that its owner is meant to change (App\Support\SetupGuide). */
+    public const EXAMPLE_PRODUCT = ['name' => 'Classic Sport Sneaker', 'sku' => 'SNEAKER-001'];
+
+    public const EXAMPLE_SHIPPING = ['name' => 'Standard Shipping', 'cost' => 4.99];
+
+    public const EXAMPLE_LOOK = [
+        'logo_path' => 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=300&auto=format&fit=crop&q=60',
+        'banner_path' => 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&auto=format&fit=crop&q=80',
+        'accent_color' => '#4f46e5',
+        'tagline' => 'Premium E-Commerce Store',
+    ];
+
     /**
      * Create the tenant, its subdomain, subscription, owner account and the
      * default catalogue/settings, then email the owner their login link.
@@ -77,10 +89,7 @@ class TenantProvisioner
                     'plan_id' => $plan->id,
                     'owner_name' => $ownerName,
                     'owner_email' => $ownerEmail,
-                    'logo_path' => 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=300&auto=format&fit=crop&q=60',
-                    'banner_path' => 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&auto=format&fit=crop&q=80',
-                    'accent_color' => '#4f46e5',
-                    'tagline' => 'Premium E-Commerce Store',
+                    ...self::EXAMPLE_LOOK,
                     'subheadline' => 'Welcome to our online store. Browse our curated products.',
                 ]);
 
@@ -151,11 +160,11 @@ class TenantProvisioner
         $product = Product::create([
             'tenant_id' => $tenant->id,
             'category_id' => $shoes->id,
-            'name' => 'Classic Sport Sneaker',
+            'name' => self::EXAMPLE_PRODUCT['name'],
             'slug' => 'classic-sport-sneaker',
             'description' => 'A comfortable everyday sneaker featuring breathable fabric and soft sole, suitable for sport or casual outfits.',
             'price' => 59.99,
-            'sku' => 'SNEAKER-001',
+            'sku' => self::EXAMPLE_PRODUCT['sku'],
             'stock_qty' => 30,
             'status' => 'active',
         ]);
@@ -168,8 +177,7 @@ class TenantProvisioner
 
         ShippingMethod::create([
             'tenant_id' => $tenant->id,
-            'name' => 'Standard Shipping',
-            'cost' => 4.99,
+            ...self::EXAMPLE_SHIPPING,
             'estimated_days' => '3-5 days',
         ]);
 

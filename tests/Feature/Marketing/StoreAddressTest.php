@@ -36,9 +36,9 @@ class StoreAddressTest extends StoreTestCase
         $this->assertSame('sanas-shop', $store->slug);
         $this->assertStringStartsWith('http://sanas-shop.localhost/admin/sign-in/', $link);
         $this->assertGuest('client');
-        $this->get($link)->assertRedirect('http://sanas-shop.localhost/admin');
+        $this->get($link)->assertRedirect('http://sanas-shop.localhost/admin/welcome');
         $this->assertSame('one@shop.test', auth('client')->user()->email);
-        $this->get('http://sanas-shop.localhost/admin')->assertOk()->assertSee('Your store is ready')->assertSee('sanas-shop.localhost');
+        $this->get('http://sanas-shop.localhost/admin/welcome')->assertOk()->assertSee('Your store is ready')->assertSee('sanas-shop.localhost');
 
         // Once.
         auth('client')->logout();

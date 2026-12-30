@@ -38,6 +38,7 @@ use App\Http\Controllers\Client\CustomerController;
 use App\Http\Controllers\Client\CustomerSegmentController;
 use App\Http\Controllers\Client\SearchController;
 use App\Http\Controllers\Client\SettingsController;
+use App\Http\Controllers\Client\SetupGuideController;
 use App\Http\Controllers\Client\StaffController;
 use App\Http\Controllers\Client\AppearanceController;
 use App\Http\Controllers\Client\BillingController;
@@ -224,6 +225,11 @@ Route::middleware(['auth:client'])->group(function () {
 
     // Owner-only: storefront branding
     Route::middleware(['client.owner'])->group(function () {
+        // The first steps of a new store
+        Route::get('welcome', [SetupGuideController::class, 'look'])->name('setup.look');
+        Route::put('welcome', [SetupGuideController::class, 'choose'])->name('setup.look.choose');
+        Route::put('setup-guide', [SetupGuideController::class, 'hide'])->name('setup.hide');
+
         // Who can sign in
         Route::get('staff', [StaffController::class, 'index'])->name('staff.index');
         Route::post('staff', [StaffController::class, 'store'])->middleware('throttle:20,60')->name('staff.store');

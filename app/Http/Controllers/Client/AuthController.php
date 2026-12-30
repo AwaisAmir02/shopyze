@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Support\OneTimeSignIn;
+use App\Support\SetupGuide;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -34,7 +35,7 @@ class AuthController extends Controller
         // Attempt authentication using the client guard
         if (Auth::guard('client')->attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
-            return redirect()->intended(route('client.dashboard'))->with('success', 'Logged in to store dashboard.');
+            return redirect()->intended($this->home())->with('success', 'Logged in to store dashboard.');
         }
 
         throw ValidationException::withMessages([
@@ -52,7 +53,16 @@ class AuthController extends Controller
         Auth::guard('client')->login($arrival['user']);
         $request->session()->regenerate();
 
-        return redirect($arrival['to'])->with('success', $arrival['message']);
+        // Only from the dashboard: who was on their way somewhere else gets there.
+        $to = $arrival['to'] === route('client.dashboard', [], false) ? $this->home() : $arrival['to'];
+
+        return redirect($to)->with('success', $arrival['message']);
+    }
+
+    /** Where somebody who just signed in starts. */
+    private function home(): string
+    {
+        return route(SetupGuide::asksForLook(app('tenant'), auth('client')->user()) ? 'client.setup.look' : 'client.dashboard');
     }
 
     /**

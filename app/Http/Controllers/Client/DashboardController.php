@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Order;
 use App\Services\Inventory\LowStock;
 use App\Services\Reports\SalesReport;
+use App\Support\SetupGuide;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -16,9 +17,10 @@ class DashboardController extends Controller
      * Display the store owner/staff dashboard: sales of the chosen days, and
      * what is waiting now whatever the days are.
      */
-    public function index(Request $request)
+    public function index(Request $request, SetupGuide $guide)
     {
         return view('client.dashboard', [
+            'setupSteps' => auth('client')->user()->isOwner() ? $guide->steps(app('tenant')) : null,
             'report' => SalesReport::fromInput($request->query('range'), $request->query('from'), $request->query('to')),
             // Models are globally scoped to current tenant via TenantScope/BelongsToTenant trait
             'stats' => [
