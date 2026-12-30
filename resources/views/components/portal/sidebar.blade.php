@@ -18,7 +18,7 @@
             <input type="search" data-menu-filter aria-label="Search the menu" aria-controls="{{ $menuId }}-items" placeholder="Search menu" autocomplete="off" spellcheck="false"
                 class="scheme-dark block w-full pl-9 pr-3 py-2 rounded-xl border border-white/20 bg-white/5 text-sm text-white placeholder-[#a3abb8] focus:outline-none focus:ring-2 focus:ring-accent">
         </div>
-        <nav id="{{ $menuId }}-items" aria-label="Main" class="flex-1 px-3 py-4 overflow-y-auto">
+        <nav id="{{ $menuId }}-items" aria-label="Main" class="flex-1 px-3 py-4 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             @foreach($groups as $heading => $items)
                 <div @if($heading) role="group" aria-label="{{ $heading }}" @endif class="{{ $loop->first ? '' : 'mt-5' }} space-y-0.5">
                     @if($heading)<p class="px-3 pb-1.5 font-heading text-xs font-bold text-white/60">{{ $heading }}</p>@endif

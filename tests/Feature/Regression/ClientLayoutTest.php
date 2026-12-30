@@ -33,7 +33,7 @@ class ClientLayoutTest extends StoreTestCase
     public function test_the_menu_has_a_search_box(): void
     {
         $this->asOwner()->get($this->url('admin/products'))->assertOk()
-            ->assertSeeInOrder(['data-menu-filter aria-label="Search the menu" aria-controls="client-menu-items"', '<nav id="client-menu-items"', 'data-menu-empty role="status"', '</nav>'], false);
+            ->assertSeeInOrder(['data-menu-filter aria-label="Search the menu" aria-controls="client-menu-items"', '<nav id="client-menu-items"', 'overflow-y-auto [scrollbar-width:none]', 'data-menu-empty role="status"', '</nav>'], false);
     }
 
     public function test_staff_see_no_owner_only_screens_in_the_menu(): void
