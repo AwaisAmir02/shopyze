@@ -40,6 +40,7 @@ class Product extends Model
         'product_type',
         'duration_minutes',
         'repeat_months',
+        'repeat_is_flexible',
         'description',
         'price',
         'compare_at_price',
@@ -55,6 +56,7 @@ class Product extends Model
         'compare_at_price' => 'decimal:2',
         'duration_minutes' => 'integer',
         'repeat_months' => 'integer',
+        'repeat_is_flexible' => 'boolean',
         'is_featured' => 'boolean',
     ];
 

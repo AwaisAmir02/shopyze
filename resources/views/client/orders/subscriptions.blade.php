@@ -30,7 +30,7 @@
                 </div>
                 <div class="text-sm text-ink">
                     @if($status === 'active')
-                        <p>Next order <strong>{{ $subscription->next_on->format('M j, Y') }}</strong></p>
+                        <p>@if($subscription->paused_at)<strong>Paused</strong> by the customer @else Next order <strong>{{ $subscription->next_on->format('M j, Y') }}</strong>@endif</p>
                     @elseif($subscription->cancelled_at)
                         <p>Ended {{ $subscription->cancelled_at->format('M j, Y') }}</p>
                     @else

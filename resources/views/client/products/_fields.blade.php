@@ -109,6 +109,10 @@
                         @endforeach
                     </select>
                     <p id="repeat-help" class="mt-1 text-xs text-muted">Whoever buys it gets an email with a link to order it again when the time is up. Nothing is charged by itself.</p>
+                    <label data-show-when="repeat_months={{ implode(',', array_keys(\App\Models\Product::REPEATS)) }}" class="mt-2 flex items-start gap-2.5 text-sm text-ink">
+                        <input type="checkbox" name="repeat_is_flexible" value="1" @checked(old('repeat_months') !== null ? old('repeat_is_flexible') : $product?->repeat_is_flexible) class="mt-0.5 h-4 w-4">
+                        <span>Customers can choose another rhythm in their account</span>
+                    </label>
                 </div>
 
                 <!-- Featured -->

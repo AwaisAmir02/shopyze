@@ -23,9 +23,9 @@ class ProductSubscription extends Model
     /** So many emails without an order, and it ends. */
     public const MAX_REMINDERS = 3;
 
-    protected $fillable = ['tenant_id', 'customer_id', 'product_id', 'variant_id', 'last_order_id', 'qty', 'repeat_months', 'next_on', 'reminders', 'reminded_on', 'token', 'cancelled_at'];
+    protected $fillable = ['tenant_id', 'customer_id', 'product_id', 'variant_id', 'last_order_id', 'qty', 'repeat_months', 'next_on', 'reminders', 'reminded_on', 'token', 'paused_at', 'cancelled_at'];
 
-    protected $casts = ['next_on' => 'date', 'reminded_on' => 'date', 'cancelled_at' => 'datetime', 'qty' => 'integer', 'repeat_months' => 'integer', 'reminders' => 'integer'];
+    protected $casts = ['next_on' => 'date', 'reminded_on' => 'date', 'paused_at' => 'datetime', 'cancelled_at' => 'datetime', 'qty' => 'integer', 'repeat_months' => 'integer', 'reminders' => 'integer'];
 
     public function customer(): BelongsTo
     {
@@ -101,9 +101,11 @@ class ProductSubscription extends Model
             }
             $which = ['customer_id' => $order->customer_id, 'product_id' => $item->product_id, 'variant_id' => $item->variant_id];
             $subscription = self::firstOrNew($which, ['token' => Str::random(48)]);
+            // What the customer chose stays, as long as they may choose. So does a pause.
+            $months = $subscription->exists && $item->product->repeat_is_flexible ? $subscription->repeat_months : $item->product->repeat_months;
             $subscription->fill([
-                'last_order_id' => $order->id, 'qty' => $item->qty, 'repeat_months' => $item->product->repeat_months,
-                'next_on' => StoreTime::today()->addMonthsNoOverflow($item->product->repeat_months),
+                'last_order_id' => $order->id, 'qty' => $item->qty, 'repeat_months' => $months,
+                'next_on' => StoreTime::today()->addMonthsNoOverflow($months),
                 'reminders' => 0, 'reminded_on' => null, 'cancelled_at' => null,
             ])->save();
         }
@@ -111,7 +113,35 @@ class ProductSubscription extends Model
 
     public function cancel(): void
     {
-        $this->cancelled_at ?? $this->update(['cancelled_at' => now()]);
+        $this->cancelled_at ?? $this->update(['cancelled_at' => now(), 'paused_at' => null]);
+    }
+
+    /** Leaves out one order. It doesn't count as a reminder without an order. */
+    public function skip(): void
+    {
+        $this->update(['next_on' => $this->next_on->copy()->addMonthsNoOverflow($this->repeat_months)]);
+    }
+
+    /** No reminders until resume(). */
+    public function pause(): void
+    {
+        $this->paused_at ?? $this->update(['paused_at' => now()]);
+    }
+
+    /** What fell due in the meantime is due tomorrow. */
+    public function resume(): void
+    {
+        $this->paused_at && $this->update(['paused_at' => null, 'next_on' => $this->next_on->max(StoreTime::today()->addDay())]);
+    }
+
+    /** Another rhythm, counted from the last order. */
+    public function repeatEvery(int $months): void
+    {
+        if ($months === $this->repeat_months) {
+            return;
+        }
+        $from = ($this->lastOrder?->created_at ?? now())->copy()->setTimezone(StoreTime::zone())->startOfDay();
+        $this->update(['repeat_months' => $months, 'next_on' => $from->addMonthsNoOverflow($months)->max(StoreTime::today()->addDay())]);
     }
 
     /** What the link in the reminder puts into the bag: empty when it can't be bought now. */

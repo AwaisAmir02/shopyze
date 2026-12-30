@@ -109,6 +109,53 @@ class ProductSubscriptionTest extends StoreTestCase
         Mail::assertQueued(ReorderReminder::class, 1);
     }
 
+    public function test_the_customer_skips_and_pauses(): void
+    {
+        $this->buy();
+        $subscription = ProductSubscription::sole();
+        $path = "account/subscriptions/{$subscription->id}";
+        $this->post($this->url("{$path}/skip"))->assertRedirect($this->url('login'));
+        $this->actingAs(Customer::create(['name' => 'Eve', 'email' => 'eve@shopper.test', 'password' => 'password1']), 'customer')->post($this->url("{$path}/pause"))->assertNotFound();
+
+        $this->actingAs($subscription->customer, 'customer');
+        foreach ([1, 2] as $click) {
+            $this->post($this->url("{$path}/skip"), ['next_on' => '2027-02-28'])->assertSessionHas('success');
+        }
+        $this->assertSame(['2027-03-28', 0], [$subscription->fresh()->next_on->toDateString(), $subscription->fresh()->reminders]);
+        $this->run_('2027-02-28');
+        Mail::assertNotQueued(ReorderReminder::class);
+
+        $this->post($this->url("{$path}/pause"));
+        $this->run_('2027-05-01');
+        Mail::assertNotQueued(ReorderReminder::class);
+        $this->get($this->url('account'))->assertSee('paused, no reminders')->assertSee('Resume')->assertDontSee('Skip the next order');
+        $this->asOwner()->get($this->url('admin/subscriptions'))->assertSee('Paused');
+        $this->post($this->url("{$path}/resume"));
+        $this->assertSame(['2027-05-02', null], [$subscription->fresh()->next_on->toDateString(), $subscription->fresh()->paused_at]);
+        $this->run_('2027-05-02');
+        Mail::assertQueued(ReorderReminder::class, 1);
+    }
+
+    public function test_the_customer_changes_the_rhythm_where_the_store_allows_it(): void
+    {
+        $this->buy();
+        $subscription = ProductSubscription::sole();
+        $url = $this->url("account/subscriptions/{$subscription->id}/rhythm");
+        $this->actingAs($subscription->customer, 'customer')->put($url, ['repeat_months' => 3])->assertForbidden();
+        $this->asOwner()->put($this->url("admin/products/{$this->product->id}"), ['product_type' => 'physical', 'name' => 'Coffee', 'sku' => 'C', 'price' => 5, 'stock_qty' => 50, 'category_id' => $this->product->category_id, 'status' => 'active', 'repeat_months' => 1, 'repeat_is_flexible' => 1])->assertSessionHasNoErrors();
+        $this->get($this->url('account'))->assertSee('Every 3 months');
+        $this->put($url, ['repeat_months' => 7])->assertSessionHasErrors('repeat_months');
+        $this->put($url, ['repeat_months' => 3])->assertSessionHas('success');
+        $this->assertSame([3, '2027-04-30'], [$subscription->fresh()->repeat_months, $subscription->fresh()->next_on->toDateString()]);
+        // It stays with the next order.
+        $this->travelTo('2027-02-10 08:00:00');
+        $this->buy();
+        $this->assertSame([3, '2027-05-10'], [$subscription->fresh()->repeat_months, $subscription->fresh()->next_on->toDateString()]);
+        $this->travelTo('2027-04-01 08:00:00');
+        $this->put($url, ['repeat_months' => 1]);
+        $this->assertSame('2027-04-02', $subscription->fresh()->next_on->toDateString());
+    }
+
     public function test_the_customer_and_the_store_can_cancel(): void
     {
         $this->buy();

@@ -374,7 +374,7 @@ class ProductController extends Controller
 
         return $request->only(['product_type', 'category_id', 'name', 'description', 'price', 'compare_at_price', 'sku', $isService ? 'duration_minutes' : 'stock_qty', 'status'])
             + ($isService ? ['stock_qty' => 0, 'repeat_months' => null] : [])
-            + ($request->has('repeat_months') ? ['repeat_months' => $request->input('repeat_months')] : [])
+            + ($request->has('repeat_months') ? ['repeat_months' => $request->input('repeat_months'), 'repeat_is_flexible' => $request->filled('repeat_months') && $request->boolean('repeat_is_flexible')] : [])
             + ($request->has('tags') ? ['tags' => Product::cleanTags($request->input('tags'))] : [])
             + ($request->has('is_featured') ? ['is_featured' => $request->boolean('is_featured')] : []);
     }

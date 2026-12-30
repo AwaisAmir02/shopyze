@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Storefront\AccountSubscriptionController;
 use App\Http\Controllers\Storefront\BookingController;
 use App\Http\Controllers\Storefront\CatalogController;
 use App\Http\Controllers\Storefront\CartController;
@@ -111,6 +112,14 @@ Route::middleware(['auth:customer'])->group(function () {
     Route::get('/account/orders/{order}/invoice', [CustomerController::class, 'invoice'])->name('account.invoice');
     Route::get('/account/orders/{order}/return', [OrderReturnController::class, 'create'])->name('account.return');
     Route::post('/account/orders/{order}/return', [OrderReturnController::class, 'store'])->middleware('throttle:20,10,returns')->name('account.return.store');
+
+    // Subscriptions
+    Route::controller(AccountSubscriptionController::class)->prefix('/account/subscriptions/{subscription}')->whereNumber('subscription')->name('account.subscription.')->group(function () {
+        Route::post('/skip', 'skip')->name('skip');
+        Route::post('/pause', 'pause')->name('pause');
+        Route::post('/resume', 'resume')->name('resume');
+        Route::put('/rhythm', 'rhythm')->name('rhythm');
+    });
 
     // Wishlist
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');

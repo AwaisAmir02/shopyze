@@ -21,7 +21,7 @@ class RemindSubscribers extends Command
     {
         $failed = false;
         // The day is already over somewhere: each store looks at its own calendar below.
-        $due = ProductSubscription::withoutGlobalScope(TenantScope::class)->whereNull('cancelled_at')->where('next_on', '<=', today()->addDay());
+        $due = ProductSubscription::withoutGlobalScope(TenantScope::class)->whereNull('cancelled_at')->whereNull('paused_at')->where('next_on', '<=', today()->addDay());
         foreach ($due->lazyById(200) as $subscription) {
             if (! $subscription->tenant?->isOperational()) {
                 continue;
@@ -60,7 +60,7 @@ class RemindSubscribers extends Command
             $next = $subscription->next_on->copy()->addMonthsNoOverflow($n * $subscription->repeat_months);
         }
         // Written down first, and only by one run: nobody gets the email twice.
-        $isOurs = ProductSubscription::whereKey($subscription->id)->where('next_on', $subscription->next_on->toDateString())->whereNull('cancelled_at')
+        $isOurs = ProductSubscription::whereKey($subscription->id)->where('next_on', $subscription->next_on->toDateString())->whereNull('cancelled_at')->whereNull('paused_at')
             ->update(['next_on' => $next->toDateString(), 'reminded_on' => $today->toDateString(), 'reminders' => $subscription->reminders + 1]);
         if ($isOurs) {
             Mail::to($subscription->customer->email)->send(new ReorderReminder($subscription->tenant, $subscription));
