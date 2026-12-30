@@ -9,6 +9,7 @@ use App\Models\Page;
 use App\Models\Product;
 use App\Models\ShippingMethod;
 use Illuminate\Mail\MailManager;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Finder\Finder;
 use Tests\Support\StoreTestCase;
@@ -68,6 +69,19 @@ class LanguageTest extends StoreTestCase
         $this->get($this->url('ur/nothing-here'))->assertNotFound();
         $this->get($this->url('ur/admin/login'))->assertNotFound();
         $this->get($this->url('admin/login'))->assertOk()->assertSee('<html lang="en"', false);
+    }
+
+    /** Production caches its routes, and those are matched with a copy of the request. */
+    public function test_the_addresses_work_with_cached_routes(): void
+    {
+        $this->speaks('en', 'ur');
+        $routes = app('router')->getRoutes();
+        if ($routes instanceof RouteCollection) { // not when the tests run with a route cache
+            app('router')->setCompiledRoutes($routes->compile());
+        }
+        foreach (['ur', 'ur?search=a', 'ur/cart'] as $path) {
+            $this->get($this->url($path))->assertOk()->assertSee('dir="rtl"', false);
+        }
     }
 
     public function test_the_switcher_leads_to_this_page_in_the_other_language(): void

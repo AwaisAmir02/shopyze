@@ -28,13 +28,12 @@ class ReadLanguagePrefix
             && (StoreLanguage::of($store)[1] ?? null) === $match[1];
 
         if ($isPrefixed) {
-            $file = basename((string) $request->server('SCRIPT_FILENAME')) ?: 'index.php';
-            $request->server->add(['SCRIPT_FILENAME' => $request->server('SCRIPT_FILENAME') ?: $file, 'SCRIPT_NAME' => "/{$match[1]}/{$file}", 'PHP_SELF' => "/{$match[1]}/{$file}"]);
-            // Set here, because it would not be found for "/ur" itself; the path is worked out again.
-            (function (string $base) {
-                $this->baseUrl = $this->basePath = $base;
-                $this->pathInfo = null;
-            })->call($request, "/{$match[1]}");
+            // A script called "ur" is the base of "/ur" too, also in the copy of the request that cached routes are matched with.
+            $request->server->add(['SCRIPT_FILENAME' => $match[1], 'SCRIPT_NAME' => "/{$match[1]}", 'PHP_SELF' => "/{$match[1]}"]);
+            // They may have been worked out already.
+            (function () {
+                $this->baseUrl = $this->basePath = $this->pathInfo = null;
+            })->call($request);
             $request->attributes->set(self::LANGUAGE, $match[1]);
         }
         // Scripts, styles and images are not in a language.
