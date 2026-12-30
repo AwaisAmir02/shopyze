@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Client\BuilderController;
+use App\Http\Controllers\Client\NewsletterSubscriberController;
 use App\Http\Controllers\Client\PostController;
 use App\Http\Controllers\Client\GiftCardController;
 use App\Http\Controllers\Client\InvitationController;
@@ -136,6 +137,9 @@ Route::middleware(['auth:client'])->group(function () {
     Route::middleware('client.permission:customers')->group(function () {
         Route::get('customers/export', [CustomerController::class, 'export'])->name('customers.export');
         Route::resource('customers/segments', CustomerSegmentController::class)->only(['index', 'store', 'destroy'])->names('customers.segments');
+        Route::get('customers/newsletter', [NewsletterSubscriberController::class, 'index'])->name('customers.newsletter.index');
+        Route::get('customers/newsletter/export', [NewsletterSubscriberController::class, 'export'])->name('customers.newsletter.export');
+        Route::delete('customers/newsletter/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])->name('customers.newsletter.destroy');
         Route::resource('customers', CustomerController::class)->only(['index', 'show', 'update']);
 
         // Businesses with their own prices and payment terms
