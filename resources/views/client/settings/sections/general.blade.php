@@ -14,6 +14,27 @@
     </div>
 
     @php
+        $whatsApp = \App\Support\WhatsApp::number(app('tenant')->whatsapp_url);
+    @endphp
+    <form id="whatsapp" action="{{ route('client.settings.whatsapp') }}" method="POST" class="bg-white border border-line rounded-2xl p-6 sm:p-8 space-y-4">
+        @csrf
+        @method('PUT')
+        <div>
+            <h3 class="text-base font-bold text-ink">WhatsApp</h3>
+            <p class="text-xs text-muted">With a number here, every page of your storefront has a button that opens a WhatsApp chat with you.</p>
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+            <div class="flex-1 min-w-56 max-w-sm">
+                <label for="whatsapp_number" class="block text-xs font-semibold text-muted mb-1">Number with country code</label>
+                <input type="text" inputmode="tel" name="whatsapp" id="whatsapp_number" maxlength="255" value="{{ old('whatsapp', $whatsApp ? "+{$whatsApp}" : app('tenant')->whatsapp_url) }}" placeholder="+92 300 1234567" class="w-full px-3 py-2 border border-field rounded-lg text-sm bg-white">
+            </div>
+            <button type="submit" class="px-4 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl">Save WhatsApp</button>
+        </div>
+        @error('whatsapp')<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
+        @if(app('tenant')->whatsapp_url && ! $whatsApp)<p class="text-xs text-muted">This link shows as an icon in your footer. Enter a number to get the chat button.</p>@endif
+    </form>
+
+    @php
         $currentCurrency = \App\Support\Currency::current();
     @endphp
     <div id="currency" class="bg-white border border-line rounded-2xl overflow-hidden p-6 sm:p-8 space-y-4">

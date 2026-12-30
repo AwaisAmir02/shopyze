@@ -391,9 +391,9 @@
 
             <div class="bg-white border border-line rounded-2xl p-6 sm:p-8 space-y-4">
                 <h3 class="text-base font-bold text-ink">Social Links</h3>
-                <p class="text-xs text-muted">Only filled-in links show as icons on your storefront.</p>
+                <p class="text-xs text-muted">Only filled-in links show as icons on your storefront. Your WhatsApp number is under <a href="{{ route('client.settings.index') }}#whatsapp" class="font-semibold text-accent-text hover:text-ink">Settings → General</a>.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    @foreach(['facebook_url' => 'Facebook', 'instagram_url' => 'Instagram', 'whatsapp_url' => 'WhatsApp', 'youtube_url' => 'YouTube', 'tiktok_url' => 'TikTok'] as $field => $label)
+                    @foreach(['facebook_url' => 'Facebook', 'instagram_url' => 'Instagram', 'youtube_url' => 'YouTube', 'tiktok_url' => 'TikTok'] as $field => $label)
                         <div>
                             <label class="block text-xs font-semibold text-muted mb-1">{{ $label }}</label>
                             <input type="text" name="{{ $field }}" value="{{ old($field, $tenant->$field) }}" placeholder="https://" class="w-full px-3 py-2 border border-field rounded-lg text-xs">

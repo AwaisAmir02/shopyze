@@ -184,6 +184,7 @@ Route::middleware(['auth:client'])->group(function () {
     // Shipping & Tax Settings
     Route::middleware('client.permission:settings')->group(function () {
         Route::get('settings/{section?}', [SettingsController::class, 'index'])->whereIn('section', array_keys(SettingsController::SECTIONS))->name('settings.index');
+        Route::put('settings/whatsapp', [SettingsController::class, 'whatsApp'])->name('settings.whatsapp');
         Route::put('settings/shipping', [SettingsController::class, 'shipping'])->name('settings.shipping');
         Route::put('settings/tax', [SettingsController::class, 'tax'])->name('settings.tax');
         Route::put('settings/payments', [SettingsController::class, 'payments'])->name('settings.payments');

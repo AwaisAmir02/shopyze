@@ -9,6 +9,7 @@ use App\Models\TaxSetting;
 use App\Models\ActivityLog;
 use App\Services\Payments\SafepayGateway;
 use App\Support\Currency;
+use App\Support\WhatsApp;
 use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -71,6 +72,22 @@ class SettingsController extends Controller
         ActivityLog::log('settings.payments', 'Removed the Safepay keys', app('tenant'));
 
         return redirect()->route('client.settings.index', 'payments')->with('success', 'Online payment is off.');
+    }
+
+    /** The number of the chat button on the storefront. Empty takes the button away. */
+    public function whatsApp(Request $request)
+    {
+        $text = trim((string) $request->validate(['whatsapp' => 'nullable|string|max:255'])['whatsapp']);
+        $tenant = app('tenant');
+        // Another link, such as that of a group, can stay as it is.
+        $url = $text === '' ? null : ($text === $tenant->whatsapp_url ? $text : WhatsApp::url($text));
+        if ($text !== '' && $url === null) {
+            throw ValidationException::withMessages(['whatsapp' => 'Enter the whole number with its country code, for example +92 300 1234567.']);
+        }
+        $tenant->update(['whatsapp_url' => $url]);
+        ActivityLog::log('settings.whatsapp', $url ? "WhatsApp: {$url}" : 'Removed the WhatsApp number', $tenant);
+
+        return redirect()->to(route('client.settings.index') . '#whatsapp')->with('success', $url ? 'WhatsApp saved.' : 'The WhatsApp button is off.');
     }
 
     /** The store's display currency (owner only). Prices are not converted. */

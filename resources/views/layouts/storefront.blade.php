@@ -136,6 +136,9 @@
 @include('storefront.partials.currency-switcher')
     </footer>
 
+@unless(isset($regionCanvas))
+@include('storefront.partials.whatsapp-button')
+@endunless
     <x-storefront.cart-drawer />
 
     <script>
