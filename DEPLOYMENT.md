@@ -109,6 +109,15 @@ php artisan up                 # LAST
 - **Signup no longer asks for an address.** It is made from the store's name, and the owner changes it under Store admin → Settings → Store address. This needs the wildcard DNS record and certificate for `*.<CENTRAL_DOMAIN>` (section 1 and 2), as before. An old address leads to the new one and stays reserved for the store.
 - **Owners add their own domain themselves**, on plans that include one. When its DNS is verified, a support ticket "Set up <domain>" arrives under Super admin → Support Tickets: do steps 4 to 6 of section 7, then answer it.
 
+**Phase 17 migrations** (`2027_01_01_000001` to `000009`) only add columns, tables and indexes. `000001` also notes on each older order which coupon it used, and `000003` replaces an index of `company_prices`. Existing stores look the same after them, and their storefront stays in English.
+
+**Phase 18 migrations** (`2027_01_02_000001` to `000003`) only add columns to `tenants`, and existing stores look the same after them. New since then:
+
+- **Owners can add their own CSS and JavaScript** to their storefront (Store admin → Appearance → Custom Code). The dashboard is on the store's own address, so a script there runs with the rights of an owner who visits their storefront while signed in. That is why only owners can write it, never staff. If a store reports a broken page, look there first (`tenants.custom_js`, `custom_css`).
+- **The "Custom HTML" block** runs in a sandboxed frame. If you add a `Content-Security-Policy` header to the server, allow inline styles and scripts, and frames from `maps.google.com` and `www.google.com` for the map block.
+- **New stores choose a theme at the first sign-in** and get a setup guide on the dashboard. Stores that exist already are not asked, and can open the guide from their dashboard.
+- **Six new themes are free** until you give them a price under Super-admin → Themes.
+
 **`storage:link` is required.** Uploaded logos, banners and favicons are saved under `storage/app/public/uploads/<store id>/` and served from `/storage/...`. That URL only works through the `public/storage` link. The link is gitignored, so it is never part of a deploy and must be created on the server once:
 
 - Check: `ls -la public/storage` should show `storage -> .../storage/app/public`.
