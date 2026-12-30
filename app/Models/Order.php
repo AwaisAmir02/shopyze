@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Exceptions\OrderStatusRefused;
 use App\Services\Orders\OrderWriter;
 use App\Services\Payments\PaymentStatus;
+use App\Support\Currency;
 use App\Support\Search;
 use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -42,12 +44,17 @@ class Order extends Model
     /** What an order brings in, or still has to: the part paid with a gift card was given away, refunds went back. */
     public const MONEY_SQL = '(total - gift_card_amount - refunded_amount)';
 
+    /** The same in the store's currency, for orders of scopeInStoreCurrency(). */
+    public const STORE_MONEY_SQL = '(' . self::MONEY_SQL . ' / COALESCE(exchange_rate, 1))';
+
     protected $fillable = [
         'tenant_id',
         'customer_id',
         'order_number',
         'source',
         'currency_code',
+        'base_currency',
+        'exchange_rate',
         'status',
         'subtotal',
         'coupon_discount',
@@ -82,6 +89,18 @@ class Order extends Model
         'gift_card_refunded' => 'decimal:2',
         'shipping_address' => 'array',
     ];
+
+    /**
+     * Those that can be counted in the store's present currency: made in it,
+     * or in the currency of a market while it was the store's. Orders from
+     * before currencies were recorded have none, and are in the store's.
+     */
+    public function scopeInStoreCurrency(Builder $query): void
+    {
+        $query->whereRaw(self::STORE_CURRENCY_SQL, [Currency::current()]);
+    }
+
+    public const STORE_CURRENCY_SQL = '(COALESCE(base_currency, currency_code) = ? OR currency_code IS NULL)';
 
     public function customer(): BelongsTo
     {

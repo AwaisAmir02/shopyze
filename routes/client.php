@@ -5,6 +5,7 @@ use App\Http\Controllers\Client\PostController;
 use App\Http\Controllers\Client\GiftCardController;
 use App\Http\Controllers\Client\InvitationController;
 use App\Http\Controllers\Client\LocationController;
+use App\Http\Controllers\Client\MarketController;
 use App\Http\Controllers\Client\MediaController;
 use App\Http\Controllers\Client\NavigationController;
 use App\Http\Controllers\Client\PageController;
@@ -205,6 +206,9 @@ Route::middleware(['auth:client'])->group(function () {
         // CMS pages (content = the page's sections)
         Route::resource('pages', PageController::class)->except(['show']);
         Route::patch('pages/{page}/status', [PageController::class, 'status'])->name('pages.status');
+
+        // Countries with their own currency and delivery options
+        Route::resource('settings/markets', MarketController::class)->only(['create', 'store', 'edit', 'update', 'destroy'])->names('settings.markets');
 
         // Re-check the DNS TXT record of one of the store's custom domains
         Route::post('settings/domains/{domain}/verify', DomainVerificationController::class)

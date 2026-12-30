@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\Market;
 use App\Models\ShippingMethod;
 use App\Models\TaxSetting;
 use App\Models\ActivityLog;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 class SettingsController extends Controller
 {
     /** The screens of the settings: address => name. */
-    public const SECTIONS = ['general' => 'General', 'payments' => 'Payments', 'shipping' => 'Shipping', 'tax' => 'Tax', 'domains' => 'Domains'];
+    public const SECTIONS = ['general' => 'General', 'payments' => 'Payments', 'shipping' => 'Shipping', 'markets' => 'Markets', 'tax' => 'Tax', 'domains' => 'Domains'];
 
     public function index(string $section = 'general')
     {
@@ -93,7 +94,7 @@ class SettingsController extends Controller
         }
 
         return redirect()->route('client.settings.index')->with('success', 'Currency set to ' . $data['currency_code'] . '. Prices now show as ' . Currency::format(1500, $data['currency_code']) . '.'
-            . ($hadOthers && $old !== $data['currency_code'] ? ' Enter the rates of your other currencies again.' : ''));
+            . ($hadOthers && $old !== $data['currency_code'] ? ' Enter the rates of your other currencies again' . (Market::exists() ? ': until then your markets are off.' : '.') : ''));
     }
 
     /** The other currencies shoppers can see prices in, with the store's own rates (owner only). */
@@ -113,6 +114,11 @@ class SettingsController extends Controller
             fn ($row) => ['rate' => (float) $row['rate'], 'round' => (float) ($row['round'] ?? 0.01)],
             array_filter($rows, fn ($row) => ! empty($row['on']))
         );
+        $needed = Market::whereNotIn('currency_code', [Currency::current(), ...array_keys($extras)])->get();
+        // One that has no rate now is off already.
+        if ($inUse = $needed->first(fn ($market) => $market->isUsable())) {
+            throw ValidationException::withMessages(['currencies' => "The market {$inUse->name} sells in {$inUse->currency_code}, so it needs a rate. Change that market first."]);
+        }
         app('tenant')->update(['currencies' => $extras ?: null]);
         ActivityLog::log('settings.currencies', 'Other currencies: ' . (implode(', ', array_keys($extras)) ?: 'none'), app('tenant'));
 

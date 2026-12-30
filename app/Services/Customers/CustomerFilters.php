@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
  * Which customers: with a tag, with at least so many orders, who paid at
  * least so much. The days are those the orders were placed on, for both
  * numbers; days alone mean "ordered then". Cancelled orders don't count, and
- * money is that of paid orders in the store's present currency.
+ * money is that of paid orders, in the store's present currency.
  */
 final class CustomerFilters
 {
@@ -70,8 +70,8 @@ final class CustomerFilters
             ->when($tag !== null, fn ($q) => $q->withTag($tag))
             ->when($orders || $from || $to, fn ($q) => $q->whereHas('orders', $placed, '>=', (int) ($orders ?: 1)))
             ->when($spent, fn ($q) => $q->whereIn('customers.id', $placed(Order::query())->select('customer_id')->whereNotNull('customer_id')
-                ->where('payment_status', 'paid')->where(fn ($q) => $q->where('currency_code', Currency::current())->orWhereNull('currency_code'))
-                ->groupBy('customer_id')->havingRaw('SUM(' . Order::MONEY_SQL . ') >= ?', [$spent])));
+                ->where('payment_status', 'paid')->inStoreCurrency()
+                ->groupBy('customer_id')->havingRaw('SUM(' . Order::STORE_MONEY_SQL . ') >= ?', [$spent])));
     }
 
     public function customers(): Builder

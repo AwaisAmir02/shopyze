@@ -8,7 +8,7 @@
         <h3 class="text-base font-bold text-ink">Other currencies</h3>
         <p class="text-xs text-muted">
             Show your prices in other currencies too, at a rate you set yourself. Shoppers switch at the bottom of your store. Where your site runs behind Cloudflare, they start with the currency of their country.
-            Orders are still placed and paid in {{ $currentCurrency }}: checkout says so, with the amount in the shopper's currency next to it.
+            Orders are still placed and paid in {{ $currentCurrency }}: checkout says so, with the amount in the shopper's currency next to it. To be paid in another currency, add a <a href="{{ route('client.settings.index', 'markets') }}" class="font-semibold text-accent-text hover:text-ink">market</a>.
         </p>
     </div>
     @if($isOwner)

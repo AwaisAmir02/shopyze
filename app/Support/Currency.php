@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Market;
 use App\Models\Tenant;
 
 /**
@@ -69,8 +70,8 @@ final class Currency
     }
 
     /**
-     * The currencies a store shows besides its own. Orders are always in its
-     * own: these only change what the shopper reads.
+     * The currencies a store shows besides its own. They only change what the
+     * shopper reads: an order is in the store's own, or that of its Market.
      *
      * @return array<string, array{rate: float, round: float}>
      */
@@ -104,6 +105,9 @@ final class Currency
             return $picked;
         }
         $country = strtoupper((string) request()->headers->get('CF-IPCountry'));
+        if ($market = Market::of($country)) {
+            return $market->currency_code;
+        }
         foreach ($choices as $code) {
             if (self::CURRENCIES[$code]['country'] === $country || ($code === 'EUR' && in_array($country, self::EURO_COUNTRIES, true))) {
                 return $code;
@@ -122,7 +126,13 @@ final class Currency
     /** An amount of the store in the shopper's currency; exactly $amount when that is the store's own. */
     public static function convert(float|int|string|null $amount): float|int|string|null
     {
-        $extra = self::extras()[self::shown()] ?? null;
+        return self::convertTo($amount, self::shown());
+    }
+
+    /** An amount of the store in one of its currencies, at the store's rate and rounding. */
+    public static function convertTo(float|int|string|null $amount, string $code): float|int|string|null
+    {
+        $extra = self::extras()[$code] ?? null;
         if (! $extra) {
             return $amount;
         }

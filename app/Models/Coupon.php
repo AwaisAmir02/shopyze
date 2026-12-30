@@ -86,8 +86,12 @@ class Coupon extends Model
         return null;
     }
 
-    /** What it takes off the goods; free delivery is not part of this. */
-    public function discountOn(array $cart): float
+    /**
+     * What it takes off the goods; free delivery is not part of this.
+     *
+     * @param float $rate how many of the currency of $cart make one of the store's
+     */
+    public function discountOn(array $cart, float $rate = 1): float
     {
         $eligible = $this->eligible($cart);
         $goods = array_sum(array_map(fn ($item) => $item['price'] * $item['qty'], $eligible));
@@ -96,7 +100,7 @@ class Coupon extends Model
             'percentage' => $goods * $this->value / 100,
             'buy_x_get_y' => $this->cheapestUnits($eligible) * $this->value / 100,
             'free_shipping' => 0,
-            default => (float) $this->value,
+            default => $this->value * $rate,
         }), 2);
     }
 

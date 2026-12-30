@@ -44,8 +44,7 @@ class CustomerController extends Controller
         [$filters, $segment] = $this->filters($request);
         $query = $this->filtered($filters, $this->filterText($request, 'search'))->with('latestOrder')
             ->withCount(['orders' => fn ($q) => $q->where('status', '!=', 'cancelled')])
-            ->withSum(['orders as paid' => fn ($q) => $q->where('status', '!=', 'cancelled')->where('payment_status', 'paid')
-                ->where(fn ($q) => $q->where('currency_code', Currency::current())->orWhereNull('currency_code'))], DB::raw(Order::MONEY_SQL));
+            ->withSum(['orders as paid' => fn ($q) => $q->where('status', '!=', 'cancelled')->where('payment_status', 'paid')->inStoreCurrency()], DB::raw(Order::STORE_MONEY_SQL));
 
         $rows = function () use ($query) {
             foreach ($query->lazyById(200) as $customer) {

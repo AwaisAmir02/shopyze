@@ -56,7 +56,9 @@
                     <span>Subtotal:</span>
                     <span class="text-slate-950 font-black text-base">{{ \App\Support\Currency::format(\App\Support\Currency::bagPrice($cart), \App\Support\Currency::shown()) }}</span>
                 </div>
-                @if(\App\Support\Currency::isConverted())
+                @if(\App\Models\Market::usable()->contains->isForeign())
+                    <p class="text-xs text-slate-500">The currency you pay in depends on where we deliver to. Checkout shows it before you order.</p>
+                @elseif(\App\Support\Currency::isConverted())
                     <p class="text-xs text-slate-500">You pay in {{ \App\Support\Currency::current() }}: @money($subtotal) before delivery and tax.</p>
                 @endif
 

@@ -7,7 +7,7 @@
     <div class="max-h-60 overflow-y-auto divide-y divide-line">
         @forelse($rows as $id => $text)
             <label class="flex items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-surface cursor-pointer [&[hidden]]:hidden">
-                <input type="checkbox" name="{{ $name }}[]" value="{{ $id }}" @checked(in_array((int) $id, $ticked, true)) class="h-4 w-4 accent-ink">
+                <input type="checkbox" name="{{ $name }}[]" value="{{ $id }}" @checked(in_array((string) $id, array_map('strval', $ticked), true)) class="h-4 w-4 accent-ink">
                 <span class="min-w-0 break-words">{{ $text }}</span>
             </label>
         @empty

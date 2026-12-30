@@ -84,6 +84,9 @@
                         <span>Grand Total:</span>
                         <span class="text-accent-text">{{ $order->money($order->total) }}</span>
                     </div>
+                    @if($order->base_currency)
+                        <p class="text-xs text-muted text-right">At 1 {{ $order->base_currency }} = {{ (float) $order->exchange_rate }} {{ $order->currency_code }}: {{ \App\Support\Currency::format($order->total / $order->exchange_rate, $order->base_currency) }}</p>
+                    @endif
                     @if($order->gift_card_amount > 0)
                         <div class="flex justify-between">
                             <span>Gift card{{ $order->giftCard ? " {$order->giftCard->ending()}" : '' }}{{ $order->gift_card_returned_at ? ' (given back)' : '' }}:</span>

@@ -22,7 +22,7 @@ class DashboardController extends Controller
             // Models are globally scoped to current tenant via TenantScope/BelongsToTenant trait
             'stats' => [
                 'total_products' => Product::count(),
-                'awaiting_payment' => Order::where('payment_status', 'pending')->where('status', '!=', 'cancelled')->sum(DB::raw(Order::MONEY_SQL)),
+                'awaiting_payment' => Order::where('payment_status', 'pending')->where('status', '!=', 'cancelled')->inStoreCurrency()->sum(DB::raw(Order::STORE_MONEY_SQL)),
                 'pending_orders' => Order::where('status', 'pending')->count(),
             ],
             'recentOrders' => Order::with('customer')->orderBy('created_at', 'desc')->limit(5)->get(),

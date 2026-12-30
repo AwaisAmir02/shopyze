@@ -4,6 +4,7 @@ namespace App\Services\Checkout;
 
 use App\Models\Coupon;
 use App\Models\GiftCard;
+use App\Models\Market;
 use App\Models\ShippingMethod;
 use App\Models\TaxSetting;
 
@@ -29,12 +30,16 @@ final class CartTotals
     /**
      * @param Coupon|null $coupon one that this bag can have (Coupon::problemWith())
      * @param GiftCard|null $card one that can pay (GiftCard::problem())
+     * @param Market|null $market the one it is sent to: $method is one of its, and everything is in its currency
      * @param float $discount an amount off that the store gives itself, on top of a coupon
      */
-    public static function of(array $cart, ?ShippingMethod $method, ?string $country, ?Coupon $coupon = null, ?GiftCard $card = null, float $discount = 0): self
+    public static function of(array $cart, ?ShippingMethod $method, ?string $country, ?Coupon $coupon = null, ?GiftCard $card = null, float $discount = 0, ?Market $market = null): self
     {
+        $cart = $market?->cart($cart) ?? $cart;
+        // Its credit is in the store's currency.
+        $card = $market?->isForeign() ? null : $card;
         $subtotal = round(array_sum(array_map(fn ($item) => $item['price'] * $item['qty'], $cart)), 2);
-        $discount = min($subtotal, round(($coupon?->discountOn($cart) ?? 0.0) + $discount, 2));
+        $discount = min($subtotal, round(($coupon?->discountOn($cart, $market?->rate() ?? 1) ?? 0.0) + $discount, 2));
         $goods = max(0, $subtotal - $discount);
 
         $shipping = $method ? ($coupon?->givesFreeShipping() ? 0.0 : (float) $method->cost) : null;

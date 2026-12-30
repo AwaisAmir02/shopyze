@@ -5,7 +5,7 @@
     <div class="flex items-center justify-between gap-4 border-b border-line pb-4">
         <div>
             <h2 class="text-base font-bold text-ink">Shipping Delivery Methods</h2>
-            <p class="text-xs text-muted">What shoppers choose from at checkout. Without any, nobody can order.</p>
+            <p class="text-xs text-muted">What shoppers choose from at checkout. Without any, nobody can order. Countries in one of your <a href="{{ route('client.settings.index', 'markets') }}" class="font-semibold text-accent-text hover:text-ink">markets</a> have their own.</p>
         </div>
         <button type="button" data-rows-add class="shrink-0 px-3 py-1.5 bg-surface hover:bg-line text-ink text-xs font-semibold rounded-lg">Add Option</button>
     </div>

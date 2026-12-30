@@ -116,6 +116,11 @@ class Tenant extends Model
         return $this->status !== 'suspended' && $this->activeSubscription() !== null;
     }
 
+    public function markets(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Market::class)->orderBy('id');
+    }
+
     public function domains(): HasMany
     {
         return $this->hasMany(Domain::class);

@@ -78,7 +78,7 @@
                         </div>
                         <div>
                             <label for="country_code" class="block text-xs font-semibold text-slate-600 mb-1">Country ISO Code (2 Letters)</label>
-                            <input type="text" name="country_code" id="country_code" required placeholder="{{ \App\Support\Currency::country() }}" maxlength="2" value="{{ old('country_code', \App\Support\Currency::country()) }}"
+                            <input type="text" name="country_code" id="country_code" required placeholder="{{ \App\Support\Currency::country() }}" maxlength="2" value="{{ $country }}"
                                 class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs uppercase text-center font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                             <span class="text-[10px] text-slate-400 mt-1 block">Taxes calculated dynamically based on Country ISO (e.g. US, PK).</span>
                         </div>
@@ -89,21 +89,30 @@
                 <div class="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
                     <h3 class="text-base font-bold text-slate-900 border-b border-slate-50 pb-2">3. Shipping Service</h3>
                     <div class="space-y-3">
-                        @forelse($shippingMethods as $method)
+                        @foreach($delivery as $group => $methods)
+                        @if($markets->isNotEmpty())
+                        {{-- The options of the country's market, or the store's own; the others are off. --}}
+                        <div data-delivery="{{ $group }}" class="space-y-3" @if($group !== (string) $market?->id) hidden @endif>
+                        @endif
+                        @forelse($methods as $value => $method)
                             <label class="flex items-center gap-3 p-4 bg-slate-50 border border-slate-200 rounded-2xl cursor-pointer hover:border-indigo-500 transition-colors">
-                                <input type="radio" name="shipping_method_id" value="{{ $method->id }}" required @checked($loop->first || old('shipping_method_id') == $method->id)
+                                <input type="radio" name="shipping_method_id" value="{{ $value }}" required @checked($group === (string) $market?->id && ($loop->first || old('shipping_method_id') == $value)) @disabled($group !== (string) $market?->id)
                                     class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-slate-350">
                                 <div class="flex-1 flex items-center justify-between text-xs">
                                     <div>
                                         <span class="font-bold text-slate-800 block">{{ $method->name }}</span>
                                         <span class="text-[10px] text-slate-400 block mt-0.5">Est. Delivery: {{ $method->estimated_days }}</span>
                                     </div>
-                                    <span class="font-black text-slate-950 text-sm">@money($method->cost)</span>
+                                    <span class="font-black text-slate-950 text-sm">{{ \App\Support\Currency::format($method->cost, $markets->firstWhere('id', $group)?->currency_code) }}</span>
                                 </div>
                             </label>
                         @empty
                             <p class="text-xs text-slate-400 py-4 text-center">No shipping configurations registered. Please setup shipping options first.</p>
                         @endforelse
+                        @if($markets->isNotEmpty())
+                        </div>
+                        @endif
+                        @endforeach
                     </div>
                 </div>
 
@@ -128,9 +137,11 @@
                         {{-- Also here: on phones the order summary comes after the button. --}}
                         <div class="flex justify-between text-sm font-black text-slate-900 border-t border-slate-200 mt-3 pt-3">
                             <span>Total to Pay:</span>
-                            <span data-total="{{ $giftCard ? 'due' : 'total' }}">{{ $totals['due'] === null ? '-' : \App\Support\Currency::format($totals['due']) }}</span>
+                            <span data-total="{{ $giftCard ? 'due' : 'total' }}">{{ $texts['due'] ?? ($totals['due'] === null ? '-' : \App\Support\Currency::format($totals['due'])) }}</span>
                         </div>
-                        @if(\App\Support\Currency::isConverted())
+                        @if($texts)
+                            <p class="text-slate-500 mt-1"><span data-total="pay-note">{{ $texts['pay-note'] }}</span> <span data-total="card-note">{{ $texts['card-note'] }}</span></p>
+                        @elseif(\App\Support\Currency::isConverted())
                             <p class="text-slate-500 mt-1">You pay in {{ \App\Support\Currency::current() }}. That is about <span data-total="about">{{ $totals['due'] === null ? '-' : \App\Support\Currency::price($totals['due']) }}</span>.</p>
                         @endif
                         <p data-total-note class="text-slate-500 mt-1" @if($totals['total'] !== null) hidden @endif>Choose a delivery option and enter your 2-letter country code to see the total.</p>
@@ -217,7 +228,7 @@
                                 @endif
                                 <span class="text-slate-400 block mt-0.5">Qty: {{ $item['qty'] }}</span>
                             </div>
-                            <span class="font-black text-slate-950">@money($item['price'] * $item['qty'])</span>
+                            <span class="font-black text-slate-950"{!! $texts ? " data-total='line-{$loop->index}'" : '' !!}>{{ $texts['line-' . $loop->index] ?? \App\Support\Currency::format($item['price'] * $item['qty']) }}</span>
                         </div>
                     @endforeach
                 </div>
@@ -226,34 +237,34 @@
                 <div class="border-t border-slate-150 pt-4 space-y-2.5 text-xs text-slate-650">
                     <div class="flex justify-between">
                         <span>Subtotal:</span>
-                        <span class="font-bold text-slate-950"><span data-total="subtotal">@money($totals['subtotal'])</span></span>
+                        <span class="font-bold text-slate-950"><span data-total="subtotal">{{ $texts['subtotal'] ?? ($totals['subtotal'] === null ? '-' : \App\Support\Currency::format($totals['subtotal'])) }}</span></span>
                     </div>
                     @if($totals['discount'] > 0)
                         <div class="flex justify-between text-emerald-600 font-bold">
                             <span>Coupon Discount:</span>
-                            <span>-<span data-total="discount">@money($totals['discount'])</span></span>
+                            <span>-<span data-total="discount">{{ $texts['discount'] ?? ($totals['discount'] === null ? '-' : \App\Support\Currency::format($totals['discount'])) }}</span></span>
                         </div>
                     @endif
                     <div class="flex justify-between">
                         <span>Delivery:</span>
-                        <span class="font-bold text-slate-950" data-total="shipping">{{ $totals['shipping'] === null ? '-' : \App\Support\Currency::format($totals['shipping']) }}</span>
+                        <span class="font-bold text-slate-950" data-total="shipping">{{ $texts['shipping'] ?? ($totals['shipping'] === null ? '-' : \App\Support\Currency::format($totals['shipping'])) }}</span>
                     </div>
                     <div class="flex justify-between">
                         <span>Tax:</span>
-                        <span class="font-bold text-slate-950" data-total="tax">{{ $totals['tax'] === null ? '-' : \App\Support\Currency::format($totals['tax']) }}</span>
+                        <span class="font-bold text-slate-950" data-total="tax">{{ $texts['tax'] ?? ($totals['tax'] === null ? '-' : \App\Support\Currency::format($totals['tax'])) }}</span>
                     </div>
                     <div class="flex justify-between text-sm font-black text-slate-900 border-t border-slate-100 pt-3">
                         <span>Total:</span>
-                        <span class="text-indigo-650" data-total="total" aria-live="polite">{{ $totals['total'] === null ? '-' : \App\Support\Currency::format($totals['total']) }}</span>
+                        <span class="text-indigo-650" data-total="total" aria-live="polite">{{ $texts['total'] ?? ($totals['total'] === null ? '-' : \App\Support\Currency::format($totals['total'])) }}</span>
                     </div>
                     @if($giftCard)
                         <div class="flex justify-between text-emerald-600 font-bold">
                             <span>Gift Card:</span>
-                            <span>-<span data-total="gift_card">{{ $totals['gift_card'] === null ? '' : \App\Support\Currency::format($totals['gift_card']) }}</span></span>
+                            <span>-<span data-total="gift_card">{{ $texts['gift_card'] ?? ($totals['gift_card'] === null ? '' : \App\Support\Currency::format($totals['gift_card'])) }}</span></span>
                         </div>
                         <div class="flex justify-between text-sm font-black text-slate-900">
                             <span>Left to Pay:</span>
-                            <span data-total="due">{{ $totals['due'] === null ? '-' : \App\Support\Currency::format($totals['due']) }}</span>
+                            <span data-total="due">{{ $texts['due'] ?? ($totals['due'] === null ? '-' : \App\Support\Currency::format($totals['due'])) }}</span>
                         </div>
                     @endif
                     <p data-total-note class="text-[10px] text-slate-500" @if($totals['total'] !== null) hidden @endif>Choose a delivery option and enter your 2-letter country code to see the total.</p>
@@ -284,7 +295,22 @@
             });
         }
 
+        @if($markets->isNotEmpty())
+        // Each market has its own delivery options.
+        var markets = @json($markets->flatMap(fn ($market) => array_fill_keys($market->countries, (string) $market->id)));
+        function showDelivery(country) {
+            form.querySelectorAll('[data-delivery]').forEach(function(group) {
+                group.hidden = group.dataset.delivery !== (markets[country] || '');
+                group.querySelectorAll('input').forEach(function(input) { input.disabled = group.hidden; });
+            });
+            var on = form.querySelectorAll('[name="shipping_method_id"]:not(:disabled)');
+            if (on.length && !form.querySelector('[name="shipping_method_id"]:checked:not(:disabled)')) on[0].checked = true;
+        }
+        @endif
         function update() {
+            @if($markets->isNotEmpty())
+            if (form.country_code.value.trim().length === 2) showDelivery(form.country_code.value.trim().toUpperCase());
+            @endif
             var request = ++latest; // an older answer must not replace a newer one
             var method = form.querySelector('[name="shipping_method_id"]:checked');
             var country = form.country_code.value.trim();
@@ -299,6 +325,9 @@
                     .then(function(totals) {
                         if (request !== latest) return;
                         show(totals);
+                        @if($markets->isNotEmpty())
+                        Object.keys(totals).forEach(function(key) { put(key, totals[key]); });
+                        @endif
                         put('subtotal', totals.subtotal);
                         put('discount', totals.discount);
                     })

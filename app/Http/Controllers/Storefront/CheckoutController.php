@@ -11,6 +11,7 @@ use App\Exceptions\InsufficientStock;
 use App\Models\AbandonedCheckout;
 use App\Models\Coupon;
 use App\Models\GiftCard;
+use App\Models\Market;
 use App\Models\ShippingMethod;
 use App\Models\Customer;
 use App\Models\Order;
@@ -65,9 +66,15 @@ class CheckoutController extends Controller
         }
         $payOnline = OnlinePayments::isOffered(app('tenant'));
         $shippingMethods = ShippingMethod::all();
-        $country = old('country_code', Currency::country());
-        $totals = CartTotals::of($cart, $shippingMethods->firstWhere('id', old('shipping_method_id')) ?? $shippingMethods->first(),
-            is_string($country) && strlen($country) === 2 ? strtoupper($country) : null, $coupon, $giftCard)->toArray();
+        $markets = Market::usable();
+        $country = old('country_code', Market::visitorCountry() ?? Currency::country());
+        $market = Market::of($country);
+        $options = $market ? $market->methods() : $shippingMethods->keyBy('id');
+        $totals = CartTotals::of($cart, $options->get(is_scalar($chosen = old('shipping_method_id')) ? $chosen : '') ?? $options->first(),
+            is_string($country) && strlen($country) === 2 ? strtoupper($country) : null, $coupon, $giftCard, market: $market)->toArray();
+        // For the page of a store with markets, where the country changes the currency too.
+        $delivery = ['' => $shippingMethods->keyBy('id')] + $markets->mapWithKeys(fn ($market) => [(string) $market->id => $market->methods()])->all();
+        $texts = $markets->isEmpty() ? [] : self::marketTexts($cart, $market, $totals, $giftCard);
 
         return view('storefront.checkout.index', compact(
             'cart',
@@ -76,8 +83,12 @@ class CheckoutController extends Controller
             'couponProblem',
             'giftCard',
             'giftCardProblem',
-            'shippingMethods',
-            'totals'
+            'delivery',
+            'totals',
+            'country',
+            'market',
+            'markets',
+            'texts'
         ));
     }
 
@@ -107,15 +118,45 @@ class CheckoutController extends Controller
     {
         $data = $request->validate([
             'country_code' => 'required|string|size:2',
-            'shipping_method_id' => ['required', TenantRule::exists('shipping_methods')],
-        ]);
+        ] + self::deliveryRule($market = Market::of($request->input('country_code'))));
         $cart = session()->get('cart', []);
         abort_if(count($cart) === 0, 409, 'Your shopping bag is empty.');
 
-        $totals = CartTotals::of($cart, ShippingMethod::findOrFail($data['shipping_method_id']), strtoupper($data['country_code']), $this->usableCoupon($cart), $this->giftCard()?->problem() ? null : $this->giftCard())->toArray();
+        $card = $this->giftCard()?->problem() ? null : $this->giftCard();
+        $totals = CartTotals::of($cart, self::method($market, $data['shipping_method_id']), strtoupper($data['country_code']), $this->usableCoupon($cart), $card, market: $market)->toArray();
+        if (Market::usable()->isNotEmpty()) {
+            return response()->json(self::marketTexts($cart, $market, $totals, $card));
+        }
 
         return response()->json(array_map(fn ($amount) => Currency::format($amount), $totals)
             + (Currency::isConverted() ? ['about' => Currency::price($totals['due'])] : []));
+    }
+
+    /** The delivery options are those of the market, or else the store's own. */
+    private static function deliveryRule(?Market $market): array
+    {
+        return ['shipping_method_id' => ['required', $market ? Rule::in($market->methods()->keys()) : TenantRule::exists('shipping_methods')]];
+    }
+
+    private static function method(?Market $market, mixed $id): ShippingMethod
+    {
+        return $market ? $market->methods()[$id] : ShippingMethod::findOrFail($id);
+    }
+
+    /** Every amount of the checkout page in the currency that is paid in, and what to know about it. */
+    private static function marketTexts(array $cart, ?Market $market, array $totals, ?GiftCard $card): array
+    {
+        $code = $market->currency_code ?? Currency::current();
+        $texts = array_map(fn ($amount) => $amount === null ? '-' : Currency::format($amount, $code), $totals);
+        foreach (array_values($market?->cart($cart) ?? $cart) as $i => $line) {
+            $texts["line-{$i}"] = Currency::format($line['price'] * $line['qty'], $code);
+        }
+        $shown = Currency::shown();
+
+        return $texts + [
+            'pay-note' => $shown === $code ? '' : "You pay in {$code}." . ($totals['due'] === null ? '' : ' That is about ' . Currency::price($totals['due'] / ($market?->rate() ?? 1)) . '.'),
+            'card-note' => $card && $market?->isForeign() ? "Your gift card is in {$card->currency_code}, so it can't pay for an order in {$code}. It stays as it is." : '',
+        ];
     }
 
     /** The coupon applied in this browser, as it is now. */
@@ -204,10 +245,9 @@ class CheckoutController extends Controller
             'phone' => 'required|string|max:30',
             'address' => 'required|string',
             'country_code' => 'required|string|size:2',
-            'shipping_method_id' => ['required', TenantRule::exists('shipping_methods')],
             // Optional: lets a guest create a usable account at checkout.
             'password' => ['nullable', 'confirmed', PasswordRule::min(8)],
-        ]);
+        ] + self::deliveryRule($market = Market::of($request->input('country_code'))), ['shipping_method_id.in' => 'Choose how to deliver to this country.']);
 
         $cart = session()->get('cart', []);
         if (count($cart) === 0) {
@@ -215,13 +255,13 @@ class CheckoutController extends Controller
         }
 
         $hadCoupon = session()->has('coupon');
-        $shippingMethod = ShippingMethod::findOrFail($request->shipping_method_id);
+        $shippingMethod = self::method($market, $request->shipping_method_id);
 
         $accountNote = null;
         $newAccountWithPassword = false;
 
         try {
-            $order = DB::transaction(function() use ($request, $cart, $hadCoupon, $shippingMethod, &$accountNote, &$newAccountWithPassword) {
+            $order = DB::transaction(function() use ($request, $cart, $hadCoupon, $market, $shippingMethod, &$accountNote, &$newAccountWithPassword) {
                 // Lock every stock row in the cart and verify quantities BEFORE
                 // writing anything, so concurrent checkouts can't oversell (stock
                 // used to go negative). Throws InsufficientStock -> rolled back.
@@ -232,8 +272,8 @@ class CheckoutController extends Controller
                 if ($hadCoupon && ($problem = $coupon ? $coupon->problemWith($cart) : 'This coupon is no longer available.')) {
                     throw new CouponRefused($problem);
                 }
-                $card = $this->lockGiftCard();
-                $totals = CartTotals::of($cart, $shippingMethod, strtoupper($request->country_code), $coupon, $card);
+                $card = $market?->isForeign() ? null : $this->lockGiftCard();
+                $totals = CartTotals::of($cart, $shippingMethod, strtoupper($request->country_code), $coupon, $card, market: $market);
 
                 $customer = auth('customer')->user();
 
@@ -271,12 +311,14 @@ class CheckoutController extends Controller
                     'total' => $totals->total,
                     'gift_card_id' => $card?->id,
                     'gift_card_amount' => $totals->gift_card,
-                    'currency_code' => Currency::current(),
+                    'currency_code' => $market->currency_code ?? Currency::current(),
+                    'base_currency' => $market?->isForeign() ? Currency::current() : null,
+                    'exchange_rate' => $market?->isForeign() ? $market->rate() : null,
                     // Nothing to collect when the gift card covers it all.
                     'payment_status' => $card && $totals->due <= 0 ? 'paid' : 'pending',
                     'payment_method' => $request->input('payment') === 'online' && $totals->due > 0 ? Order::ONLINE : null,
                     'shipping_address' => OrderWriter::address($request->name, $request->address, $request->country_code, $request->phone),
-                ], $cart);
+                ], $market?->cart($cart) ?? $cart);
 
                 // Track coupon usage
                 $coupon?->increment('used_count');

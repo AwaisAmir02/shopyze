@@ -12,8 +12,9 @@ use Illuminate\Support\Collection;
 /**
  * The current store's sales over some whole days, next to the same number of
  * days before them. Money is that of paid orders, counted on the day the
- * order was placed, and only in the store's present currency: amounts in
- * another one can't be added to it. What a gift card paid is not money.
+ * order was placed, in the store's present currency: orders of a market count
+ * at the rate they were made with, those from before the store changed its
+ * currency don't. What a gift card paid is not money.
  */
 class SalesReport
 {
@@ -23,6 +24,9 @@ class SalesReport
 
     /** Longer periods are drawn per week. */
     private const MAX_DAILY = 92;
+
+    /** What a line of an order cost, in the store's currency. */
+    private const LINE_SQL = 'order_items.qty * order_items.price / COALESCE((SELECT exchange_rate FROM orders WHERE orders.id = order_items.order_id), 1)';
 
     public readonly int $days;
     private Collection $rows;
@@ -106,7 +110,7 @@ class SalesReport
     public function topProducts(int $limit = 5): Collection
     {
         return OrderItem::whereHas('order', $this->sold(...))
-            ->selectRaw('product_id, SUM(qty) as qty, SUM(qty * price) as revenue')
+            ->selectRaw('product_id, SUM(qty) as qty, SUM(' . self::LINE_SQL . ') as revenue')
             ->groupBy('product_id')->orderByDesc('qty')->orderByDesc('revenue')->limit($limit)
             ->with('product.images')->get();
     }
@@ -119,7 +123,7 @@ class SalesReport
     {
         return OrderItem::whereHas('order', $this->sold(...))
             ->join('products', 'products.id', '=', 'order_items.product_id')->leftJoin('categories', 'categories.id', '=', 'products.category_id')
-            ->selectRaw('categories.id as category_id, categories.name as name, SUM(order_items.qty) as qty, SUM(order_items.qty * order_items.price) as revenue')
+            ->selectRaw('categories.id as category_id, categories.name as name, SUM(order_items.qty) as qty, SUM(' . self::LINE_SQL . ') as revenue')
             ->groupBy('categories.id', 'categories.name')->orderByDesc('revenue')->orderByDesc('qty')->limit($limit)->toBase()->get();
     }
 
@@ -180,12 +184,11 @@ class SalesReport
 
     private function moneySql(): string
     {
-        return Order::MONEY_SQL;
+        return Order::STORE_MONEY_SQL;
     }
 
-    /** Orders from before currencies were recorded have none, and are in the store's. */
     private function currencySql(): string
     {
-        return '(currency_code = ? OR currency_code IS NULL)';
+        return Order::STORE_CURRENCY_SQL;
     }
 }
