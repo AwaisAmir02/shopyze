@@ -155,6 +155,7 @@
                                 <option value="{{ $status }}" @selected($order->status === $status)>{{ ucfirst($status) }}</option>
                             @endforeach
                         </select>
+                        <p class="text-xs text-muted mt-1">Cancelling puts the items back in stock.</p>
                     </div>
 
                     <div>

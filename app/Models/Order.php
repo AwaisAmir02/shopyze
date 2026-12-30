@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Exceptions\OrderStatusRefused;
+use App\Services\Orders\OrderWriter;
 use App\Support\Search;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
@@ -53,6 +55,7 @@ class Order extends Model
         'gift_card_id',
         'gift_card_amount',
         'gift_card_returned_at',
+        'stock_returned_at',
         'refunded_amount',
         'gift_card_refunded',
         'payment_status',
@@ -70,6 +73,7 @@ class Order extends Model
         'total' => 'decimal:2',
         'gift_card_amount' => 'decimal:2',
         'gift_card_returned_at' => 'datetime',
+        'stock_returned_at' => 'datetime',
         'refunded_amount' => 'decimal:2',
         'gift_card_refunded' => 'decimal:2',
         'shipping_address' => 'array',
@@ -141,6 +145,45 @@ class Order extends Model
     public function customerMayReturn(): bool
     {
         return $this->source !== self::BOOKING && in_array($this->status, ['shipped', 'completed'], true) && array_sum($this->returnable()) > 0;
+    }
+
+    /**
+     * A cancelled order puts its goods back in stock; one that is taken up
+     * again takes them out again. What was sent back in a return was settled
+     * there. Call it inside a transaction that holds the order.
+     *
+     * @throws OrderStatusRefused when the goods are no longer there
+     */
+    public function settleStock(): void
+    {
+        $cancelled = $this->status === 'cancelled';
+        if ($cancelled === ($this->stock_returned_at !== null)) {
+            return;
+        }
+
+        $sentBack = [];
+        foreach ($this->returns()->where('status', OrderReturn::REFUNDED)->get() as $return) {
+            foreach ($return->items as $line) {
+                $sentBack[$line['order_item_id']] = ($sentBack[$line['order_item_id']] ?? 0) + $line['qty'];
+            }
+        }
+        $lines = $this->items()->with('product.variants', 'variant')->get()
+            // The variant was removed since: there is nothing left to count.
+            ->reject(fn ($item) => $item->variant_id === null && $item->product?->variants->isNotEmpty())
+            ->map(fn ($item) => ['product_id' => $item->product_id, 'variant_id' => $item->variant_id, 'name' => $item->label(), 'qty' => $item->qty - ($sentBack[$item->id] ?? 0)])
+            ->filter(fn ($line) => $line['qty'] > 0)->values()->all();
+
+        if (! $cancelled && $short = OrderWriter::lockStock($lines)) {
+            throw new OrderStatusRefused('It stays cancelled, because there is not enough in stock: '
+                . implode(', ', array_map(fn ($line) => "{$line['label']} (needs {$line['wanted']}, has {$line['available']})", $short)) . '.');
+        }
+        foreach ($lines as $line) {
+            OrderWriter::moveStock($line, $cancelled ? $line['qty'] : -$line['qty']);
+        }
+        $this->update(['stock_returned_at' => $cancelled ? now() : null]);
+        if ($lines) {
+            ActivityLog::log('order.stock', "Order #{$this->order_number}: items " . ($cancelled ? 'back in stock' : 'taken from stock again'), $this);
+        }
     }
 
     /**

@@ -82,6 +82,8 @@ final class Returns
             if ($credit > 0) {
                 GiftCard::lockForUpdate()->findOrFail($order->gift_card_id)->increment('remaining_balance', $credit);
             }
+            // Cancelling the order has put them back already.
+            $restock = $restock && ! $order->stock_returned_at;
             $order->update(['refunded_amount' => $order->refunded_amount + $cash, 'gift_card_refunded' => $order->gift_card_refunded + $credit]);
 
             if ($restock) {

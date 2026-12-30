@@ -3,19 +3,17 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Client\Concerns\ListsRecords;
+use App\Exceptions\OrderStatusRefused;
 use App\Http\Controllers\Controller;
-use App\Mail\Orders\OrderStatusChanged;
 use App\Models\ActivityLog;
-use App\Models\ClientUser;
 use App\Models\DraftOrder;
 use App\Models\Order;
 use App\Models\OrderReturn;
+use App\Services\Orders\OrderStatus;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -127,48 +125,13 @@ class OrderController extends Controller
             ActivityLog::log('order.payment_changed', "Order #{$order->order_number} payment: {$previousPayment} → {$order->payment_status}", $order);
         }
 
-        if (! $this->changeStatus($order, $request->status) && $order->status !== $request->status) {
-            return redirect()->route('client.orders.show', $order)->with('error', self::TIME_TAKEN);
+        try {
+            OrderStatus::change($order, $request->status);
+        } catch (OrderStatusRefused $e) {
+            return redirect()->route('client.orders.show', $order)->with('error', $e->getMessage());
         }
 
         return redirect()->route('client.orders.show', $order)->with('success', 'Order updated successfully.');
-    }
-
-    private const TIME_TAKEN = 'Someone else has booked the time of this appointment since it was cancelled, so it stays cancelled.';
-
-    /** Sets the order's status, logs it and tells the customer. False if it already had it, or its appointment can't be taken up again. */
-    private function changeStatus(Order $order, string $status): bool
-    {
-        $previous = $order->status;
-        if ($previous === $status) {
-            return false;
-        }
-
-        $booking = $order->booking;
-        $isSet = DB::transaction(function () use ($order, $status, $previous, $booking) {
-            if ($previous === 'cancelled' && $booking) {
-                // Nobody books this person until the order has its time back.
-                ClientUser::whereKey($booking->client_user_id)->lockForUpdate()->first();
-                if ($booking->isTaken()) {
-                    return false;
-                }
-            }
-
-            return $order->update(['status' => $status]);
-        });
-        if (! $isSet) {
-            return false;
-        }
-        ActivityLog::log('order.status_changed', "Order #{$order->order_number} status: {$previous} → {$status}", $order);
-
-        $order->settleGiftCard();
-
-        $order->loadMissing('customer');
-        if ($order->customer?->email) {
-            Mail::to($order->customer->email)->send(new OrderStatusChanged($order, app('tenant'), $previous));
-        }
-
-        return true;
     }
 
     /** The same status for the orders ticked in the list. */
@@ -176,13 +139,19 @@ class OrderController extends Controller
     {
         $request->validate(['status' => ['required', Rule::in(Order::STATUSES)]] + self::IDS, ['ids.required' => 'Tick at least one order.']);
 
-        $orders = Order::with('customer', 'booking')->whereIn('id', $request->input('ids'))->get();
-        $changed = $orders->filter(fn ($order) => $this->changeStatus($order, $request->input('status')))->count();
-        $taken = $orders->where('status', '!=', $request->input('status'))->pluck('order_number');
+        $changed = 0;
+        $refused = [];
+        foreach (Order::whereIn('id', $request->input('ids'))->orderBy('id')->get() as $order) {
+            try {
+                $changed += (int) OrderStatus::change($order, $request->input('status'));
+            } catch (OrderStatusRefused $e) {
+                $refused[] = "#{$order->order_number}: {$e->getMessage()}";
+            }
+        }
 
         $back = back()->with('success', "{$changed} " . Str::plural('order', $changed) . " set to {$request->input('status')}.");
 
-        return $taken->isEmpty() ? $back : $back->with('error', '#' . $taken->join(', #') . ': ' . self::TIME_TAKEN);
+        return $refused ? $back->with('error', implode(' ', $refused)) : $back;
     }
 
     private const IDS = ['ids' => 'required|array|max:100', 'ids.*' => 'integer'];
