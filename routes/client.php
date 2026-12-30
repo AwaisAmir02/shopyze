@@ -39,6 +39,7 @@ use App\Http\Controllers\Client\CustomerSegmentController;
 use App\Http\Controllers\Client\SearchController;
 use App\Http\Controllers\Client\SettingsController;
 use App\Http\Controllers\Client\SetupGuideController;
+use App\Http\Controllers\Client\ExtraStoreController;
 use App\Http\Controllers\Client\StaffController;
 use App\Http\Controllers\Client\AppearanceController;
 use App\Http\Controllers\Client\BillingController;
@@ -229,6 +230,10 @@ Route::middleware(['auth:client'])->group(function () {
         Route::get('welcome', [SetupGuideController::class, 'look'])->name('setup.look');
         Route::put('welcome', [SetupGuideController::class, 'choose'])->name('setup.look.choose');
         Route::put('setup-guide', [SetupGuideController::class, 'hide'])->name('setup.hide');
+
+        // One more store for the same owner
+        Route::get('stores/create', [ExtraStoreController::class, 'create'])->name('stores.create');
+        Route::post('stores', [ExtraStoreController::class, 'store'])->middleware('throttle:10,60')->name('stores.store');
 
         // Who can sign in
         Route::get('staff', [StaffController::class, 'index'])->name('staff.index');

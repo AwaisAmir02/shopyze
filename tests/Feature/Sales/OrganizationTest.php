@@ -38,6 +38,25 @@ class OrganizationTest extends StoreTestCase
         return app(TenantProvisioner::class)->provision($name, $slug, $plan ?? $this->tenant->plan, 'Owner', $this->owner->email, 'password', $trialDays, $organization);
     }
 
+    private function allowMoreStores(): void
+    {
+        $this->tenant->plan->update(['allows_extra_stores' => true, 'price_pkr' => 2800]);
+    }
+
+    private function add(string $name, ?int $plan = null)
+    {
+        return $this->asOwner()->post($this->url('admin/stores'), ['store_name' => $name, 'plan_id' => $plan ?? $this->tenant->plan_id]);
+    }
+
+    private function assertMayNotAdd(string $why): void
+    {
+        $this->asOwner()->get($this->url('admin/products'))->assertOk()->assertDontSee('Add a Store');
+        $this->get($this->url('admin/stores/create'))->assertRedirect($this->url('admin/billing'));
+        $before = Tenant::count();
+        $this->add('Sneaky')->assertRedirect($this->url('admin/billing'))->assertSessionHas('error', fn ($error) => str_contains($error, $why));
+        $this->assertSame($before, Tenant::count());
+    }
+
     private function subscriptionOf(Tenant $store): Subscription
     {
         return Subscription::withoutGlobalScopes()->where('tenant_id', $store->id)->sole();
@@ -139,6 +158,98 @@ class OrganizationTest extends StoreTestCase
         foreach ([$stranger, $secondOwner] as $other) {
             $this->assertTrue(Hash::check('password', $this->passwordOf($other)));
         }
+    }
+
+    public function test_an_owner_adds_a_store_and_arrives_in_it(): void
+    {
+        $this->allowMoreStores();
+        $small = Plan::create(['name' => 'Small', 'price' => 99, 'price_pkr' => 28000, 'billing_cycle' => 'yearly', 'max_products' => 5, 'custom_domain_allowed' => false, 'features' => []]);
+        $this->asOwner()->get($this->url('admin/products'))->assertSee('href="' . $this->url('admin/stores/create') . '"', false);
+        $this->get($this->url('admin/stores/create'))->assertOk()
+            ->assertSee('20% off this store', false)->assertSee('$79.20 / Rs 22,400')->assertSee('per year')->assertSee('$8 / Rs 2,240');
+
+        $response = $this->add('Second Shop', $small->id)->assertRedirectContains('http://second-shop.localhost/admin/sign-in/');
+
+        $organization = Organization::sole();
+        $this->assertSame(['Acme', 'Owner', $this->owner->email], [$organization->name, $organization->owner_name, $organization->owner_email]);
+        $this->assertTrue($organization->primaryTenant->is($this->tenant));
+        $second = Tenant::where('slug', 'second-shop')->sole();
+        $this->assertTrue($second->organization->is($organization) && $second->plan->is($small));
+        $this->assertSame([20, true], [$this->subscriptionOf($second)->discount_percent, $this->subscriptionOf($second)->is_trial]);
+        $this->assertSame([0, false], [$this->subscriptionOf($this->tenant)->discount_percent, $this->subscriptionOf($this->tenant)->is_trial]);
+
+        // Signed in there, and later with the password they have.
+        auth('client')->forgetUser();
+        $this->flushSession();
+        $this->get($response->headers->get('Location'))->assertRedirect($this->url('admin/welcome', 'second-shop'));
+        $this->assertSame($second->id, auth('client')->user()->tenant_id);
+        $this->assertTrue(auth('client')->user()->isOwner());
+        $this->assertTrue(Hash::check('password', $this->passwordOf($organization->owners()->where('tenant_id', $second->id)->sole())));
+
+        // Another one joins the same organization, also from the new store, which has no such plan itself.
+        app()->instance('tenant', $second);
+        $this->post($this->url('admin/stores', 'second-shop'), ['store_name' => 'Third', 'plan_id' => $small->id])->assertRedirectContains('http://third.localhost/');
+        $this->assertSame(['Acme', 'Second Shop', 'Third'], Organization::sole()->tenants->pluck('name')->all());
+    }
+
+    public function test_a_second_click_adds_no_second_store(): void
+    {
+        $this->allowMoreStores();
+        $this->add('Second');
+        $this->add('Second')->assertRedirectContains('http://second.localhost/admin/sign-in/');
+        $this->assertSame(2, Tenant::count());
+        $this->travel(3)->minutes();
+        $this->add('Second');
+        $this->assertSame(3, Tenant::count());
+    }
+
+    public function test_only_a_paid_plan_that_allows_it_lets_an_owner_add_a_store(): void
+    {
+        $this->assertMayNotAdd('does not include more stores');
+        $this->allowMoreStores();
+        $this->subscriptionOf($this->tenant)->update(['is_trial' => true]);
+        $this->assertMayNotAdd('once your plan is paid');
+        $this->subscriptionOf($this->tenant)->update(['is_trial' => false]);
+        $this->asOwner()->get($this->url('admin/stores/create'))->assertOk();
+        $this->assertSame(0, Organization::count());
+    }
+
+    public function test_an_organization_has_ten_stores_at_most(): void
+    {
+        $this->allowMoreStores();
+        $organization = $this->organization();
+        foreach (range(2, Organization::MAX_STORES) as $n) {
+            $this->asOwner()->get($this->url('admin/stores/create'))->assertOk();
+            $this->extraStore($organization, "Shop {$n}");
+        }
+        $this->assertMayNotAdd('10 stores');
+    }
+
+    public function test_the_form_asks_for_a_name_and_a_plan(): void
+    {
+        $this->allowMoreStores();
+        $this->asOwner()->post($this->url('admin/stores'), [])->assertSessionHasErrors(['store_name', 'plan_id']);
+        $this->add('Second', 999999)->assertSessionHasErrors('plan_id');
+        $this->assertSame([1, 0], [Tenant::count(), Organization::count()]);
+    }
+
+    public function test_staff_can_not_add_stores(): void
+    {
+        $this->allowMoreStores();
+        $this->actingAs($this->makeStaff(), 'client');
+        $this->get($this->url('admin/products'))->assertOk()->assertDontSee('Add a Store');
+        $this->get($this->url('admin/stores/create'))->assertForbidden();
+        $this->post($this->url('admin/stores'), ['store_name' => 'Second', 'plan_id' => $this->tenant->plan_id])->assertForbidden();
+        $this->assertSame(1, Tenant::count());
+    }
+
+    public function test_when_the_store_can_not_be_made_there_is_no_organization_either(): void
+    {
+        $this->allowMoreStores();
+        $this->mock(TenantProvisioner::class)->shouldReceive('provision')->andThrow(new \App\Exceptions\CentralDomainNotConfigured('No domain'));
+        $this->add('Second')->assertSessionHasErrors('store_name');
+        $this->assertSame(0, Organization::count());
+        $this->assertNull($this->tenant->refresh()->organization_id);
     }
 
     public function test_the_super_admin_sets_the_discount_for_extra_stores(): void

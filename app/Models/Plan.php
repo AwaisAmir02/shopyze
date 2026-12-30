@@ -27,11 +27,19 @@ class Plan extends Model
         'features' => 'array',
     ];
 
-    /** "$10", "Rs 2,800": one per currency the plan has a price in, without empty decimals. */
-    public function prices(): array
+    /** What it costs with $discount percent off, for each currency it has a price in. @return array<string, float> */
+    public function amounts(int $discount = 0): array
     {
         return collect(['USD' => $this->price, 'PKR' => $this->price_pkr])
             ->reject(fn ($amount) => $amount === null)
+            ->map(fn ($amount) => round($amount * (100 - $discount) / 100, 2))
+            ->all();
+    }
+
+    /** "$10", "Rs 2,800": the amounts as people read them, without empty decimals. @return array<string, string> */
+    public function prices(int $discount = 0): array
+    {
+        return collect($this->amounts($discount))
             ->map(fn ($amount, $code) => preg_replace('/\.00$/', '', Currency::format($amount, $code)))
             ->all();
     }

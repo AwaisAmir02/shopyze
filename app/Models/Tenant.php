@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\TenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -145,9 +146,10 @@ class Tenant extends Model
         return $this->hasMany(Domain::class);
     }
 
+    /** Its own, also when it is asked in another store of the organization. */
     public function subscriptions(): HasMany
     {
-        return $this->hasMany(Subscription::class);
+        return $this->hasMany(Subscription::class)->withoutGlobalScope(TenantScope::class);
     }
 
     public function clientUsers(): HasMany
