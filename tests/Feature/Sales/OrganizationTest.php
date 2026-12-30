@@ -366,6 +366,87 @@ class OrganizationTest extends StoreTestCase
         $this->assertSame(2, substr_count($page, 'Organization: Acme'));
     }
 
+    private function discounts(Tenant ...$stores): array
+    {
+        return array_map(fn (Tenant $store) => $this->subscriptionOf($store)->discount_percent, $stores);
+    }
+
+    public function test_when_the_first_store_is_deleted_the_oldest_other_one_pays_the_full_price(): void
+    {
+        $this->allowMoreStores();
+        $organization = $this->organization();
+        [$second, $owner] = $this->extraStore($organization, 'Second');
+        [$third] = $this->extraStore($organization, 'Third');
+        $this->asAdmin();
+        app()->forgetInstance('tenant');
+        $this->delete("http://localhost/admin/tenants/{$this->tenant->id}")->assertRedirect();
+
+        $organization->refresh();
+        $this->assertSame([$second->id, 'Second'], [$organization->primary_tenant_id, $organization->name]);
+        $this->assertSame([0, 20], $this->discounts($second, $third));
+
+        // One store left: no organization, no discount, an ordinary store.
+        $this->delete("http://localhost/admin/tenants/{$second->id}")->assertRedirect();
+        $this->assertSame(0, Organization::count());
+        $this->assertNull($third->refresh()->organization_id);
+        $this->assertSame([0], $this->discounts($third));
+        $this->assertTrue($third->isOperational());
+    }
+
+    public function test_deleting_the_second_of_two_stores_ends_the_organization(): void
+    {
+        [$second] = $this->extraStore($this->organization(), 'Second');
+        $second->delete();
+        $this->assertSame(0, Organization::count());
+        $this->assertNull($this->tenant->refresh()->organization_id);
+        $this->asOwner()->get($this->url('admin/products'))->assertOk()->assertDontSee('data-store-switcher', false);
+    }
+
+    public function test_when_the_first_store_leaves_its_plan_the_oldest_other_one_takes_its_place(): void
+    {
+        $this->allowMoreStores();
+        $small = Plan::create(['name' => 'Small', 'price' => 5, 'billing_cycle' => 'monthly', 'max_products' => 5, 'custom_domain_allowed' => false, 'features' => []]);
+        $organization = $this->organization();
+        [$second] = $this->extraStore($organization, 'Second', $small);
+        [$third] = $this->extraStore($organization, 'Third', $small);
+        $save = function (Tenant $store, Plan $plan): void {
+            app()->forgetInstance('tenant');
+            $subscription = $this->subscriptionOf($store);
+            $this->asAdmin()->put("http://localhost/admin/subscriptions/{$subscription->id}", ['plan_id' => $plan->id, 'status' => 'active', 'ends_at' => now()->addMonth()->toDateString(), 'is_trial' => 0])->assertSessionHasNoErrors();
+        };
+
+        // Another plan that allows more stores changes nothing.
+        $bigger = Plan::create(['name' => 'Bigger', 'price' => 500, 'billing_cycle' => 'monthly', 'max_products' => 5, 'custom_domain_allowed' => false, 'allows_extra_stores' => true, 'features' => []]);
+        $save($this->tenant, $bigger);
+        $this->assertSame($this->tenant->id, $organization->refresh()->primary_tenant_id);
+
+        $save($this->tenant, $small);
+        $this->assertSame($second->id, $organization->refresh()->primary_tenant_id);
+        $this->assertSame([0, 0, 20], $this->discounts($this->tenant, $second, $third));
+
+        // No store on such a plan any more: the stores stay, but there are no new ones.
+        app()->instance('tenant', $this->tenant->refresh());
+        $this->assertMayNotAdd('does not include more stores');
+
+        // What the others do with their plans moves nothing, and one of them can bring the button back.
+        $save($third, $bigger);
+        $this->assertSame($second->id, $organization->refresh()->primary_tenant_id);
+        app()->instance('tenant', $this->tenant->refresh());
+        $this->asOwner()->get($this->url('admin/stores/create'))->assertOk();
+    }
+
+    public function test_a_change_of_plan_on_the_store_screen_counts_too(): void
+    {
+        $this->allowMoreStores();
+        $small = Plan::create(['name' => 'Small', 'price' => 5, 'billing_cycle' => 'monthly', 'max_products' => 5, 'custom_domain_allowed' => false, 'features' => []]);
+        $organization = $this->organization();
+        [$second] = $this->extraStore($organization, 'Second');
+        app()->forgetInstance('tenant');
+        $this->asAdmin()->put("http://localhost/admin/tenants/{$this->tenant->id}", ['name' => 'Acme', 'plan_id' => $small->id, 'status' => 'active'])->assertSessionHasNoErrors();
+        $this->assertSame($second->id, $organization->refresh()->primary_tenant_id);
+        $this->assertSame([0], $this->discounts($second));
+    }
+
     public function test_the_super_admin_sets_the_discount_for_extra_stores(): void
     {
         $this->assertSame(20, PlatformSetting::extraStoreDiscount());

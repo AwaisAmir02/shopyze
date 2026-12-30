@@ -12,6 +12,16 @@ class Tenant extends Model
     protected static function booted(): void
     {
         static::created(fn (self $tenant) => Location::defaultOf($tenant->id));
+        static::updated(function (self $tenant) {
+            if ($tenant->organization_id && $tenant->wasChanged('plan_id')) {
+                Organization::find($tenant->organization_id)?->storeChangedPlan($tenant, Plan::find($tenant->getOriginal('plan_id')), Plan::find($tenant->plan_id));
+            }
+        });
+        static::deleted(function (self $tenant) {
+            if ($tenant->organization_id) {
+                Organization::find($tenant->organization_id)?->storeWasDeleted();
+            }
+        });
     }
 
     /** Never part of what is sent to a browser. */

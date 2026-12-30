@@ -118,6 +118,16 @@ php artisan up                 # LAST
 - **New stores choose a theme at the first sign-in** and get a setup guide on the dashboard. Stores that exist already are not asked, and can open the guide from their dashboard.
 - **Six new themes are free** until you give them a price under Super-admin → Themes.
 
+**Phase 19 migration** (`2027_01_03_000001`) adds the `organizations` table and one column each to `tenants`, `plans` and `subscriptions`. Existing stores stay as they are. It lets one owner have up to 10 stores:
+
+- **Check which plans allow it.** The migration turns it on for plans with "Enterprise" in their name. For any other plan: Super-admin → Plans → Edit → *More Stores for the Same Owner*.
+- **The discount** for each store after the first is under Super-admin → Plans (20% to begin with). A new store keeps the discount of the day it was added; changing the setting later changes only stores added after that.
+- **Owners see "Add a Store"** once one of their stores has such a plan, is active and is marked *Paid plan*. A new store starts with the normal free trial, then you activate it like any other.
+- **Record payments per store**, also when an owner pays for all of them at once: Super-admin → Subscriptions → Manage shows what to receive after the discount. The owner sees all stores and the total on their Billing page.
+- **When the first store is deleted**, or moves to a plan without this, the owner's oldest other store becomes the first one and loses its discount. When only one store is left, it becomes an ordinary store at the full price.
+- **Stores that were signed up separately can't be joined** to each other yet.
+- Each store keeps its own address and its own sign-in, and the owner is signed in on the way from one to the other. This needs `SESSION_DOMAIN` to stay `null` and a cache that all requests share (`CACHE_STORE=database` or `redis`, not `array`).
+
 **`storage:link` is required.** Uploaded logos, banners and favicons are saved under `storage/app/public/uploads/<store id>/` and served from `/storage/...`. That URL only works through the `public/storage` link. The link is gitignored, so it is never part of a deploy and must be created on the server once:
 
 - Check: `ls -la public/storage` should show `storage -> .../storage/app/public`.
@@ -199,6 +209,7 @@ If this returns no rows, nothing to do.
 - [ ] "Forgot your password?" email arrives for the super-admin, a store admin and a customer.
 - [ ] `php artisan schedule:list` shows `subscriptions:expire`, `checkouts:prune`, `checkouts:remind`, `payments:check`, `payments:check --paid`, `orders:check-payments`, `reorders:remind`, `automations:run`, `reviews:ask` and `model:prune`.
 - [ ] Sign up for a test store: you arrive in its dashboard, signed in. Change its address under Settings → Store address: you stay signed in, and the old address leads to the new one.
+- [ ] With a paid store on a plan that allows more stores: Add a Store makes a second one and takes you into it. The store list at the top of the menu takes you back, without a login page.
 - [ ] `https://<a store>/robots.txt` lists `Disallow: /admin` etc. and ends with a `Sitemap:` line, and `https://<a store>/sitemap.xml` is XML. If robots.txt only says `User-agent: * / Disallow:`, the old static `public/robots.txt` is still on the server: delete it. It was removed from the repo, but an upload-based deploy won't remove it, and it shadows every store's own robots.txt.
 - [ ] A store's header category links point to `/category/<name>`, and an old `/?category=<id>` link redirects there.
 - [ ] A store's page source has `<link rel="canonical" href="https://…">` on its custom domain, if it has a verified one, otherwise on its subdomain. All sitemap URLs are on that same host.

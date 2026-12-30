@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -50,5 +51,38 @@ class Organization extends Model
     {
         // A plain update, because the model would hash the hash again or refuse it.
         $this->owners()->whereKeyNot($owner->id)->update(['password' => $owner->password, 'remember_token' => Str::random(60)]);
+    }
+
+    /** When the primary store leaves the plans that allow more stores, the oldest of the others takes its place. */
+    public function storeChangedPlan(Tenant $store, ?Plan $from, Plan $to): void
+    {
+        if ($store->id === $this->primary_tenant_id && $from?->allows_extra_stores && ! $to->allows_extra_stores) {
+            $next = $this->tenants()->whereKeyNot($store->id)->first();
+            $next && $this->makePrimary($next);
+        }
+    }
+
+    /** One store alone is no organization and pays the full price; and without its primary store it gets another one. */
+    public function storeWasDeleted(): void
+    {
+        DB::transaction(function () {
+            $stores = $this->tenants()->get();
+            if ($stores->count() < 2) {
+                $stores->each(fn (Tenant $last) => $last->subscriptions()->update(['discount_percent' => 0]));
+                $this->delete();
+            } elseif (! $stores->contains('id', $this->primary_tenant_id)) {
+                $this->makePrimary($stores->first());
+            }
+        });
+    }
+
+    /** The primary store pays the full price. The organization is called after it. */
+    private function makePrimary(Tenant $store): void
+    {
+        DB::transaction(function () use ($store) {
+            $this->update(['primary_tenant_id' => $store->id, 'name' => $store->name]);
+            $store->subscriptions()->update(['discount_percent' => 0]);
+        });
+        ActivityLog::log('organization.primary_changed', "\"{$store->name}\" is now the first store of its owner and pays the full price", $store, null, $store->id);
     }
 }
