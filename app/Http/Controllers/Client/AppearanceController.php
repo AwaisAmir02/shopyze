@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Storefront\CatalogController;
 use App\Models\ActivityLog;
 use App\Models\StorefrontSection;
 use App\Models\Testimonial;
+use App\Services\Storefront\Seo;
 use App\Services\Theme\ThemeStyle;
 use App\Services\Theme\ThemeSwitcher;
 use App\Support\StoreCode;
@@ -15,6 +17,8 @@ use Illuminate\Validation\Rule;
 
 class AppearanceController extends Controller
 {
+    private const CODE = ['custom_css' => 'nullable|string|max:' . StoreCode::MAX_LENGTH, 'custom_js' => 'nullable|string|max:' . StoreCode::MAX_LENGTH];
+
     /**
      * Show the tabbed appearance customization page.
      */
@@ -41,10 +45,20 @@ class AppearanceController extends Controller
     /** The owner's own code on the storefront. */
     public function code(Request $request)
     {
-        app('tenant')->update($request->validate(['custom_css' => 'nullable|string|max:' . StoreCode::MAX_LENGTH]));
+        app('tenant')->update($request->validate(self::CODE));
         ActivityLog::log('appearance.code', 'Changed the custom code of the storefront', app('tenant'));
 
         return redirect()->to(route('client.appearance.edit') . '#code')->with('success', 'Custom code saved.');
+    }
+
+    /** The homepage with the code as it is in the form. Only the owner sees it, and nothing is saved. */
+    public function previewCode(Request $request, CatalogController $catalog, Seo $seo)
+    {
+        $code = $request->validate(self::CODE);
+        $view = $catalog->index(new Request());
+        $seo->noindex();
+
+        return $view->with('customCode', array_map(strval(...), $code) + ['custom_css' => '', 'custom_js' => '']);
     }
 
     /**

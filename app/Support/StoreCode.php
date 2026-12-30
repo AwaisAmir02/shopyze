@@ -18,4 +18,10 @@ final class StoreCode
     {
         return new HtmlString(preg_replace('#</(?=style)#i', '<\/', (string) $code));
     }
+
+    /** "<!--" too: with a "<script" after it, the browser would look for the end of that one first. */
+    public static function js(?string $code): HtmlString
+    {
+        return new HtmlString(preg_replace(['#</(?=script)#i', '#<!--#'], ['<\/', '<\!--'], (string) $code));
+    }
 }

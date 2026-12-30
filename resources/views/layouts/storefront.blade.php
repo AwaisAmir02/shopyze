@@ -309,5 +309,11 @@
             });
         })();
     </script>
+{{-- Not while the page is being built: the canvas is a still picture of it. --}}
+@if(! isset($canvas) && ! isset($regionCanvas) && filled($customJs = $customCode['custom_js'] ?? app('tenant')->custom_js))
+    <script data-custom-js>
+{{ \App\Support\StoreCode::js($customJs) }}
+    </script>
+@endif
 </body>
 </html>

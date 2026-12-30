@@ -33,6 +33,32 @@ class CustomCodeTest extends StoreTestCase
         $this->get($this->url('cart'))->assertSee('/* <\/style><script>alert(1)</script> */</style>', false);
     }
 
+    public function test_custom_js_is_at_the_end_of_the_page(): void
+    {
+        $this->makeStore('other');
+        app()->instance('tenant', $this->tenant);
+        $this->save(['custom_js' => 'if (1 < 2 && true) { window.x = "</script><!-- <script>"; }'])->assertSessionHasNoErrors();
+        $html = $this->get($this->url('cart'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<script data-custom-js>\s*if \(1 < 2 && true\) \{ window\.x = "<\\\\/script><\\\\!-- <script>"; \}\s*</script>\s*</body>#', $html);
+        $this->get($this->url('', 'other'))->assertDontSee('data-custom-js', false);
+        // Not in the dashboard, nor in the page builder.
+        $this->get($this->url('admin/appearance'))->assertSee('your own responsibility')->assertDontSee('data-custom-js', false);
+        $this->get($this->url('admin/builder/home/canvas'))->assertOk()->assertDontSee('data-custom-js', false);
+        $this->get($this->url('admin/builder/header/canvas'))->assertOk()->assertDontSee('data-custom-js', false);
+    }
+
+    public function test_code_can_be_looked_at_before_it_is_saved(): void
+    {
+        $this->save(['custom_css' => 'body { color: red }', 'custom_js' => 'saved()']);
+        $preview = $this->url('admin/appearance/code/preview');
+        $this->put($preview, ['custom_css' => null, 'custom_js' => 'tried()'])->assertOk()
+            ->assertSee('tried()')->assertDontSee('saved()')->assertDontSee('data-custom-css', false)->assertSee('noindex');
+        $this->assertSame('saved()', $this->tenant->fresh()->custom_js);
+        $this->get($this->url('cart'))->assertSee('saved()')->assertDontSee('tried()');
+        auth('client')->forgetUser();
+        $this->actingAs($this->makeStaff(), 'client')->put($preview, ['custom_js' => 'x'])->assertForbidden();
+    }
+
     public function test_it_has_a_limit_and_is_for_the_owner(): void
     {
         $this->save(['custom_css' => str_repeat('é', StoreCode::MAX_LENGTH + 1)])->assertSessionHasErrors('custom_css');

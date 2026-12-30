@@ -470,7 +470,17 @@
                 <textarea name="custom_css" id="custom_css" rows="12" maxlength="{{ \App\Support\StoreCode::MAX_LENGTH }}" spellcheck="false" placeholder=".product-card { border-radius: 0; }" class="w-full px-3 py-2 border border-field rounded-lg text-xs font-mono">{{ old('custom_css', $tenant->custom_css) }}</textarea>
                 @error('custom_css')<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
             </div>
-            <div class="flex items-center justify-end">
+            <div class="space-y-2">
+                <div>
+                    <label for="custom_js" class="block text-base font-bold text-ink">Custom JavaScript</label>
+                    <p class="text-xs text-muted">Runs on every page of your storefront, just before the end of the page. Write it without &lt;script&gt; tags.</p>
+                </div>
+                <p class="p-3 bg-amber-50 border-l-4 border-amber-500 rounded-md text-xs font-medium text-amber-900">This code is your own responsibility: wrong code can break your store, also its checkout. It runs for everyone who opens your storefront, you included while you are signed in here, so only paste code from people you trust. If your store breaks, empty this field and save. This dashboard keeps working.</p>
+                <textarea name="custom_js" id="custom_js" rows="12" maxlength="{{ \App\Support\StoreCode::MAX_LENGTH }}" spellcheck="false" placeholder="document.addEventListener('DOMContentLoaded', () => { … });" class="w-full px-3 py-2 border border-field rounded-lg text-xs font-mono">{{ old('custom_js', $tenant->custom_js) }}</textarea>
+                @error('custom_js')<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-3">
+                <button type="submit" formaction="{{ route('client.appearance.code.preview') }}" formtarget="_blank" class="px-6 py-2.5 border border-line hover:bg-surface text-ink text-sm font-bold rounded-xl">Preview before saving</button>
                 <button type="submit" class="px-6 py-2.5 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl transition-colors">Save Code</button>
             </div>
         </form>
