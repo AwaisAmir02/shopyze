@@ -15,6 +15,9 @@
 @isset($regionCanvas)
     @vite('resources/css/builder-canvas.css')
 @endisset
+@if(filled($customCss = $customCode['custom_css'] ?? app('tenant')->custom_css))
+    <style data-custom-css>{{ \App\Support\StoreCode::css($customCss) }}</style>
+@endif
 </head>
 <body class="h-full flex flex-col justify-between text-slate-800 antialiased">
 

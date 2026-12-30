@@ -52,6 +52,7 @@ class Tenant extends Model
         'text_color',
         'theme',
         'theme_settings',
+        'custom_css',
         'favicon_path',
         'announcement_bar_enabled',
         'announcement_bar_text',

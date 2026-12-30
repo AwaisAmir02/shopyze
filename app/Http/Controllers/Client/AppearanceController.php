@@ -8,6 +8,7 @@ use App\Models\StorefrontSection;
 use App\Models\Testimonial;
 use App\Services\Theme\ThemeStyle;
 use App\Services\Theme\ThemeSwitcher;
+use App\Support\StoreCode;
 use App\Support\TenantUploads;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -35,6 +36,15 @@ class AppearanceController extends Controller
         ActivityLog::log('appearance.updated', 'Updated the theme style', app('tenant'));
 
         return redirect()->to(route('client.appearance.edit') . '#style')->with('success', 'Theme style saved.');
+    }
+
+    /** The owner's own code on the storefront. */
+    public function code(Request $request)
+    {
+        app('tenant')->update($request->validate(['custom_css' => 'nullable|string|max:' . StoreCode::MAX_LENGTH]));
+        ActivityLog::log('appearance.code', 'Changed the custom code of the storefront', app('tenant'));
+
+        return redirect()->to(route('client.appearance.edit') . '#code')->with('success', 'Custom code saved.');
     }
 
     /**

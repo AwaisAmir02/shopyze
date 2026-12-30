@@ -37,7 +37,7 @@
 
     <!-- Tabs -->
     <div class="flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-line">
-        @foreach(['branding' => 'Branding', 'style' => 'Theme Style', 'header' => 'Header & Navigation', 'offer' => 'Offer Strip', 'sections' => 'Homepage Sections', 'testimonials' => 'Testimonials', 'footer' => 'Footer & Social', 'seo' => 'SEO Content'] as $key => $label)
+        @foreach(['branding' => 'Branding', 'style' => 'Theme Style', 'header' => 'Header & Navigation', 'offer' => 'Offer Strip', 'sections' => 'Homepage Sections', 'testimonials' => 'Testimonials', 'footer' => 'Footer & Social', 'seo' => 'SEO Content', 'code' => 'Custom Code'] as $key => $label)
             <button type="button" data-tab="{{ $key }}" onclick="showAppearanceTab('{{ $key }}')"
                 class="appearance-tab-btn shrink-0 px-4 py-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap {{ $loop->first ? 'text-accent-text border-accent-deep' : 'border-transparent text-muted hover:text-ink' }}">
                 {{ $label }}
@@ -453,6 +453,25 @@
                         Save
                     </button>
                 </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- ===================== CUSTOM CODE ===================== -->
+    <div id="tab-code" class="appearance-tab-panel hidden">
+        <form action="{{ route('client.appearance.code') }}" method="POST" class="bg-white border border-line rounded-2xl p-6 sm:p-8 space-y-6">
+            @csrf
+            @method('PUT')
+            <div class="space-y-2">
+                <div>
+                    <label for="custom_css" class="block text-base font-bold text-ink">Custom CSS</label>
+                    <p class="text-xs text-muted">For changes to the look that the settings don't have. It is added to every page of your storefront, after the theme's own styles.</p>
+                </div>
+                <textarea name="custom_css" id="custom_css" rows="12" maxlength="{{ \App\Support\StoreCode::MAX_LENGTH }}" spellcheck="false" placeholder=".product-card { border-radius: 0; }" class="w-full px-3 py-2 border border-field rounded-lg text-xs font-mono">{{ old('custom_css', $tenant->custom_css) }}</textarea>
+                @error('custom_css')<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
+            </div>
+            <div class="flex items-center justify-end">
+                <button type="submit" class="px-6 py-2.5 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl transition-colors">Save Code</button>
             </div>
         </form>
     </div>
