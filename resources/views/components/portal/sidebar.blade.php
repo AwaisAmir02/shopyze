@@ -13,7 +13,12 @@
         </button>
     </div>
     <div id="{{ $menuId }}" class="hidden group-data-open:flex md:flex flex-1 min-h-0 flex-col">
-        <nav aria-label="Main" class="flex-1 px-3 py-4 overflow-y-auto">
+        <div class="shrink-0 px-3 pt-4 relative">
+            <svg class="pointer-events-none absolute left-6 bottom-2.75 w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+            <input type="search" data-menu-filter aria-label="Search the menu" aria-controls="{{ $menuId }}-items" placeholder="Search menu" autocomplete="off" spellcheck="false"
+                class="scheme-dark block w-full pl-9 pr-3 py-2 rounded-xl border border-white/20 bg-white/5 text-sm text-white placeholder-[#a3abb8] focus:outline-none focus:ring-2 focus:ring-accent">
+        </div>
+        <nav id="{{ $menuId }}-items" aria-label="Main" class="flex-1 px-3 py-4 overflow-y-auto">
             @foreach($groups as $heading => $items)
                 <div @if($heading) role="group" aria-label="{{ $heading }}" @endif class="{{ $loop->first ? '' : 'mt-5' }} space-y-0.5">
                     @if($heading)<p class="px-3 pb-1.5 font-heading text-xs font-bold text-white/60">{{ $heading }}</p>@endif
@@ -26,6 +31,7 @@
                     @endforeach
                 </div>
             @endforeach
+            <p data-menu-empty role="status" class="px-3 text-sm"></p>
         </nav>
         <div class="p-4 border-t border-white/10 flex items-center justify-between gap-3">
             <div class="min-w-0">

@@ -1,12 +1,14 @@
 /*
  * The menu of the store admin and the super admin on small screens: a button
  * opens and closes it. From the md breakpoint up the menu is always there
- * (layouts/client, layouts/admin).
+ * (layouts/client, layouts/admin). The search box above it leaves only the
+ * items whose name has every word that is typed.
  */
 export function initClientMenu() {
     const toggle = document.querySelector('[data-menu-toggle]');
     if (!toggle) return;
     const sidebar = toggle.closest('aside');
+    initFilter(sidebar);
 
     const show = (open) => {
         sidebar.toggleAttribute('data-open', open);
@@ -19,5 +21,34 @@ export function initClientMenu() {
             show(false);
             toggle.focus();
         }
+    });
+}
+
+function initFilter(sidebar) {
+    const input = sidebar.querySelector('[data-menu-filter]');
+    const nav = sidebar.querySelector('nav');
+    const empty = nav.querySelector('[data-menu-empty]');
+
+    const filter = () => {
+        const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+        let found = 0;
+        for (const group of nav.querySelectorAll(':scope > div')) {
+            const links = [...group.querySelectorAll('a')];
+            links.forEach((link) => { link.hidden = !words.every((word) => link.textContent.toLowerCase().includes(word)); });
+            const left = links.filter((link) => !link.hidden).length;
+            group.hidden = left === 0;
+            found += left;
+        }
+        empty.textContent = found ? '' : 'Nothing in the menu has that name.';
+    };
+
+    input.addEventListener('input', filter);
+    input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || input.value === '') return;
+        // Clears the box first; the next Escape closes the menu on small screens.
+        e.preventDefault();
+        e.stopPropagation();
+        input.value = '';
+        filter();
     });
 }

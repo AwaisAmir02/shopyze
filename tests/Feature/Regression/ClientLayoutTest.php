@@ -29,6 +29,13 @@ class ClientLayoutTest extends StoreTestCase
             ->assertSee('href="' . $this->url('admin/products') . '"  aria-current="page"', false);
     }
 
+    /** The filter itself is in resources/js/client-menu.js; it finds these. */
+    public function test_the_menu_has_a_search_box(): void
+    {
+        $this->asOwner()->get($this->url('admin/products'))->assertOk()
+            ->assertSeeInOrder(['data-menu-filter aria-label="Search the menu" aria-controls="client-menu-items"', '<nav id="client-menu-items"', 'data-menu-empty role="status"', '</nav>'], false);
+    }
+
     public function test_staff_see_no_owner_only_screens_in_the_menu(): void
     {
         $page = $this->actingAs($this->makeStaff(), 'client')->get($this->url('admin/products'))->assertOk()->assertSee('Media Library')->assertSee('Store Settings');
