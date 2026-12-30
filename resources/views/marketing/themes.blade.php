@@ -11,6 +11,12 @@
         'fresh' => 'Skincare, food, children\'s things and other friendly, everyday brands.',
         'bold' => 'Streetwear, sports and sales. Prices and buttons are hard to miss.',
         'minimal' => 'Fashion, art and electronics with strong photos that need no decoration.',
+        'artisan' => 'Pottery, leather, woodwork, coffee: things made slowly and by hand.',
+        'luxe' => 'Perfume, watches, bridal wear and gifts that should feel like an occasion.',
+        'playful' => 'Toys, stationery, sweets and clothes for children.',
+        'circuit' => 'Phones, computers, gadgets and spare parts.',
+        'garden' => 'Plants, organic food, natural cosmetics and things for the home.',
+        'editorial' => 'Books, fashion and brands that tell a story with every product.',
     ];
     $font = fn (?array $font) => $font ? trim(explode(',', $font['family'])[0], "' ") : null;
 @endphp

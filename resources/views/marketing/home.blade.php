@@ -69,7 +69,7 @@
         <h2 class="text-3xl font-extrabold sm:text-4xl">{{ count($themes) }} themes, one store</h2>
         <p class="mt-4 max-w-2xl text-lg text-muted">This is the same demo store in each theme. Switch whenever you like: your products, pages and orders stay as they are.</p>
         <ul class="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-6">
-            @foreach ($themes as $theme)
+            @foreach (array_slice($themes, 0, 5) as $theme)
                 <li class="{{ $loop->index < 2 ? 'lg:col-span-3' : 'lg:col-span-2' }}">
                     @include('marketing.partials.shot', ['name' => 'theme-' . $theme->key, 'widths' => [600, 1100], 'sizes' => '(min-width: 1024px) ' . ($loop->index < 2 ? '600px' : '400px') . ', (min-width: 640px) 50vw, 100vw', 'alt' => "The demo store in the {$theme->name} theme", 'class' => 'rounded-xl border border-line'])
                     <h3 class="mt-4 text-lg font-bold">{{ $theme->name }}</h3>
@@ -77,7 +77,7 @@
                 </li>
             @endforeach
         </ul>
-        <p class="mt-10"><a href="{{ route('marketing.themes') }}" class="btn btn-secondary">Look closer at the themes</a></p>
+        <p class="mt-10"><a href="{{ route('marketing.themes') }}" class="btn btn-secondary">See all {{ count($themes) }} themes</a></p>
     </div>
 </section>
 

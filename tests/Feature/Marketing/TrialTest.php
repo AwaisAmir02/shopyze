@@ -132,7 +132,7 @@ class TrialTest extends StoreTestCase
     public function test_the_homepage_has_its_sections_and_every_screenshot_exists(): void
     {
         $html = $this->get('http://localhost/')->assertOk()->getContent();
-        $order = ['ready in minutes', 'Three steps', '5 themes', 'drag and drop</h2>', 'Pick a plan', 'Questions people', 'Open your store'];
+        $order = ['ready in minutes', 'Three steps', '11 themes', 'See all 11 themes', 'drag and drop</h2>', 'Pick a plan', 'Questions people', 'Open your store'];
         $at = array_map(fn ($text) => strpos($html, $text), $order);
         $this->assertNotContains(false, $at);
         $sorted = $at;

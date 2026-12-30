@@ -10,6 +10,8 @@
         'soft' => 'border: 1px solid transparent; box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.3);',
         'outlined' => "border: 2px solid {$ink};",
         'hairline' => 'border: 1px solid #d4d4d8;',
+        'tinted' => "border: 1px solid transparent; background-color: color-mix(in srgb, {$storeTheme->color('accent_color')} 7%, white);",
+        'lined' => "border-bottom: 2px solid color-mix(in srgb, {$ink} 25%, white); background-color: transparent;",
     ][$theme->cards] ?? 'border: 1px solid #f1f5f9; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);';
 @endphp
 <div aria-hidden="true" class="h-48 overflow-hidden border-b border-slate-100" style="background-color: {{ $paper }}; color: {{ $ink }}; font-family: {{ $storeTheme->fontFamily() }};">

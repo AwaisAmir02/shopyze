@@ -74,12 +74,17 @@ html[data-buttons="caps"] [data-section="button"] a { text-transform: uppercase;
 
 /* ---- Cards ----
    Shadows change through --tw-shadow, which leaves focus and selection rings alone. */
-html:is([data-cards="flat"], [data-cards="hairline"], [data-cards="outlined"]) main :is(.shadow-sm, .shadow-md, .shadow-lg, .shadow-xl) { --tw-shadow: 0 0 #0000; }
-html:is([data-cards="flat"], [data-cards="hairline"], [data-cards="outlined"]) .product-card:hover { --tw-shadow: 0 0 #0000; }
+html:is([data-cards="flat"], [data-cards="hairline"], [data-cards="outlined"], [data-cards="tinted"], [data-cards="lined"]) main :is(.shadow-sm, .shadow-md, .shadow-lg, .shadow-xl) { --tw-shadow: 0 0 #0000; }
+html:is([data-cards="flat"], [data-cards="hairline"], [data-cards="outlined"], [data-cards="tinted"], [data-cards="lined"]) .product-card:hover { --tw-shadow: 0 0 #0000; }
 
 html[data-cards="flat"] .product-card { border-color: transparent; }
 html[data-cards="hairline"] .product-card { border-color: var(--color-slate-200); }
 html[data-cards="hairline"] .product-card:hover { border-color: var(--color-slate-900); }
 html[data-cards="outlined"] .product-card { border: 2px solid var(--color-slate-900); }
+html[data-cards="tinted"] .product-card { border-color: transparent; background-color: color-mix(in srgb, var(--accent-color) 7%, white); }
+html[data-cards="tinted"] .product-card:hover { background-color: color-mix(in srgb, var(--accent-color) 12%, white); }
+html[data-cards="lined"] .product-card { border-color: transparent; border-bottom: 2px solid var(--color-slate-300); background-color: transparent; }
+html[data-cards="lined"] .block-styled[data-bg] .product-card { background-color: white; }
+html[data-cards="lined"] .product-card:hover { border-bottom-color: var(--color-slate-900); }
 html[data-cards="soft"] .product-card { border-color: transparent; --tw-shadow: 0 8px 24px -8px color-mix(in srgb, var(--brand-text) 18%, transparent); }
 html[data-cards="soft"] .product-card:hover { --tw-shadow: 0 16px 32px -8px color-mix(in srgb, var(--brand-text) 26%, transparent); }

@@ -8,9 +8,9 @@ use Tests\Support\StoreTestCase;
 
 class StarterThemesTest extends StoreTestCase
 {
-    private const NEW = ['boutique', 'fresh', 'bold', 'minimal'];
+    private const NEW = ['boutique', 'fresh', 'bold', 'minimal', 'artisan', 'luxe', 'playful', 'circuit', 'garden', 'editorial'];
 
-    public function test_the_five_themes_are_offered(): void
+    public function test_the_themes_are_offered(): void
     {
         $this->assertSame(['classic', ...self::NEW], array_keys(app(ThemeRegistry::class)->all()));
     }

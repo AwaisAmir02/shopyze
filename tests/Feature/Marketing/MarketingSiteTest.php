@@ -183,12 +183,12 @@ class MarketingSiteTest extends StoreTestCase
 
     public function test_themes_page_shows_every_theme_and_the_price_of_one_for_sale(): void
     {
-        $this->get('http://localhost/themes')->assertOk()->assertSeeInOrder(['Classic', 'Boutique', 'Fresh', 'Bold', 'Minimal'])->assertDontSee('paid once');
-        $this->get('http://localhost/pricing')->assertSee('5 free themes');
+        $this->get('http://localhost/themes')->assertOk()->assertSeeInOrder(['Classic', 'Boutique', 'Fresh', 'Bold', 'Minimal', 'Artisan', 'Luxe', 'Playful', 'Circuit', 'Garden', 'Editorial'])->assertDontSee('paid once');
+        $this->get('http://localhost/pricing')->assertSee('11 free themes');
 
         ThemeListing::create(['theme_key' => 'bold', 'price' => 4500, 'is_for_sale' => true]);
         $this->get('http://localhost/themes')->assertSee('Rs 4,500.00, paid once');
-        $this->get('http://localhost/pricing')->assertSee('4 free themes');
+        $this->get('http://localhost/pricing')->assertSee('10 free themes');
     }
 
     public function test_pricing_compares_the_real_limits_and_shows_extra_lines(): void
