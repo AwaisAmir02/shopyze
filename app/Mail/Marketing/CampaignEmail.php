@@ -2,8 +2,10 @@
 
 namespace App\Mail\Marketing;
 
+use App\Models\Automation;
 use App\Models\Customer;
 use App\Models\MarketingCampaign;
+use App\Models\Order;
 use App\Models\Tenant;
 use App\Support\TenantUrl;
 use Illuminate\Bus\Queueable;
@@ -16,6 +18,7 @@ use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\URL;
 
+/** What a store writes to its customers itself: a campaign, or the email of an automation. */
 class CampaignEmail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
@@ -23,18 +26,31 @@ class CampaignEmail extends Mailable implements ShouldQueue
     /** What the store writes where the customer's name goes. */
     public const NAME = '{name}';
 
+    /** And the number of the order an automation is about. */
+    public const ORDER = '{order}';
+
     /** The campaign or the customer was deleted while the email waited. */
     public bool $deleteWhenMissingModels = true;
 
     /** @param Customer|null $customer null for the preview and the test email */
-    public function __construct(public MarketingCampaign $campaign, public Tenant $tenant, public ?Customer $customer = null)
+    public function __construct(public MarketingCampaign|Automation $campaign, public Tenant $tenant, public ?Customer $customer = null, public ?Order $order = null)
     {
     }
 
-    /** Someone may unsubscribe while the email waits in the queue. */
     public function send($mailer)
     {
-        return $this->customer?->unsubscribed_at ? null : parent::send($mailer);
+        return $this->isWanted() ? parent::send($mailer) : null;
+    }
+
+    /** While the email waits in the queue someone may unsubscribe, the order go on or the automation be turned off. */
+    public function isWanted(): bool
+    {
+        if (! $this->customer) {
+            return true;
+        }
+        $fits = ! $this->campaign instanceof Automation || ($this->campaign->isOn() && (! $this->order || $this->order->status === $this->campaign->order_status));
+
+        return $fits && ! $this->customer->unsubscribed_at;
     }
 
     public function envelope(): Envelope
@@ -70,9 +86,12 @@ class CampaignEmail extends Mailable implements ShouldQueue
 
     private function withName(string $text, ?\Closure $escape = null): string
     {
-        $name = $this->customer?->name ?? 'Customer name';
+        $words = [self::NAME => $this->customer?->name ?? 'Customer name'];
+        if ($this->campaign instanceof Automation && $this->campaign->isAboutOrders()) {
+            $words[self::ORDER] = $this->order?->order_number ?? 'ORD-EXAMPLE';
+        }
 
-        return str_replace(self::NAME, $escape ? $escape($name) : $name, $text);
+        return strtr($text, $escape ? array_map(fn ($word) => $escape($word), $words) : $words);
     }
 
     /** Signed without the host, like invitations: made in the queue, where the store's host isn't known to route(). */

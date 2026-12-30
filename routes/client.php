@@ -16,6 +16,7 @@ use App\Http\Controllers\Client\AbandonedCheckoutController;
 use App\Http\Controllers\Client\AnalyticsController;
 use App\Http\Controllers\Client\AuthController;
 use App\Http\Controllers\Client\AvailabilityController;
+use App\Http\Controllers\Client\AutomationController;
 use App\Http\Controllers\Client\BookingController;
 use App\Http\Controllers\Client\PasswordResetController;
 use App\Http\Controllers\Client\DashboardController;
@@ -171,6 +172,9 @@ Route::middleware(['auth:client'])->group(function () {
     // Emails to customers
     Route::middleware('client.permission:campaigns')->group(function () {
         Route::resource('campaigns', CampaignController::class);
+        Route::resource('automations', AutomationController::class)->except('show');
+        Route::patch('automations/{automation}/toggle', [AutomationController::class, 'toggle'])->name('automations.toggle');
+        Route::post('automations/{automation}/test', [AutomationController::class, 'test'])->middleware('throttle:10,10,campaign-test')->name('automations.test');
         Route::post('campaigns/{campaign}/test', [CampaignController::class, 'test'])->middleware('throttle:10,10,campaign-test')->name('campaigns.test');
         Route::post('campaigns/{campaign}/send', [CampaignController::class, 'send'])->name('campaigns.send');
     });

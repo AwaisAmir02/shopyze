@@ -63,6 +63,7 @@ class Order extends Model
         'base_currency',
         'exchange_rate',
         'status',
+        'status_since',
         'subtotal',
         'coupon_discount',
         'coupon_code',
@@ -86,6 +87,7 @@ class Order extends Model
 
     protected $casts = [
         'due_on' => 'date',
+        'status_since' => 'datetime',
         'subtotal' => 'decimal:2',
         'coupon_discount' => 'decimal:2',
         'shipping_cost' => 'decimal:2',
@@ -98,6 +100,15 @@ class Order extends Model
         'gift_card_refunded' => 'decimal:2',
         'shipping_address' => 'array',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $order) {
+            if ($order->isDirty('status')) {
+                $order->status_since = now();
+            }
+        });
+    }
 
     /**
      * Those that can be counted in the store's present currency: made in it,

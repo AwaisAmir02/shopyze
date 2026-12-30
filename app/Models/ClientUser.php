@@ -24,7 +24,7 @@ class ClientUser extends Authenticatable
         'orders' => ['Orders', 'Orders and appointments, their status and payment'],
         'customers' => ['Customers', 'Customers, their tags, notes and segments, and companies'],
         'coupons' => ['Discounts', 'Coupon codes and gift cards'],
-        'campaigns' => ['Campaigns', 'Emails to all customers or a segment'],
+        'campaigns' => ['Campaigns', 'Emails to all customers or a segment, and automations'],
         'posts' => ['Blog', 'Blog posts'],
         'media' => ['Media library', 'All images of the store'],
         'settings' => ['Settings', 'Shipping and tax'],
