@@ -37,6 +37,7 @@ use App\Http\Controllers\Client\SettingsController;
 use App\Http\Controllers\Client\StaffController;
 use App\Http\Controllers\Client\AppearanceController;
 use App\Http\Controllers\Client\BillingController;
+use App\Http\Controllers\Client\StoreAddressController;
 use App\Http\Controllers\Client\SupportTicketController;
 use App\Http\Controllers\Client\StorefrontSectionController;
 use App\Http\Controllers\Client\TestimonialController;
@@ -46,6 +47,7 @@ use App\Http\Controllers\Client\ThemeController;
 Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('login', [AuthController::class, 'login'])->name('login.submit');
 Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('sign-in/{token}', [AuthController::class, 'signIn'])->middleware('throttle:20,1')->name('sign-in');
 
 // Password reset (guest)
 Route::get('forgot-password', [PasswordResetController::class, 'showLinkRequestForm'])->name('password.request');
@@ -229,6 +231,11 @@ Route::middleware(['auth:client'])->group(function () {
 
         // Countries with their own currency and delivery options
         Route::resource('settings/markets', MarketController::class)->only(['create', 'store', 'edit', 'update', 'destroy'])->names('settings.markets');
+
+        // The store's address and domains of its own
+        Route::put('settings/address', [StoreAddressController::class, 'update'])->middleware('throttle:30,1')->name('settings.address');
+        Route::post('settings/domains', [StoreAddressController::class, 'connect'])->middleware('throttle:10,1')->name('settings.domains.store');
+        Route::delete('settings/domains/{domain}', [StoreAddressController::class, 'disconnect'])->name('settings.domains.destroy');
 
         // Re-check the DNS TXT record of one of the store's custom domains
         Route::post('settings/domains/{domain}/verify', DomainVerificationController::class)

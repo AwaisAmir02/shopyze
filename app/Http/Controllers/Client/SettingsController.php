@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 class SettingsController extends Controller
 {
     /** The screens of the settings: address => name. */
-    public const SECTIONS = ['general' => 'General', 'payments' => 'Payments', 'shipping' => 'Shipping', 'markets' => 'Markets', 'tax' => 'Tax', 'domains' => 'Domains'];
+    public const SECTIONS = ['general' => 'General', 'payments' => 'Payments', 'shipping' => 'Shipping', 'markets' => 'Markets', 'tax' => 'Tax', 'domains' => 'Store address'];
 
     public function index(string $section = 'general')
     {

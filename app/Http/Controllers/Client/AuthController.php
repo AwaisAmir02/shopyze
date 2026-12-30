@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Support\OneTimeSignIn;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -39,6 +40,19 @@ class AuthController extends Controller
         throw ValidationException::withMessages([
             'email' => __('The provided credentials do not match our records.'),
         ]);
+    }
+
+    /** Arriving from signup or from the store's former address, signed in there (OneTimeSignIn). */
+    public function signIn(Request $request, string $token)
+    {
+        $arrival = OneTimeSignIn::use($token, app('tenant'));
+        if (! $arrival) {
+            return redirect()->route('client.login')->with('error', 'That link was used already or is too old. Please log in.');
+        }
+        Auth::guard('client')->login($arrival['user']);
+        $request->session()->regenerate();
+
+        return redirect($arrival['to'])->with('success', $arrival['message']);
     }
 
     /**

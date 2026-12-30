@@ -13,16 +13,3 @@ if (menu) {
         }
     });
 }
-
-// Signup: suggest the store address from the store name.
-const storeName = document.getElementById('store_name');
-const slug = document.getElementById('slug');
-
-storeName?.addEventListener('input', () => {
-    slug.value = storeName.value
-        .toLowerCase()
-        .trim()
-        .replace(/[^\w\s-]/g, '')
-        .replace(/[\s_]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-});

@@ -27,8 +27,8 @@ class TrialTest extends StoreTestCase
     private function signUp(string $slug = 'newshop'): Tenant
     {
         $this->post('http://localhost/signup/' . Plan::first()->id, [
-            'store_name' => 'New Shop', 'slug' => $slug, 'owner_name' => 'Nia', 'owner_email' => "nia@{$slug}.test", 'owner_password' => 'secret-pass',
-        ])->assertSessionHasNoErrors()->assertRedirect("http://{$slug}.localhost/admin/login");
+            'store_name' => ucfirst($slug), 'owner_name' => 'Nia', 'owner_email' => "nia@{$slug}.test", 'owner_password' => 'secret-pass',
+        ])->assertSessionHasNoErrors()->assertRedirectContains("http://{$slug}.localhost/admin/sign-in/");
 
         return Tenant::where('slug', $slug)->firstOrFail();
     }

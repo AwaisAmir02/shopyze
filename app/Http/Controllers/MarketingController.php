@@ -9,6 +9,7 @@ use App\Exceptions\CentralDomainNotConfigured;
 use App\Services\TenantProvisioner;
 use App\Services\Theme\ThemeRegistry;
 use App\Services\Theme\ThemeSales;
+use App\Support\OneTimeSignIn;
 use App\Support\TenantUrl;
 use App\Mail\Marketing\ContactMessage;
 use Illuminate\Http\Request;
@@ -144,16 +145,15 @@ class MarketingController extends Controller
     {
         $request->validate([
             'store_name' => 'required|string|max:255',
-            'slug' => 'required|alpha_dash|unique:tenants,slug|max:255',
             'owner_name' => 'required|string|max:255',
             'owner_email' => 'required|email|unique:client_users,email|max:255',
             'owner_password' => 'required|string|min:8|max:255',
         ]);
 
         try {
-            [$tenant] = app(TenantProvisioner::class)->provision(
+            [$tenant, $owner] = app(TenantProvisioner::class)->provision(
                 storeName: $request->store_name,
-                slug: $request->slug,
+                slug: null,
                 plan: $plan,
                 ownerName: $request->owner_name,
                 ownerEmail: $request->owner_email,
@@ -164,13 +164,12 @@ class MarketingController extends Controller
             // Nothing was created.
             report($e);
             return back()->withInput($request->except('owner_password'))
-                ->withErrors(['slug' => 'Store signup is temporarily unavailable. Please contact support.']);
+                ->withErrors(['store_name' => 'Store signup is temporarily unavailable. Please contact support.']);
         }
 
-        // Scheme/port follow the live request (https in production), never a literal http://
-        $dashboardUrl = TenantUrl::adminLogin($tenant);
-
-        return redirect()->away($dashboardUrl)->with('success', 'Store successfully created! Please log in with your credentials.');
+        // Signed in already, on the store's own address.
+        return redirect()->away(OneTimeSignIn::url($tenant, $owner, 'client.dashboard', [],
+            'Your store is ready. Its address is ' . TenantUrl::primaryHost($tenant) . '. You can change it under Settings → Store address.'));
     }
 
     /** Where store owners start: each store has its own login page, on its own address. */

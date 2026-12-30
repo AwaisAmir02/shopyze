@@ -75,6 +75,13 @@ class CustomDomains
         return "Not verified: the TXT record at {$record} has {$shown}, which does not match this domain's verification value.";
     }
 
+    /** A domain that another store named but never proved to be theirs is free again after a week. */
+    public static function releaseStale(string $host): void
+    {
+        Domain::where('domain', $host)->where('type', Domain::TYPE_CUSTOM)->whereNull('verified_at')->where('created_at', '<', now()->subWeek())
+            ->when(app()->bound('tenant'), fn ($q) => $q->where('tenant_id', '!=', app('tenant')->id))->delete();
+    }
+
     /**
      * Create a pending custom domain for the tenant. $host must already be
      * normalized and validated with rules().

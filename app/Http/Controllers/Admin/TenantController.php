@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use App\Exceptions\CentralDomainNotConfigured;
 use App\Services\TenantProvisioner;
 use App\Services\Domains\CustomDomains;
+use App\Services\Domains\StoreAddress;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 class TenantController extends Controller
@@ -60,7 +61,7 @@ class TenantController extends Controller
 
         $request->validate([
             'name' => 'required|string|max:255',
-            'slug' => 'required|alpha_dash|unique:tenants,slug|max:255',
+            'slug' => ['required', 'alpha_dash', 'max:63', fn ($attribute, $value, $fail) => StoreAddress::isTaken(strtolower((string) $value)) ? $fail('That address is taken or reserved.') : null],
             'plan_id' => 'required|exists:plans,id',
             'owner_name' => 'required|string|max:255',
             'owner_email' => 'required|email|unique:client_users,email|max:255',

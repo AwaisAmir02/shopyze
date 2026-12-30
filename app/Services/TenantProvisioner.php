@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\Domains\StoreAddress;
 use App\Support\DefaultNavigation;
 use App\Support\DefaultPages;
 use App\Mail\Tenants\StoreProvisioned;
@@ -18,6 +19,7 @@ use App\Models\Subscription;
 use App\Models\TaxSetting;
 use App\Models\Tenant;
 use App\Support\TenantUrl;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Role;
@@ -34,6 +36,7 @@ class TenantProvisioner
      * Create the tenant, its subdomain, subscription, owner account and the
      * default catalogue/settings, then email the owner their login link.
      *
+     * @param  string|null  $slug  Null makes one from the store's name.
      * @param  int|null  $trialDays  Start with a free trial this long
      *                               (self-signup), or null for a normal month
      *                               (stores the super admin creates).
@@ -43,7 +46,7 @@ class TenantProvisioner
      */
     public function provision(
         string $storeName,
-        string $slug,
+        ?string $slug,
         Plan $plan,
         string $ownerName,
         string $ownerEmail,
@@ -51,6 +54,11 @@ class TenantProvisioner
         ?int $trialDays = null,
     ): array {
         $centralDomain = TenantUrl::requireCentralDomain();
+        if ($slug === null) {
+            // Two stores of the same name at the same moment: the second one tries the next address.
+            return retry(3, fn () => $this->provision($storeName, StoreAddress::suggest($storeName), $plan, $ownerName, $ownerEmail, $ownerPassword, $trialDays),
+                when: fn ($e) => $e instanceof UniqueConstraintViolationException && ClientUser::withoutGlobalScopes()->where('email', $ownerEmail)->doesntExist());
+        }
         $slug = strtolower($slug);
 
         // Model events (BelongsToTenant) fill tenant_id from the bound tenant;

@@ -1,7 +1,7 @@
 @extends('marketing.layout')
 
 @section('title', 'Create Your Store: ' . $plan->name . ' | GetShopyze')
-@section('description', 'Name your store, choose its address and create your owner account on GetShopyze.')
+@section('description', 'Name your store and create your owner account on GetShopyze.')
 @section('noindex', '1')
 
 @section('content')
@@ -26,15 +26,8 @@
             <legend class="mb-4 font-heading text-lg font-bold">Your store</legend>
             <div>
                 <label for="store_name" class="field-label">Store name</label>
-                <input type="text" id="store_name" name="store_name" required maxlength="255" value="{{ old('store_name') }}" class="field">
-            </div>
-            <div>
-                <label for="slug" class="field-label">Store address</label>
-                <div class="flex">
-                    <input type="text" id="slug" name="slug" required maxlength="255" value="{{ old('slug') }}" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="slug-help" class="field min-w-0 flex-1 rounded-r-none">
-                    <span class="inline-flex max-w-[55%] items-center break-all rounded-r-[0.625rem] border border-l-0 border-[#8b919c] bg-surface px-3 text-sm text-muted">.{{ \App\Support\TenantUrl::centralDomain() }}</span>
-                </div>
-                <p id="slug-help" class="mt-2 text-sm text-muted">Letters, numbers and hyphens. This address stays with your store.</p>
+                <input type="text" id="store_name" name="store_name" required maxlength="255" value="{{ old('store_name') }}" aria-describedby="store-help" class="field">
+                <p id="store-help" class="mt-2 text-sm text-muted">We make your store's address from it. You can change the address later, or connect a domain of your own on a plan that includes it.</p>
             </div>
         </fieldset>
 
