@@ -109,7 +109,7 @@ class ProductController extends Controller
                 $copy->images()->create($image->only(['path', 'sort_order']));
             }
             foreach ($product->variants()->with('images')->orderBy('id')->get() as $variant) {
-                $new = $copy->variants()->create($variant->only($variant->getFillable()));
+                $new = $copy->variants()->create(['sku' => null] + $variant->only($variant->getFillable()));
                 foreach ($variant->images as $image) {
                     $new->images()->create($image->only(['path', 'sort_order']));
                 }
@@ -326,6 +326,14 @@ class ProductController extends Controller
             'variant_stocks' => 'nullable|array',
             'variant_ids' => 'nullable|array',
             'variant_types' => 'nullable|array',
+            'variant_skus' => 'nullable|array',
+            'variant_skus.*' => ['nullable', 'string', 'max:255', 'distinct:ignore_case', function ($attribute, $value, $fail) use ($product) {
+                $isTaken = Product::where('sku', $value)->when($product, fn ($q) => $q->whereKeyNot($product->id))->exists()
+                    || ProductVariant::where('sku', $value)->whereHas('product', fn ($q) => $q->when($product, fn ($q) => $q->whereKeyNot($product->id)))->exists();
+                if ($isTaken) {
+                    $fail("Another product already uses the SKU {$value}.");
+                }
+            }],
             'variant_types.*' => ['nullable', Rule::in(ProductVariant::TYPES)],
             // Each row's images: one field, one path per line (rows are positional arrays).
             'variant_images' => 'nullable|array',
@@ -353,6 +361,7 @@ class ProductController extends Controller
             'compare_at_price.gt' => 'The compare-at price is the price before the sale, so it must be higher than the price.',
             'slug.regex' => 'The URL may only contain lowercase letters, numbers and single hyphens (e.g. wool-scarf).',
             'staff_ids.required' => 'Choose who does this service.',
+            'variant_skus.*.distinct' => 'Two variants have the same SKU.',
             'slug.unique' => 'Another product already uses this URL.',
         ]);
     }
@@ -398,7 +407,7 @@ class ProductController extends Controller
                 'option_type' => $type,
                 'price_adjustment' => $request->input("variant_prices.$index") ?? 0.00,
                 'stock_qty' => $request->input("variant_stocks.$index") ?? 0,
-            ];
+            ] + ($request->has('variant_skus') ? ['sku' => trim((string) $request->input("variant_skus.$index")) ?: null] : []);
 
             $variant = $existing->get((int) $request->input("variant_ids.$index"));
             if ($variant && ! in_array($variant->id, $keep, true)) {

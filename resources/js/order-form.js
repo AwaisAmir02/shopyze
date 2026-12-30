@@ -3,10 +3,12 @@
  * products are looked up and added as lines, the server works out the totals.
  *   <form data-order-form data-quote="url"> [data-lookup="url"] [data-lines='[…]'] [data-total="tax"] …
  */
+import { initCounter } from './counter';
+
 const money = (value) => (Math.round(value * 100) / 100).toFixed(2);
 
 /** A search box with suggestions: <div data-lookup="url"><input type="search"><div data-found hidden></div></div> */
-function initLookup(box, choose) {
+function initLookup(box, choose, offline = () => null) {
     const input = box.querySelector('input');
     const panel = box.querySelector('[data-found]');
     let timer, request;
@@ -18,28 +20,32 @@ function initLookup(box, choose) {
         try {
             const response = await fetch(`${box.dataset.lookup}?${new URLSearchParams({ q: input.value.trim() })}`, { signal, headers: { Accept: 'application/json' } });
             if (!response.ok) return close();
-            const found = await response.json();
-            panel.replaceChildren(...found.map((entry) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'block w-full text-left px-4 py-2 hover:bg-surface focus:bg-surface focus:outline-none';
-                const about = document.createElement('span');
-                about.className = 'block text-xs text-muted';
-                about.textContent = entry.about;
-                button.append(entry.label, about);
-                button.addEventListener('click', () => {
-                    choose(entry);
-                    input.value = '';
-                    close();
-                    input.focus();
-                });
-                return button;
-            }));
-            if (!found.length) panel.innerHTML = '<p class="px-4 py-3 text-muted">Nothing found.</p>';
-            panel.hidden = false;
+            show(await response.json());
         } catch (error) {
-            if (!signal.aborted) close();
+            const found = signal.aborted ? null : offline(input.value.trim());
+            if (found) show(found);
+            else if (!signal.aborted) close();
         }
+    };
+    const show = (found) => {
+        panel.replaceChildren(...found.map((entry) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'block w-full text-left px-4 py-2 hover:bg-surface focus:bg-surface focus:outline-none';
+            const about = document.createElement('span');
+            about.className = 'block text-xs text-muted';
+            about.textContent = entry.about;
+            button.append(entry.label, about);
+            button.addEventListener('click', () => {
+                choose(entry);
+                input.value = '';
+                close();
+                input.focus();
+            });
+            return button;
+        }));
+        if (!found.length) panel.innerHTML = '<p class="px-4 py-3 text-muted">Nothing found.</p>';
+        panel.hidden = false;
     };
 
     input.addEventListener('input', () => {
@@ -62,7 +68,7 @@ function initLookup(box, choose) {
 function initOrderForm(form) {
     const list = form.querySelector('[data-lines]');
     const template = form.querySelector('[data-line-template]');
-    let next = 0, timer, request;
+    let next = 0, timer, request, counter = null;
 
     const rows = () => [...list.querySelectorAll('[data-line]')];
     const field = (row, name) => row.querySelector(`[data-field="${name}"]`);
@@ -77,7 +83,7 @@ function initOrderForm(form) {
             const response = rows().length ? await fetch(form.dataset.quote, { method: 'POST', signal, body: data, headers: { Accept: 'application/json' } }) : null;
             showTotals(response?.ok ? await response.json() : null);
         } catch (error) {
-            if (!signal.aborted) showTotals(null);
+            if (!signal.aborted) showTotals(counter && rows().length ? counter.totals(rows().map((row) => field(row, 'qty').value * field(row, 'price').value)) : null);
         }
     };
     const refresh = () => {
@@ -113,7 +119,12 @@ function initOrderForm(form) {
     });
     form.addEventListener('input', refresh);
     form.addEventListener('change', refresh);
-    initLookup(form.querySelector('[data-find-product]'), add);
+    const clear = () => {
+        list.replaceChildren();
+        refresh();
+    };
+    if (form.dataset.offline) counter = initCounter(form, { add, clear, count: () => rows().length });
+    initLookup(form.querySelector('[data-find-product]'), add, (text) => counter?.find(text));
     const customers = form.querySelector('[data-find-customer]');
     if (customers) {
         initLookup(customers, ({ fill }) => {

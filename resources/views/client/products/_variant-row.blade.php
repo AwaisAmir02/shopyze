@@ -1,5 +1,5 @@
 {{--
-    One variant row. Param: $v = [id, name, type, value, price, stock].
+    One variant row. Param: $v = [id, name, type, value, price, stock, sku].
     A "color" row stores a hex value (#rrggbb), picked with the swatch.
 --}}
 @php($isColor = ($v['type'] ?? 'text') === 'color')
@@ -42,6 +42,9 @@
             Remove
         </button>
     </div>
+    <label class="sm:col-span-6 flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">SKU or barcode number (optional)
+        <input type="text" name="variant_skus[]" maxlength="255" value="{{ $v['sku'] ?? '' }}" class="w-56 px-3 py-1.5 border border-field rounded-lg text-xs font-normal text-ink bg-white focus:outline-none focus:ring-2 focus:ring-accent-deep">
+    </label>
     <div class="sm:col-span-6 flex flex-wrap items-center gap-2" data-variant-images>
         <textarea name="variant_images[]" data-variant-images-input class="hidden" aria-hidden="true" tabindex="-1">{{ implode("\n", $variantImages) }}</textarea>
         <span class="text-xs font-semibold text-muted">Images <span class="font-normal text-muted">(optional, shown when this option is chosen)</span></span>

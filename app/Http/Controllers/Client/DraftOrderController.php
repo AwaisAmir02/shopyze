@@ -160,11 +160,12 @@ class DraftOrderController extends Controller
     /** Products to put in the order: every variant is a line of its own. */
     public function products(Request $request)
     {
-        $found = Product::search($this->filterText($request, 'q'))->with('images', 'variants')->orderBy('name')->limit(10)->get();
+        $products = Product::with('images', 'variants')->orderBy('name')->limit(10);
+        if (($sku = $this->filterText($request, 'sku')) !== '') {
+            return response()->json(OrderForm::offers($products->where(fn ($q) => $q->where('sku', $sku)->orWhereRelation('variants', 'sku', $sku))->get()));
+        }
 
-        return response()->json($found->flatMap(fn ($product) => ($product->variants->isEmpty() ? collect([null]) : $product->variants)->map(
-            fn ($variant) => OrderForm::line(Bag::line($product, $variant, 1)) + ['stock' => $product->isService() ? 'Service' : Bag::stock($product, $variant) . ' in stock']
-        ))->map(fn ($line) => $line + ['about' => Currency::format($line['price']) . " · {$line['stock']}"])->values());
+        return response()->json(OrderForm::offers($products->search($this->filterText($request, 'q'))->get()));
     }
 
     /** Customers to write the order for. */

@@ -16,6 +16,8 @@
         </div>
         @if($order->needsDelivery())
         <a href="{{ route('client.orders.packing-slip', $order) }}" target="_blank" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface text-center">Packing slip</a>
+        @elseif($order->source === \App\Models\Order::IN_PERSON)
+        <a href="{{ route('client.orders.receipt', [$order, 'print' => 1]) }}" target="_blank" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface text-center">Print receipt</a>
         @endif
     </div>
 

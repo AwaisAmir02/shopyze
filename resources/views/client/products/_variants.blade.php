@@ -7,13 +7,13 @@
     if (is_array(old('variant_names'))) {
         $rows = collect(old('variant_names'))->map(fn ($name, $i) => [
             'id' => old("variant_ids.$i"), 'name' => $name, 'type' => old("variant_types.$i", 'text'),
-            'value' => old("variant_values.$i"), 'price' => old("variant_prices.$i"), 'stock' => old("variant_stocks.$i"),
+            'value' => old("variant_values.$i"), 'price' => old("variant_prices.$i"), 'stock' => old("variant_stocks.$i"), 'sku' => old("variant_skus.$i"),
             'images' => preg_split('/\R/', (string) old("variant_images.$i")),
         ])->all();
     } else {
         $rows = collect($variants)->map(fn ($var) => [
             'id' => $var->id, 'name' => $var->name, 'type' => $var->option_type ?? 'text',
-            'value' => $var->value, 'price' => $var->price_adjustment, 'stock' => $var->stock_qty,
+            'value' => $var->value, 'price' => $var->price_adjustment, 'stock' => $var->stock_qty, 'sku' => $var->sku,
             'images' => $var->images->pluck('path')->all(),
         ])->all();
     }

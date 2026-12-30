@@ -9,7 +9,7 @@
 @endphp
 
 @section('content')
-<form action="{{ route('client.orders.in-person.store') }}" method="POST" data-order-form data-quote="{{ route('client.orders.quote', [], false) }}" class="max-w-5xl mx-auto space-y-6">
+<form action="{{ route('client.orders.in-person.store') }}" method="POST" data-order-form data-quote="{{ route('client.orders.quote', [], false) }}" data-offline="{{ route('client.orders.in-person.data', [], false) }}" data-money="{{ \App\Support\Currency::prefix() }}" class="max-w-5xl mx-auto space-y-6">
     @csrf
     <input type="hidden" name="key" value="{{ $key }}">
     <div>
@@ -20,13 +20,28 @@
     @if($last)
         <div role="status" class="px-5 py-4 bg-emerald-50 border border-emerald-100 rounded-2xl text-sm text-emerald-900 flex flex-wrap items-center justify-between gap-2">
             <span>Sale recorded: <strong>{{ $last->money($last->total) }}</strong>, {{ strtolower(\App\Models\Order::PAYMENT_METHODS[$last->payment_method]) }}.</span>
-            <a href="{{ route('client.orders.show', $last) }}" class="font-semibold underline">Order #{{ $last->order_number }}</a>
+            <span class="flex items-center gap-4">
+                <a href="{{ route('client.orders.show', $last) }}" class="font-semibold underline">Order #{{ $last->order_number }}</a>
+                <a href="{{ route('client.orders.receipt', [$last, 'print' => 1]) }}" target="_blank" class="px-3 py-1.5 bg-white border border-emerald-200 rounded-lg font-semibold">Print receipt</a>
+            </span>
         </div>
     @endif
     @include('client.partials.form-errors')
+    <div data-sales hidden role="status" class="px-5 py-4 bg-amber-50 border border-amber-200 rounded-2xl text-sm text-amber-950 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <p data-sales-text class="font-semibold"></p>
+            <button type="button" data-sales-send class="px-3 py-1.5 bg-white border border-amber-200 rounded-lg font-semibold">Send now</button>
+        </div>
+        <ul data-sales-list class="divide-y divide-amber-200"></ul>
+    </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white border border-line rounded-2xl p-6">
+                <label for="scan" class="block text-sm font-semibold text-ink">Scan a barcode, or type a SKU and press Enter</label>
+                <input type="text" id="scan" data-scan autofocus autocomplete="off" maxlength="255" class="{{ $input }} font-mono">
+                <p data-scan-text role="status" class="mt-1 text-xs text-muted">Works with any scanner that types like a keyboard. The number is looked up among the SKUs of your products and variants.</p>
+            </div>
             @include('client.orders.lines', ['lines' => \App\Services\Orders\OrderForm::typedLines(old('lines')) ?? []])
 
             <details class="bg-white border border-line rounded-2xl p-6" @if(old('name') || old('email') || old('phone') || old('note')) open @endif>
@@ -64,7 +79,7 @@
                 <select name="country_code" id="country_code" class="{{ $input }}">
                     <option value="{{ $none }}" @selected($tax === $none)>No tax on top of the prices</option>
                     @foreach($taxes as $code => $rate)
-                        <option value="{{ $code }}" @selected($tax === $code)>{{ $code }}: {{ (float) $rate }}%</option>
+                        <option value="{{ $code }}" data-rate="{{ (float) $rate }}" @selected($tax === $code)>{{ $code }}: {{ (float) $rate }}%</option>
                     @endforeach
                 </select>
             </div>

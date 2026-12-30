@@ -96,6 +96,7 @@ Route::middleware(['auth:client'])->group(function () {
         Route::post('orders/quote', [DraftOrderController::class, 'quote'])->name('orders.quote');
         Route::get('orders/in-person', [InPersonSaleController::class, 'create'])->name('orders.in-person');
         Route::post('orders/in-person', [InPersonSaleController::class, 'store'])->name('orders.in-person.store');
+        Route::get('orders/in-person/data', [InPersonSaleController::class, 'data'])->name('orders.in-person.data');
         Route::resource('orders/drafts', DraftOrderController::class)->except('show')->names('orders.drafts');
 
         Route::post('orders/{order}/returns', [OrderReturnController::class, 'store'])->name('orders.returns.store');
@@ -106,6 +107,7 @@ Route::middleware(['auth:client'])->group(function () {
         Route::post('orders/bulk', [OrderController::class, 'bulk'])->name('orders.bulk');
         Route::post('orders/packing-slips', [OrderController::class, 'packingSlips'])->name('orders.packing-slips');
         Route::get('orders/{order}/packing-slip', [OrderController::class, 'packingSlip'])->name('orders.packing-slip');
+        Route::get('orders/{order}/receipt', [OrderController::class, 'receipt'])->name('orders.receipt');
         Route::patch('orders/{order}/note', [OrderController::class, 'note'])->name('orders.note');
         Route::resource('orders', OrderController::class)->only(['index', 'show', 'update']);
         Route::patch('orders/{order}/refund', [OrderController::class, 'refund'])->name('orders.refund');

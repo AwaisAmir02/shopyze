@@ -52,6 +52,7 @@ class Order extends Model
         'customer_id',
         'order_number',
         'source',
+        'sale_key',
         'currency_code',
         'base_currency',
         'exchange_rate',

@@ -19,6 +19,7 @@ class ProductVariant extends Model
         'product_id',
         'name',
         'value',
+        'sku',
         'option_type',
         'price_adjustment',
         'stock_qty',

@@ -58,7 +58,7 @@
                         <tr class="border-b border-line break-inside-avoid">
                             <td class="py-3"><span class="block w-4 h-4 border border-field rounded-sm"></span></td>
                             <td class="py-3 font-semibold">{{ $item->label() }}</td>
-                            <td class="py-3 font-mono text-xs">{{ $item->product?->sku }}</td>
+                            <td class="py-3 font-mono text-xs">{{ $item->variant?->sku ?: $item->product?->sku }}</td>
                             <td class="py-3 text-right font-bold">{{ $item->qty }}</td>
                         </tr>
                     @endforeach

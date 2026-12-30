@@ -177,6 +177,12 @@ class OrderController extends Controller
         return view('client.orders.packing-slip', ['orders' => $orders->load('customer', 'items.product', 'items.variant')]);
     }
 
+    /** For the narrow paper of a receipt printer. */
+    public function receipt(Request $request, Order $order)
+    {
+        return view('client.orders.receipt', ['order' => $order->load('customer', 'items.product', 'items.variant'), 'print' => $request->boolean('print')]);
+    }
+
     /** What the store writes down for itself. */
     public function note(Request $request, Order $order)
     {

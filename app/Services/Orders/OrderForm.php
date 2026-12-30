@@ -4,6 +4,7 @@ namespace App\Services\Orders;
 
 use App\Models\Product;
 use App\Services\Checkout\Bag;
+use App\Support\Currency;
 use Illuminate\Validation\ValidationException;
 
 /** The product lines of the forms where the store makes an order itself (resources/js/order-form.js). */
@@ -51,6 +52,26 @@ final class OrderForm
     {
         return ['label' => $line['name'] . ($line['variant_name'] ? " ({$line['variant_name']})" : ''), 'price' => round((float) $line['price'], 2)]
             + array_intersect_key($line, array_flip(['product_id', 'variant_id', 'qty', 'image']));
+    }
+
+    /**
+     * What can be put in an order: every variant is a line of its own.
+     *
+     * @param iterable<Product> $products with images and variants
+     * @return list<array{label: string, price: float, product_id: int, variant_id: ?int, qty: int, image: string, skus: list<string>, about: string}>
+     */
+    public static function offers(iterable $products): array
+    {
+        $offers = [];
+        foreach ($products as $product) {
+            foreach ($product->variants->isEmpty() ? [null] : $product->variants as $variant) {
+                $line = self::line(Bag::line($product, $variant, 1));
+                $stock = $product->isService() ? 'Service' : Bag::stock($product, $variant) . ' in stock';
+                $offers[] = $line + ['skus' => [(string) $variant?->sku, (string) $product->sku], 'about' => Currency::format($line['price']) . " · {$stock}"];
+            }
+        }
+
+        return $offers;
     }
 
     /** What was typed when the form comes back with a mistake; null when nothing was, or it can't be read. */
