@@ -124,11 +124,27 @@
                     <h3 class="font-bold text-ink">Payment</h3>
                     @include('client.orders.payment-status')
                 </div>
-                @if($order->payment_method)
+                @foreach($order->payments as $payment)
+                    @if($payment->status === \App\Services\Payments\PaymentStatus::Paid || $payment->refunded_amount > 0)
+                        <p class="text-sm text-muted mt-3">Paid online: <strong class="text-ink">{{ $order->money($payment->amount) }}</strong>{{ $payment->refunded_amount > 0 ? ', of which ' . $order->money($payment->refunded_amount) . ' went back' : '' }} <span class="block text-xs font-mono break-all">{{ $payment->reference }}</span></p>
+                    @endif
+                    @if($payment->problem)<p class="mt-3 p-3 bg-rose-50 border border-rose-100 rounded-lg text-xs text-rose-800">{{ $payment->problem }} <span class="font-mono break-all">{{ $payment->reference }}</span></p>@endif
+                @endforeach
+                @if($order->status === 'cancelled' && $order->refundableCash() > 0 && \App\Services\Orders\OnlinePayments::refundable($order))
+                    <form action="{{ route('client.orders.refund', $order) }}" method="POST" class="mt-4 space-y-3" onsubmit="return confirm('Give {{ $order->money($order->refundableCash()) }} back to the customer?')">
+                        @csrf
+                        @method('PATCH')
+                        <label class="flex items-center gap-2 text-xs text-ink"><input type="checkbox" name="by_hand" value="1" class="h-4 w-4 accent-ink"> I already gave it back myself</label>
+                        <button type="submit" class="w-full py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-semibold rounded-lg">Refund {{ $order->money($order->refundableCash()) }}</button>
+                    </form>
+                @endif
+                @if($order->awaitsOnlinePayment())
+                    <p class="text-sm text-muted mt-3">The customer chose to pay online and hasn't yet. Don't send it before it is paid{{ $order->status === 'pending' ? '; it is cancelled by itself if that takes more than ' . \App\Services\Orders\OnlinePayments::HOLD_HOURS . ' hours' : '' }}.</p>
+                @elseif($order->payment_method && $order->payment_method !== \App\Models\Order::ONLINE)
                     <p class="text-sm text-muted mt-3">{{ \App\Models\Order::PAYMENT_METHODS[$order->payment_method] ?? $order->payment_method }}, at the counter.</p>
                 @endif
                 @if($order->payment_status !== 'paid' && $order->status !== 'cancelled')
-                    <p class="text-sm text-muted mt-3">Collect <strong class="text-ink">{{ $order->money($order->amountDue()) }}</strong> {{ $order->shipping_method === \App\Models\Order::PICKUP || ! $order->needsDelivery() ? 'in cash' : 'in cash on delivery' }}, then mark the order as paid.</p>
+                    <p class="text-sm text-muted mt-3">{{ $order->awaitsOnlinePayment() ? 'Or collect' : 'Collect' }} <strong class="text-ink">{{ $order->money($order->amountDue()) }}</strong> {{ $order->shipping_method === \App\Models\Order::PICKUP || ! $order->needsDelivery() ? 'in cash' : 'in cash on delivery' }}, then mark the order as paid.</p>
                     <form action="{{ route('client.orders.paid', $order) }}" method="POST" class="mt-4">
                         @csrf
                         @method('PATCH')

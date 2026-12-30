@@ -6,15 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\ShippingMethod;
 use App\Models\TaxSetting;
 use App\Models\ActivityLog;
+use App\Services\Payments\SafepayGateway;
 use App\Support\Currency;
+use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 
 class SettingsController extends Controller
 {
     /** The screens of the settings: address => name. */
-    public const SECTIONS = ['general' => 'General', 'shipping' => 'Shipping', 'tax' => 'Tax', 'domains' => 'Domains'];
+    public const SECTIONS = ['general' => 'General', 'payments' => 'Payments', 'shipping' => 'Shipping', 'tax' => 'Tax', 'domains' => 'Domains'];
 
     public function index(string $section = 'general')
     {
@@ -25,6 +28,48 @@ class SettingsController extends Controller
             'domains' => app('tenant')->domains()->orderByRaw("type = 'custom'")->orderBy('id')->get(),
             'isOwner' => (bool) auth('client')->user()?->hasRole('Owner'),
         ]);
+    }
+
+    /** The store's own Safepay account (owner only). */
+    public function payments(Request $request, Http $http)
+    {
+        abort_unless(auth('client')->user()?->isOwner(), 403, 'Only the store owner can change this.');
+
+        $tenant = app('tenant');
+        $saved = $tenant->payment_keys ?? [];
+        $rule = fn (string $key) => [empty($saved[$key]) ? 'required' : 'nullable', 'string', 'max:500', 'regex:/^\S+$/'];
+        $data = $request->validate([
+            'environment' => 'required|in:sandbox,production',
+            'api_key' => $rule('api_key'), 'secret_key' => $rule('secret_key'), 'webhook_secret' => $rule('webhook_secret'),
+        ], ['*.regex' => 'A key has no spaces. Copy it again.'], ['api_key' => 'public key', 'webhook_secret' => 'webhook shared secret']);
+        if ($saved && $data['environment'] !== $saved['environment'] && (empty($data['api_key']) || empty($data['secret_key']) || empty($data['webhook_secret']))) {
+            throw ValidationException::withMessages(['environment' => 'Sandbox and live have different keys. Enter all three.']);
+        }
+        $keys = array_filter($data) + $saved;
+
+        try {
+            $isKnown = (new SafepayGateway($http, $keys))->acceptsKeys();
+        } catch (\Throwable $e) {
+            report($e);
+            throw ValidationException::withMessages(['secret_key' => 'Safepay could not be reached to check the keys. Please try again in a moment.']);
+        }
+        if (! $isKnown) {
+            throw ValidationException::withMessages(['secret_key' => 'Safepay does not accept this secret key. Check that it is the ' . ($keys['environment'] === 'production' ? 'live' : 'sandbox') . ' one.']);
+        }
+        $tenant->forceFill(['payment_keys' => $keys])->save();
+        ActivityLog::log('settings.payments', 'Saved the Safepay keys (' . $keys['environment'] . ')', $tenant);
+
+        return redirect()->route('client.settings.index', 'payments')->with('success', $keys['environment'] === 'production'
+            ? 'Saved. Shoppers can now pay online.' : 'Saved. While you are signed in here, you can try it at your own checkout.');
+    }
+
+    public function removePayments()
+    {
+        abort_unless(auth('client')->user()?->isOwner(), 403, 'Only the store owner can change this.');
+        app('tenant')->forceFill(['payment_keys' => null])->save();
+        ActivityLog::log('settings.payments', 'Removed the Safepay keys', app('tenant'));
+
+        return redirect()->route('client.settings.index', 'payments')->with('success', 'Online payment is off.');
     }
 
     /** The store's display currency (owner only). Prices are not converted. */

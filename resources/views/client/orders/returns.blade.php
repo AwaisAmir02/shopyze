@@ -54,7 +54,12 @@
                     </div>
                     <label class="flex items-center gap-2 text-sm text-ink"><input type="checkbox" name="restock" value="1" checked class="h-4 w-4 accent-ink"> Put the items back in stock</label>
                     <button type="submit" class="px-4 py-2 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-lg">{{ $order->refundable() > 0 ? 'Mark as refunded' : 'Complete the return' }}</button>
+                    @if(\App\Services\Orders\OnlinePayments::refundable($order))
+                        <label class="flex items-center gap-2 text-sm text-ink"><input type="checkbox" name="by_hand" value="1" class="h-4 w-4 accent-ink"> I already gave the money back myself</label>
+                        <p class="text-xs text-muted">This order was paid online: Safepay sends the money back to the customer, unless you tick this.</p>
+                    @else
                     <p class="text-xs text-muted">Hand the money back yourself; this writes it down and takes it off your revenue.</p>
+                    @endif
                 </form>
             @endif
         </section>

@@ -2,6 +2,7 @@
 
 namespace App\Services\Orders;
 
+use App\Exceptions\RefundRefused;
 use App\Mail\Orders\ReturnUpdated;
 use App\Models\ActivityLog;
 use App\Models\GiftCard;
@@ -19,6 +20,10 @@ use Illuminate\Validation\ValidationException;
  */
 final class Returns
 {
+    public function __construct(private OnlinePayments $payments)
+    {
+    }
+
     /**
      * @param array<int|string, mixed> $wanted order item id => how many go back
      * @throws ValidationException
@@ -63,13 +68,14 @@ final class Returns
 
     /**
      * Ends an approved return. $amount 0 is fine: nothing was paid, or the
-     * goods were exchanged.
+     * goods were exchanged. What was paid online goes back through Safepay,
+     * unless the store gave it back itself ($byHand).
      *
      * @throws ValidationException
      */
-    public function refund(OrderReturn $return, float $amount, bool $restock): bool
+    public function refund(OrderReturn $return, float $amount, bool $restock, bool $byHand = false): bool
     {
-        return $this->move($return, OrderReturn::APPROVED, function (OrderReturn $return, Order $order) use ($amount, $restock) {
+        return $this->move($return, OrderReturn::APPROVED, function (OrderReturn $return, Order $order) use ($amount, $restock, $byHand) {
             if ($order->status === 'cancelled' && $amount > 0) {
                 throw ValidationException::withMessages(['refund_amount' => 'This order was cancelled, so it has nothing to refund.']);
             }
@@ -92,6 +98,15 @@ final class Returns
                 }
             }
             $return->update(['status' => OrderReturn::REFUNDED, 'refund_amount' => $amount, 'restocked' => $restock]);
+
+            // Last: nothing after it may fail once the money is on its way.
+            if ($cash > 0 && $payment = OnlinePayments::refundable($order)) {
+                try {
+                    $this->payments->refund($order, $payment, $cash, $byHand);
+                } catch (RefundRefused $e) {
+                    throw ValidationException::withMessages(['refund_amount' => $e->getMessage() . ' Nothing was changed here. If you gave the money back another way, tick that box.']);
+                }
+            }
         });
     }
 

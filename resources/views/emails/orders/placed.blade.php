@@ -41,6 +41,9 @@
                     <tr><td style="padding:2px 0; color:#5c655e;">Paid with your gift card</td><td style="padding:2px 0; text-align:right;">-{{ $order->money($order->gift_card_amount) }}</td></tr>
                 @endif
             </table>
+            @if($order->payment_status === 'paid' && $order->payment_method === \App\Models\Order::ONLINE)
+                <p style="font-size:13px; margin:16px 0 0;">We received your online payment of <strong>{{ $order->money($order->amountDue()) }}</strong>.</p>
+            @endif
             @if($order->payment_status === 'pending')
                 @if($order->shipping_method === \App\Models\Order::PICKUP)
                     <p style="font-size:13px; margin:16px 0 0;">Please pay <strong>{{ $order->money($order->amountDue()) }}</strong> in cash when you collect your order.</p>

@@ -107,6 +107,7 @@ Route::middleware(['auth:client'])->group(function () {
         Route::get('orders/{order}/packing-slip', [OrderController::class, 'packingSlip'])->name('orders.packing-slip');
         Route::patch('orders/{order}/note', [OrderController::class, 'note'])->name('orders.note');
         Route::resource('orders', OrderController::class)->only(['index', 'show', 'update']);
+        Route::patch('orders/{order}/refund', [OrderController::class, 'refund'])->name('orders.refund');
         Route::patch('orders/{order}/paid', [OrderController::class, 'markPaid'])->name('orders.paid');
 
         // Appointments
@@ -162,6 +163,8 @@ Route::middleware(['auth:client'])->group(function () {
         Route::get('settings/{section?}', [SettingsController::class, 'index'])->whereIn('section', array_keys(SettingsController::SECTIONS))->name('settings.index');
         Route::put('settings/shipping', [SettingsController::class, 'shipping'])->name('settings.shipping');
         Route::put('settings/tax', [SettingsController::class, 'tax'])->name('settings.tax');
+        Route::put('settings/payments', [SettingsController::class, 'payments'])->name('settings.payments');
+        Route::delete('settings/payments', [SettingsController::class, 'removePayments'])->name('settings.payments.remove');
         Route::put('settings/currency', [SettingsController::class, 'currency'])->name('settings.currency');
         Route::put('settings/currencies', [SettingsController::class, 'currencies'])->name('settings.currencies');
     });

@@ -34,7 +34,7 @@ class OrderReturnController extends Controller
     public function refund(Request $request, OrderReturn $return)
     {
         $data = $request->validate(['refund_amount' => 'required|numeric|min:0|max:99999999', 'restock' => 'nullable|boolean']);
-        $done = $this->returns->refund($return, round((float) $data['refund_amount'], 2), $request->boolean('restock'));
+        $done = $this->returns->refund($return, round((float) $data['refund_amount'], 2), $request->boolean('restock'), $request->boolean('by_hand'));
 
         return $this->back($return->order_id, 'Return completed.', $done);
     }

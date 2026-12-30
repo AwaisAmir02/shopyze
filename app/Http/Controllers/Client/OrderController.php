@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Client\Concerns\ListsRecords;
 use App\Exceptions\OrderStatusRefused;
+use App\Exceptions\RefundRefused;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\DraftOrder;
 use App\Models\Order;
 use App\Models\OrderReturn;
+use App\Services\Orders\OnlinePayments;
 use App\Services\Orders\OrderStatus;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
@@ -87,7 +89,7 @@ class OrderController extends Controller
      */
     public function show(Order $order)
     {
-        $order->load(['customer', 'items.product.images', 'items.variant', 'giftCard', 'returns', 'booking.product']);
+        $order->load(['customer', 'items.product.images', 'items.variant', 'giftCard', 'returns', 'booking.product', 'payments']);
         $order->returns->each->setRelation('order', $order);
 
         return view('client.orders.show', [
@@ -119,11 +121,7 @@ class OrderController extends Controller
             }
         }
 
-        $previousPayment = $order->payment_status;
-        $order->update(['payment_status' => $request->payment_status]);
-        if ($previousPayment !== $order->payment_status) {
-            ActivityLog::log('order.payment_changed', "Order #{$order->order_number} payment: {$previousPayment} → {$order->payment_status}", $order);
-        }
+        $isPaymentSet = $order->setPayment($request->payment_status);
 
         try {
             OrderStatus::change($order, $request->status);
@@ -131,7 +129,9 @@ class OrderController extends Controller
             return redirect()->route('client.orders.show', $order)->with('error', $e->getMessage());
         }
 
-        return redirect()->route('client.orders.show', $order)->with('success', 'Order updated successfully.');
+        $back = redirect()->route('client.orders.show', $order)->with('success', 'Order updated successfully.');
+
+        return $isPaymentSet ? $back : $back->with('error', 'This order was paid online, so it stays paid. To give the money back, use a return, or cancel the order and refund it.');
     }
 
     /** The same status for the orders ticked in the list. */
@@ -189,6 +189,19 @@ class OrderController extends Controller
         return redirect()->route('client.orders.show', $order)->with('success', 'Note saved.');
     }
 
+    /** Gives the online payment of a cancelled order back. */
+    public function refund(Request $request, Order $order, OnlinePayments $payments)
+    {
+        $byHand = $request->boolean('by_hand');
+        try {
+            $payments->refundCancelled($order, $byHand);
+        } catch (RefundRefused $e) {
+            return redirect()->route('client.orders.show', $order)->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('client.orders.show', $order)->with('success', $byHand ? 'The refund is written down.' : 'The money goes back to the customer. Their bank can take a few days.');
+    }
+
     /** The store received the cash for this order. Leaves the order's own status alone. */
     public function markPaid(Order $order)
     {
@@ -197,10 +210,7 @@ class OrderController extends Controller
         if ($order->status === 'cancelled') {
             return $back->with('error', 'This order was cancelled, so there is nothing to collect.');
         }
-        if ($order->payment_status !== 'paid') {
-            ActivityLog::log('order.payment_changed', "Order #{$order->order_number} payment: {$order->payment_status} → paid", $order);
-            $order->update(['payment_status' => 'paid']);
-        }
+        $order->setPayment('paid');
 
         return $back->with('success', 'Order marked as paid.');
     }

@@ -13,6 +13,9 @@ class Tenant extends Model
         static::created(fn (self $tenant) => Location::defaultOf($tenant->id));
     }
 
+    /** Never part of what is sent to a browser. */
+    protected $hidden = ['payment_keys'];
+
     protected $fillable = [
         'name',
         'currency_code',
@@ -65,6 +68,7 @@ class Tenant extends Model
     protected $casts = [
         'banner_images' => 'array',
         'currencies' => 'array',
+        'payment_keys' => 'encrypted:array',
         'theme_settings' => 'array',
         'announcement_bar_enabled' => 'boolean',
         'offer_marquee_enabled' => 'boolean',

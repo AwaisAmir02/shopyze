@@ -27,7 +27,8 @@ class SafepayGateway implements PaymentGateway
     /** States of a payment whose money went back in full. */
     private const GIVEN_BACK = ['TRACKER_REFUNDED', 'TRACKER_VOIDED', 'TRACKER_REVERSED'];
 
-    public function __construct(private Http $http)
+    /** @param array<string, string>|null $keys of a store's own account (environment, api_key, secret_key, webhook_secret); null for ours, in config/safepay.php */
+    public function __construct(private Http $http, private ?array $keys = null)
     {
     }
 
@@ -108,11 +109,42 @@ class SafepayGateway implements PaymentGateway
         }
     }
 
-    /** @return string|null why Safepay refused, or null when the money went back */
-    private function giveBack(string $path, array $body): ?string
+    /** Whether Safepay knows the secret key. */
+    public function acceptsKeys(): bool
     {
-        $unclear = "Safepay gave no clear answer, so the money may or may not have gone back. Press Refund again in a few minutes: the payment is checked first, so it is never refunded twice.";
+        try {
+            $this->token();
+        } catch (RequestException $e) {
+            if (in_array($e->response->status(), [400, 401, 403, 404], true)) {
+                return false;
+            }
+            throw $e;
+        }
 
+        return true;
+    }
+
+    /** Part of a payment. Unlike a whole one it can't be checked before a second try, so an unclear answer is for a person. */
+    public function refundPart(string $reference, string $amount, string $currency): void
+    {
+        $state = $this->payment($reference)['state'];
+        if (! in_array($state, ['TRACKER_ENDED', 'TRACKER_PARTIAL_REFUND'], true)) {
+            throw new RefundRefused("Safepay can't refund this payment: its state there is {$state}.");
+        }
+        $refused = $this->giveBack('/order/payments/v3/' . rawurlencode($reference) . '/refund', ['currency' => $currency, 'amount' => $this->minorUnits($amount)],
+            ['TRACKER_PARTIAL_REFUND', ...self::GIVEN_BACK], 'Safepay gave no clear answer, so the money may or may not have gone back. Look at the payment in your Safepay dashboard before you try again.');
+        if ($refused !== null) {
+            throw new RefundRefused("Safepay refused the refund ({$refused}). Part of a payment can be refunded once it was sent for settlement, which happens daily.");
+        }
+    }
+
+    /**
+     * @param list<string> $done the states that mean it worked
+     * @return string|null why Safepay refused, or null when the money went back
+     */
+    private function giveBack(string $path, array $body, array $done = self::GIVEN_BACK,
+        string $unclear = 'Safepay gave no clear answer, so the money may or may not have gone back. Press Refund again in a few minutes: the payment is checked first, so it is never refunded twice.'): ?string
+    {
         try {
             $state = data_get($this->call('POST', $path, $body, $this->token()), 'data.tracker.state');
         } catch (RequestException $e) {
@@ -126,13 +158,13 @@ class SafepayGateway implements PaymentGateway
             throw new RefundRefused($unclear);
         }
 
-        return in_array($state, self::GIVEN_BACK, true) ? null : throw new RefundRefused($unclear);
+        return in_array($state, $done, true) ? null : throw new RefundRefused($unclear);
     }
 
     public function webhook(Request $request): GatewayEvent
     {
         // Without a secret anyone could compute the signature.
-        $secret = config('safepay.webhook_secret') ?: throw new InvalidWebhook('Safepay webhooks are not set up.');
+        $secret = $this->value('webhook_secret') ?: throw new InvalidWebhook('Safepay webhooks are not set up.');
         $signature = strtolower(trim((string) $request->header('X-SFPY-SIGNATURE')));
         if (! hash_equals(hash_hmac('sha512', $request->getContent(), $secret), $signature)) {
             throw new InvalidWebhook('Wrong signature.');
@@ -229,6 +261,12 @@ class SafepayGateway implements PaymentGateway
 
     private function config(string $key): string
     {
-        return config("safepay.{$key}") ?: throw new RuntimeException('Set SAFEPAY_' . strtoupper($key) . ' to take payments through Safepay.');
+        return $this->value($key) ?: throw new RuntimeException('Set SAFEPAY_' . strtoupper($key) . ' to take payments through Safepay.');
+    }
+
+    /** A store's missing key is never replaced by ours. */
+    private function value(string $key): ?string
+    {
+        return $this->keys === null ? config("safepay.{$key}") : ($this->keys[$key] ?? null);
     }
 }

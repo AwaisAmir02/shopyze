@@ -10,6 +10,7 @@ use App\Http\Controllers\Storefront\CustomerAuthController;
 use App\Http\Controllers\Storefront\CustomerController;
 use App\Http\Controllers\Storefront\OrderReturnController;
 use App\Http\Controllers\Storefront\PasswordResetController;
+use App\Http\Controllers\Storefront\PaymentController;
 use App\Http\Controllers\Storefront\NewsletterController;
 use App\Http\Controllers\Storefront\PageController;
 use App\Http\Controllers\Storefront\BlogController;
@@ -44,6 +45,11 @@ Route::post('/checkout/coupon/remove', [CheckoutController::class, 'removeCoupon
 Route::post('/checkout/gift-card', [CheckoutController::class, 'applyGiftCard'])->middleware('throttle:20,10,gift-card')->name('checkout.gift-card');
 Route::post('/checkout/gift-card/remove', [CheckoutController::class, 'removeGiftCard'])->name('checkout.gift-card.remove');
 Route::post('/checkout/place', [CheckoutController::class, 'placeOrder'])->name('checkout.place');
+// Paying an order online that has been placed
+Route::get('/checkout/pay/{orderNumber}', [PaymentController::class, 'show'])->name('checkout.pay');
+Route::post('/checkout/pay/{orderNumber}', [PaymentController::class, 'start'])->middleware('throttle:20,10,pay')->name('checkout.pay.start');
+Route::post('/checkout/pay/{orderNumber}/cash', [PaymentController::class, 'cash'])->middleware('throttle:20,10,pay')->name('checkout.pay.cash');
+Route::get('/checkout/paid/{orderNumber}', [PaymentController::class, 'returned'])->middleware('throttle:60,10,paid')->name('checkout.paid');
 Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, 'confirmation'])->name('checkout.confirmation');
 
 // Merchant-editable CMS pages (App\Models\Page), any slug the store creates

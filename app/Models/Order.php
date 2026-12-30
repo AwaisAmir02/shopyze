@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Exceptions\OrderStatusRefused;
 use App\Services\Orders\OrderWriter;
+use App\Services\Payments\PaymentStatus;
 use App\Support\Search;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
@@ -29,6 +30,9 @@ class Order extends Model
 
     /** An appointment for a service (Booking). */
     public const BOOKING = 'booking';
+
+    /** The payment method of an order that is, or is to be, paid at checkout. */
+    public const ONLINE = 'online';
 
     public const PAYMENT_METHODS = ['cash' => 'In cash', 'card' => 'By card'];
 
@@ -103,6 +107,39 @@ class Order extends Model
     public function returns(): HasMany
     {
         return $this->hasMany(OrderReturn::class)->latest('id');
+    }
+
+    /** Tries to pay it online. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(OrderPayment::class);
+    }
+
+    public function awaitsOnlinePayment(): bool
+    {
+        return $this->payment_method === self::ONLINE && $this->payment_status !== 'paid' && $this->status !== 'cancelled';
+    }
+
+    /**
+     * The payment as somebody at the store says it is. What was paid online
+     * stays paid, also when their page was opened before the money came in.
+     */
+    public function setPayment(string $status): bool
+    {
+        $before = $this->payment_status;
+        if ($status === $before) {
+            return true;
+        }
+        $isPaidOnline = $this->payment_method === self::ONLINE && $this->payments()->where('status', PaymentStatus::Paid)->exists();
+        if ($isPaidOnline) {
+            return false;
+        }
+        // Paid in another way after all.
+        $method = $this->payment_method === self::ONLINE && $status === 'paid' ? null : $this->payment_method;
+        $this->update(['payment_status' => $status, 'payment_method' => $method]);
+        ActivityLog::log('order.payment_changed', "Order #{$this->order_number} payment: {$before} → {$status}", $this);
+
+        return true;
     }
 
     public function giftCard(): BelongsTo

@@ -31,6 +31,9 @@ interface PaymentGateway
      */
     public function refund(string $reference, string $amount, string $currency): void;
 
+    /** Give part of a payment back. @throws RefundRefused */
+    public function refundPart(string $reference, string $amount, string $currency): void;
+
     /**
      * Read a webhook call, after checking that this gateway really sent it.
      *

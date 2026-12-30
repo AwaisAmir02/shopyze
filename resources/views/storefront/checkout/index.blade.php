@@ -7,7 +7,7 @@
     <!-- Header -->
     <div class="border-b border-slate-100 pb-4">
         <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Checkout</h1>
-        <p class="mt-1 text-sm text-slate-500 font-medium">Tell us where to deliver. You pay in cash when your order arrives.</p>
+        <p class="mt-1 text-sm text-slate-500 font-medium">Tell us where to deliver. {{ $payOnline ? 'Pay online now, or in cash when your order arrives.' : 'You pay in cash when your order arrives.' }}</p>
     </div>
 
     @if ($errors->any())
@@ -112,8 +112,19 @@
                     <h3 class="text-base font-bold text-slate-900 border-b border-slate-50 pb-2">4. Payment</h3>
 
                     <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs">
+                        @if($payOnline)
+                            <div class="space-y-3">
+                                @foreach(['cash' => ['Cash on Delivery', 'Pay in cash when your order arrives.'], 'online' => ['Pay online now', 'By card or wallet, on the secure page of Safepay.' . (app('tenant')->payment_keys['environment'] === 'production' ? '' : ' Test mode: shoppers do not see this.')]] as $way => [$label, $text])
+                                    <label class="flex items-start gap-3 cursor-pointer">
+                                        <input type="radio" name="payment" value="{{ $way }}" @checked(old('payment', 'cash') === $way) class="mt-0.5 h-4 w-4 text-indigo-600">
+                                        <span><span class="font-bold text-slate-800 block">{{ $label }}</span> <span class="text-slate-500 block mt-0.5">{{ $text }}</span></span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        @else
                         <span class="font-bold text-slate-800 block">Cash on Delivery</span>
                         <p class="text-slate-500 mt-1">Pay in cash when your order arrives.</p>
+                        @endif
                         {{-- Also here: on phones the order summary comes after the button. --}}
                         <div class="flex justify-between text-sm font-black text-slate-900 border-t border-slate-200 mt-3 pt-3">
                             <span>Total to Pay:</span>

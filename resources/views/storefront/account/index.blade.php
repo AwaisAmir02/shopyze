@@ -61,6 +61,9 @@
                                 @foreach($o->returns as $return)
                                     <span class="block text-xs text-slate-500 mt-1.5">Return {{ $return->status }}{{ $return->refund_amount > 0 ? ': ' . $o->money($return->refund_amount) : '' }}</span>
                                 @endforeach
+                                @if($o->awaitsOnlinePayment())
+                                    <a href="{{ route('storefront.checkout.pay', $o->order_number) }}" class="block text-xs font-semibold text-indigo-600 hover:text-indigo-800 mt-1.5">Pay now</a>
+                                @endif
                                 @if($o->customerMayReturn())
                                     <a href="{{ route('storefront.account.return', $o->id) }}" class="block text-xs font-semibold text-indigo-600 hover:text-indigo-800 mt-1.5">Request a return</a>
                                 @endif

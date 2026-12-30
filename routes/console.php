@@ -13,5 +13,6 @@ Artisan::command('inspire', function () {
 Schedule::command('subscriptions:expire')->hourly()->withoutOverlapping();
 // If the server kills a run, the next ones wait half an hour for it, not a day.
 Schedule::command('payments:check')->everyTenMinutes()->withoutOverlapping(30);
+Schedule::command('orders:check-payments')->everyTenMinutes()->withoutOverlapping(30);
 Schedule::command('checkouts:prune')->dailyAt('03:30');
 Schedule::command('payments:check --paid')->dailyAt('04:00'); // refunds we were not told about

@@ -19,12 +19,14 @@ use App\Mail\Orders\OrderPlaced;
 use App\Plugins\StorePlugins;
 use App\Services\Checkout\AbandonedCheckouts;
 use App\Services\Checkout\CartTotals;
+use App\Services\Orders\OnlinePayments;
 use App\Services\Orders\OrderWriter;
 use App\Services\Storefront\ShopEvent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class CheckoutController extends Controller
@@ -61,6 +63,7 @@ class CheckoutController extends Controller
             // What the shopper sees now is what they agree to (placeOrder()).
             session()->put('gift_card.balance', $giftCard->remaining_balance);
         }
+        $payOnline = OnlinePayments::isOffered(app('tenant'));
         $shippingMethods = ShippingMethod::all();
         $country = old('country_code', Currency::country());
         $totals = CartTotals::of($cart, $shippingMethods->firstWhere('id', old('shipping_method_id')) ?? $shippingMethods->first(),
@@ -68,6 +71,7 @@ class CheckoutController extends Controller
 
         return view('storefront.checkout.index', compact(
             'cart',
+            'payOnline',
             'coupon',
             'couponProblem',
             'giftCard',
@@ -188,12 +192,13 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Place the order. It is paid in cash on delivery, so it starts unpaid
-     * and the store marks it paid when the money arrives.
+     * Place the order. It starts unpaid: cash is marked paid by the store when
+     * it arrives, an online payment when Safepay confirms it.
      */
-    public function placeOrder(Request $request, StorePlugins $plugins, AbandonedCheckouts $abandoned)
+    public function placeOrder(Request $request, StorePlugins $plugins, AbandonedCheckouts $abandoned, OnlinePayments $payments)
     {
         $request->validate([
+            'payment' => ['nullable', Rule::in(OnlinePayments::isOffered(app('tenant')) ? ['cash', 'online'] : ['cash'])],
             'email' => 'required|email|max:255',
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:30',
@@ -269,6 +274,7 @@ class CheckoutController extends Controller
                     'currency_code' => Currency::current(),
                     // Nothing to collect when the gift card covers it all.
                     'payment_status' => $card && $totals->due <= 0 ? 'paid' : 'pending',
+                    'payment_method' => $request->input('payment') === 'online' && $totals->due > 0 ? Order::ONLINE : null,
                     'shipping_address' => OrderWriter::address($request->name, $request->address, $request->country_code, $request->phone),
                 ], $cart);
 
@@ -299,13 +305,27 @@ class CheckoutController extends Controller
         $abandoned->ordered($order, $request->email);
 
         $order->loadMissing('customer');
-        if ($order->customer?->email) {
+        // One that is paid online is confirmed once it is paid.
+        if ($order->customer?->email && ! $order->awaitsOnlinePayment()) {
             Mail::to($order->customer->email)->send(new OrderPlaced($order, app('tenant')));
         }
 
         if ($newAccountWithPassword) {
             auth('customer')->login($order->customer);
             $request->session()->regenerate();
+        }
+
+        if ($order->awaitsOnlinePayment()) {
+            if ($accountNote) {
+                session()->flash('error', $accountNote);
+            }
+            try {
+                return redirect()->away($payments->start($order, route('storefront.checkout.paid', $order->order_number)));
+            } catch (\Throwable $e) {
+                report($e);
+
+                return redirect()->route('storefront.checkout.pay', $order->order_number)->with('error', 'The payment page could not be opened. Please try again in a moment.');
+            }
         }
 
         $redirect = redirect()->route('storefront.checkout.confirmation', $order->order_number)
@@ -349,6 +369,9 @@ class CheckoutController extends Controller
     {
         $order = Order::where('order_number', $orderNumber)->firstOrFail();
         abort_unless($this->maySee($order), 404);
+        if ($order->awaitsOnlinePayment() && ! auth('client')->check()) {
+            return redirect()->route('storefront.checkout.pay', $orderNumber);
+        }
 
         return view('storefront.checkout.confirmation', compact('order'));
     }
