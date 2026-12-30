@@ -35,6 +35,9 @@
             @case('textarea')
                 <textarea id="{{ $id }}" name="{{ $name }}" rows="3" class="{{ $control }}">{{ $value }}</textarea>
                 @break
+            @case('code')
+                <textarea id="{{ $id }}" name="{{ $name }}" rows="10" spellcheck="false" autocapitalize="off" dir="ltr" class="{{ $control }} font-mono leading-relaxed">{{ $value }}</textarea>
+                @break
             @case('select')
                 <select id="{{ $id }}" name="{{ $name }}" class="{{ $control }}">
                     @foreach($field['options'] as $option => $label)

@@ -70,7 +70,7 @@ class AppServiceProvider extends ServiceProvider
 
         // The store's theme, for the pages that write its colors and fonts.
         // A theme preview passes its own.
-        View::composer(['layouts.storefront', 'storefront.suspended'], function ($view) {
+        View::composer(['layouts.storefront', 'storefront.suspended', 'storefront.partials.custom-html-frame'], function ($view) {
             if (isset($view->getData()['theme'])) {
                 return;
             }

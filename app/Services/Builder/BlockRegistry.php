@@ -37,6 +37,7 @@ class BlockRegistry
         Blocks\NewsletterBlock::class,
         Blocks\BlogPostsBlock::class,
         Blocks\MapBlock::class,
+        Blocks\CustomHtmlBlock::class,
         Blocks\DividerBlock::class,
         Blocks\SeoBlock::class,
     ];
