@@ -20,6 +20,7 @@
         ],
         'Catalog' => [
             $me->mayUse('products') ? ['Products', 'client.products.index', 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4', 'client.products.*'] : null,
+            $me->mayUse('products') ? ['Purchase Orders', 'client.purchase-orders.index', 'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm10 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z', ['client.purchase-orders.*', 'client.suppliers.*']] : null,
             $me->mayUse('products') ? ['Locations', 'client.locations.index', 'M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11zm0-8.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z', 'client.locations.*'] : null,
             $me->mayUse('products') ? ['Categories', 'client.categories.index', 'M4 6h16M4 12h16M4 18h7', 'client.categories.*'] : null,
             $me->mayUse('products') ? ['Reviews', 'client.reviews.index', 'M12 4l2.4 5 5.6.8-4 3.9.9 5.5L12 16.6 7.1 19.2l.9-5.5-4-3.9 5.6-.8L12 4z', 'client.reviews.*'] : null,

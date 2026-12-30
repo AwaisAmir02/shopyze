@@ -23,6 +23,8 @@ use App\Http\Controllers\Client\PasswordResetController;
 use App\Http\Controllers\Client\DashboardController;
 use App\Http\Controllers\Client\ProductController;
 use App\Http\Controllers\Client\ProductReviewController;
+use App\Http\Controllers\Client\PurchaseOrderController;
+use App\Http\Controllers\Client\SupplierController;
 use App\Http\Controllers\Client\ProductSubscriptionController;
 use App\Http\Controllers\Client\CampaignController;
 use App\Http\Controllers\Client\CategoryController;
@@ -84,6 +86,11 @@ Route::middleware(['auth:client'])->group(function () {
         Route::get('products/goods', [ProductController::class, 'goods'])->name('products.goods');
         Route::post('products/bulk', [ProductController::class, 'bulk'])->name('products.bulk');
         Route::resource('products', ProductController::class)->except(['show']);
+
+        // Bought from suppliers
+        Route::resource('purchase-orders', PurchaseOrderController::class)->except('show');
+        Route::patch('purchase-orders/{purchase_order}/status', [PurchaseOrderController::class, 'status'])->name('purchase-orders.status');
+        Route::resource('suppliers', SupplierController::class)->only(['index', 'store', 'update', 'destroy']);
 
         // Where the goods are
         Route::resource('locations', LocationController::class)->only(['index', 'store', 'update', 'destroy']);

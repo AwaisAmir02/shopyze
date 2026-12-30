@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Order;
+use App\Services\Inventory\LowStock;
 use App\Services\Reports\SalesReport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ class DashboardController extends Controller
                 'awaiting_payment' => Order::where('payment_status', 'pending')->where('status', '!=', 'cancelled')->inStoreCurrency()->sum(DB::raw(Order::STORE_MONEY_SQL)),
                 'pending_orders' => Order::where('status', 'pending')->count(),
             ],
+            'lowStock' => auth('client')->user()->mayUse('products') ? LowStock::of(app('tenant')->id, 8) : collect(),
             'recentOrders' => Order::with('customer')->orderBy('created_at', 'desc')->limit(5)->get(),
         ]);
     }

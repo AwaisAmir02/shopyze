@@ -151,8 +151,11 @@ class ProductController extends Controller
     /** Products to put in a bundle or a purchase order: those with a stock, every variant a line of its own. */
     public function goods(Request $request)
     {
-        return response()->json(OrderForm::offers(Product::with('images', 'variants')->where('product_type', Product::PHYSICAL)
-            ->whereKeyNot($request->integer('except'))->search($this->filterText($request, 'q'))->orderBy('name')->limit(10)->get()));
+        $offers = OrderForm::offers(Product::with('images', 'variants')->where('product_type', Product::PHYSICAL)
+            ->whereKeyNot($request->integer('except'))->search($this->filterText($request, 'q'))->orderBy('name')->limit(10)->get());
+        $costs = PurchaseOrderController::lastCosts(array_column($offers, 'product_id'));
+
+        return response()->json(array_map(fn ($offer) => $offer + ['cost' => $costs["{$offer['product_id']}_{$offer['variant_id']}"] ?? ''], $offers));
     }
 
     /** One action for the products ticked in the list. */

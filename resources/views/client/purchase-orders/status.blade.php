@@ -1,0 +1,1 @@
+<span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ ['draft' => 'bg-surface text-muted', 'ordered' => 'bg-amber-50 text-amber-800', 'received' => 'bg-emerald-50 text-emerald-700'][$order->status] }}">{{ \App\Models\PurchaseOrder::STATUSES[$order->status] }}</span>

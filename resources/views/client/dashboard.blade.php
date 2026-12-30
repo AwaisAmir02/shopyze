@@ -83,6 +83,27 @@
         </div>
 
         @endif
+        @if($lowStock->isNotEmpty())
+        <!-- Low stock -->
+        <div class="bg-white border border-line rounded-2xl p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-lg font-bold text-ink">Low Stock</h2>
+                <a href="{{ route('client.purchase-orders.create', ['goods' => $lowStock->map(fn ($good) => "{$good->product->id}_{$good->variant?->id}")->join(',')]) }}" class="text-xs font-semibold text-accent-text hover:text-ink">Order all of these</a>
+            </div>
+            <p class="text-xs text-muted mb-4">{{ \App\Services\Inventory\LowStock::LIMIT }} or fewer left for sale, the scarcest first</p>
+            <ul class="divide-y divide-line">
+                @foreach($lowStock as $good)
+                    <li class="py-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                        <a href="{{ route('client.products.stock', $good->product) }}" class="flex-1 min-w-40 font-semibold text-ink break-words hover:underline">{{ $good->label }}</a>
+                        <span class="whitespace-nowrap font-bold {{ $good->qty > 0 ? 'text-amber-800' : 'text-rose-700' }}">{{ $good->qty > 0 ? "{$good->qty} left" : 'Sold out' }}</span>
+                        @if($good->coming)<span class="whitespace-nowrap text-xs text-muted">{{ $good->coming }} on the way</span>@endif
+                        <a href="{{ route('client.purchase-orders.create', ['goods' => "{$good->product->id}_{$good->variant?->id}"]) }}" aria-label="Order more {{ $good->label }}" class="px-3 py-1.5 border border-line text-ink text-xs font-semibold rounded-lg hover:bg-surface whitespace-nowrap">Order more</a>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+        @endif
+
         @if($me->mayUse('orders'))
         <!-- Recent Orders -->
         <div class="bg-white border border-line rounded-2xl p-6">
