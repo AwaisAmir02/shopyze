@@ -98,6 +98,17 @@
                 @endif
 
                 <p class="text-sm text-slate-500 leading-relaxed pt-2">{{ $product->description }}</p>
+
+                @if($product->isBundle())
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700">
+                        <h2 class="font-bold text-slate-900">In this bundle</h2>
+                        <ul class="mt-2 space-y-1">
+                            @foreach($product->bundleItems->filter->isThere() as $item)
+                                <li class="break-words">{{ $item->qty }} × @if($item->product->status === 'active')<a href="{{ route('storefront.catalog.show', $item->product->slug) }}" class="font-semibold text-slate-900 underline hover:no-underline">{{ $item->label() }}</a>@else{{ $item->label() }}@endif</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
             </div>
 
             @if($product->isService())

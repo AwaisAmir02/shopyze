@@ -93,9 +93,7 @@ final class Returns
             $order->update(['refunded_amount' => $order->refunded_amount + $cash, 'gift_card_refunded' => $order->gift_card_refunded + $credit]);
 
             if ($restock) {
-                foreach (OrderWriter::inOrder(array_map(fn ($line) => $line['item']->only('product_id', 'variant_id') + ['qty' => $line['qty']], $return->lines())) as $line) {
-                    OrderWriter::moveStock($line, $line['qty'], $order->location_id);
-                }
+                OrderWriter::putBack(array_map(fn ($line) => $line['item']->only('product_id', 'variant_id', 'components') + ['name' => $line['item']->label(), 'qty' => $line['qty']], $return->lines()), $order->location_id);
             }
             $return->update(['status' => OrderReturn::REFUNDED, 'refund_amount' => $amount, 'restocked' => $restock]);
 

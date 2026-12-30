@@ -8,7 +8,7 @@ import { initCounter } from './counter';
 const money = (value) => (Math.round(value * 100) / 100).toFixed(2);
 
 /** A search box with suggestions: <div data-lookup="url"><input type="search"><div data-found hidden></div></div> */
-function initLookup(box, choose, offline = () => null) {
+export function initLookup(box, choose, offline = () => null) {
     const input = box.querySelector('input');
     const panel = box.querySelector('[data-found]');
     let timer, request;
@@ -18,7 +18,7 @@ function initLookup(box, choose, offline = () => null) {
         request?.abort();
         const { signal } = (request = new AbortController());
         try {
-            const response = await fetch(`${box.dataset.lookup}?${new URLSearchParams({ q: input.value.trim() })}`, { signal, headers: { Accept: 'application/json' } });
+            const response = await fetch(`${box.dataset.lookup}${box.dataset.lookup.includes('?') ? '&' : '?'}${new URLSearchParams({ q: input.value.trim() })}`, { signal, headers: { Accept: 'application/json' } });
             if (!response.ok) return close();
             show(await response.json());
         } catch (error) {

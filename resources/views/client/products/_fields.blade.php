@@ -45,6 +45,19 @@
                     </fieldset>
                 </div>
 
+                <!-- Bundle: what is in it -->
+                <div data-show-when="product_type=bundle" class="sm:col-span-2 space-y-3 p-4 bg-surface border border-line rounded-xl [&[hidden]]:hidden">
+                    <div>
+                        <h3 class="text-sm font-semibold text-ink">What is in the bundle</h3>
+                        <p class="text-xs text-muted">Shoppers buy it as one item, at the price below. Each sale takes these products out of stock, and it is out of stock as soon as one of them is.</p>
+                    </div>
+                    @if($product?->isBundle() && $product->bundleItems->contains(fn ($item) => ! $item->isThere()))
+                        <p class="p-3 bg-rose-50 border border-rose-200 rounded-lg text-sm text-rose-800">Something in this bundle was deleted or changed since: {{ $product->bundleItems->reject->isThere()->map->label()->join(', ') }}. It can't be sold until you choose again and save.</p>
+                    @endif
+                    @include('client.partials.goods-list', ['name' => 'bundle_items', 'except' => $product?->id, 'lines' => old('_token') ? \App\Services\Inventory\GoodsList::typed(old('bundle_items'))
+                        : ($product?->bundleItems->filter->isThere()->values()->map(fn ($item) => $item->only('product_id', 'variant_id', 'qty') + ['label' => $item->label()]) ?? [])])
+                </div>
+
                 <!-- Category -->
                 <div>
                     <label for="category_id" class="block text-sm font-semibold text-ink">Category</label>
@@ -100,7 +113,7 @@
                 </div>
 
                 <!-- Subscription -->
-                <div data-show-when="product_type=physical">
+                <div data-show-when="product_type=physical,bundle">
                     <label for="repeat_months" class="block text-sm font-semibold text-ink">Sell as a subscription</label>
                     <select name="repeat_months" id="repeat_months" aria-describedby="repeat-help" class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm bg-white">
                         <option value="">No</option>

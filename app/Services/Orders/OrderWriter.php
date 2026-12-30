@@ -28,17 +28,10 @@ final class OrderWriter
     public static function lockStock(array $cart, ?int $locationId = null): array
     {
         $short = [];
-        foreach (self::inOrder($cart) as $line) {
-            if (self::isService($line)) {
-                continue;
-            }
-            $available = max(0, (int) self::stockRow($line, $locationId)?->qty);
-            if ($available < (int) $line['qty']) {
-                $short[] = [
-                    'label' => $line['name'] . (! empty($line['variant_name']) ? " ({$line['variant_name']})" : ''),
-                    'available' => $available,
-                    'wanted' => (int) $line['qty'],
-                ];
+        foreach (self::goods($cart) as $good) {
+            $available = max(0, (int) self::stockRow($good, $locationId)?->qty);
+            if ($available < $good['qty']) {
+                $short[] = ['label' => $good['label'], 'available' => $available, 'wanted' => $good['qty']];
             }
         }
 
@@ -50,9 +43,9 @@ final class OrderWriter
     {
         $order = Order::create($order + ['location_id' => Location::defaultOf(app('tenant')->id)->id, 'order_number' => 'ORD-' . strtoupper(Str::random(8)), 'status' => 'pending', 'payment_status' => 'pending']);
         foreach ($cart as $line) {
-            $order->items()->create(['product_id' => $line['product_id'], 'variant_id' => $line['variant_id'], 'qty' => $line['qty'], 'price' => $line['price']]);
-            self::moveStock($line, -$line['qty'], $order->location_id);
+            $order->items()->create(['product_id' => $line['product_id'], 'variant_id' => $line['variant_id'], 'qty' => $line['qty'], 'price' => $line['price'], 'components' => self::components($line)]);
         }
+        self::takeOut($cart, $order->location_id);
 
         return $order;
     }
@@ -69,26 +62,58 @@ final class OrderWriter
         return Customer::firstOrCreate(['email' => strtolower($email)], ['name' => $name, 'phone' => $phone, 'password' => Str::random(40)]);
     }
 
-    /** Takes goods out of stock (less than 0) or puts them back: at the location of the order, or else the default one. */
-    public static function moveStock(array $line, int $by, ?int $locationId = null): void
+    /** Takes the goods of these lines out of stock, at the location of the order or else the default one. */
+    public static function takeOut(array $lines, ?int $locationId = null): void
     {
-        if (! self::isService($line)) {
-            self::stockRow($line, $locationId)?->increment('qty', $by);
+        foreach (self::goods($lines) as $good) {
+            self::stockRow($good, $locationId)?->decrement('qty', $good['qty']);
         }
     }
 
-    /** Lines in the one order in which stock is locked, so that two orders of the same goods don't wait for each other. */
-    public static function inOrder(array $lines): array
+    public static function putBack(array $lines, ?int $locationId = null): void
     {
-        usort($lines, fn ($a, $b) => [(int) $a['product_id'], (int) $a['variant_id']] <=> [(int) $b['product_id'], (int) $b['variant_id']]);
-
-        return $lines;
+        foreach (self::goods($lines) as $good) {
+            self::stockRow($good, $locationId)?->increment('qty', $good['qty']);
+        }
     }
 
-    /** Services have no stock. */
-    private static function isService(array $line): bool
+    /** What is in a bundle now, as an order remembers it; null for any other product. */
+    private static function components(array $line): ?array
     {
-        return Product::whereKey($line['product_id'])->where('product_type', Product::SERVICE)->exists();
+        $product = Product::find($line['product_id']);
+
+        return $product?->isBundle()
+            ? $product->bundleItems()->with('product', 'variant')->get()->map(fn ($item) => $item->only('product_id', 'variant_id', 'qty') + ['name' => $item->label()])->all()
+            : null;
+    }
+
+    /**
+     * What the lines take from the shelves: every good once, a bundle as the
+     * products in it, nothing for a service. In the one order in which stock
+     * is locked, so that two orders of the same goods don't wait for each other.
+     *
+     * @param array $lines of a bag, or of an order with the "components" it remembers
+     * @return list<array{product_id: ?int, variant_id: ?int, qty: int, label: string}>
+     */
+    private static function goods(array $lines): array
+    {
+        $services = Product::whereIn('id', array_column($lines, 'product_id'))->where('product_type', Product::SERVICE)->pluck('id')->all();
+        $goods = [];
+        foreach ($lines as $line) {
+            if (in_array((int) $line['product_id'], $services, true)) {
+                continue;
+            }
+            $name = ($line['name'] ?? '') . (! empty($line['variant_name']) ? " ({$line['variant_name']})" : '');
+            $parts = array_key_exists('components', $line) ? $line['components'] : self::components($line);
+            foreach ($parts === null ? [$line] : $parts as $part) {
+                $key = (int) $part['product_id'] . '_' . (int) $part['variant_id'];
+                $goods[$key] ??= ['product_id' => $part['product_id'], 'variant_id' => $part['variant_id'], 'qty' => 0, 'label' => $parts === null ? $name : "{$part['name']} (in {$name})"];
+                $goods[$key]['qty'] += $part['qty'] * ($parts === null ? 1 : $line['qty']);
+            }
+        }
+        usort($goods, fn ($a, $b) => [(int) $a['product_id'], (int) $a['variant_id']] <=> [(int) $b['product_id'], (int) $b['variant_id']]);
+
+        return $goods;
     }
 
     /** The number of a line's product or variant at the location, held until the transaction ends; null when it is gone. */

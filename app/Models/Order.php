@@ -274,16 +274,14 @@ class Order extends Model
         $lines = $this->items()->with('product.variants', 'variant')->get()
             // The variant was removed since: there is nothing left to count.
             ->reject(fn ($item) => $item->variant_id === null && $item->product?->variants->isNotEmpty())
-            ->map(fn ($item) => ['product_id' => $item->product_id, 'variant_id' => $item->variant_id, 'name' => $item->label(), 'qty' => $item->qty - ($sentBack[$item->id] ?? 0)])
+            ->map(fn ($item) => ['product_id' => $item->product_id, 'variant_id' => $item->variant_id, 'name' => $item->label(), 'components' => $item->components, 'qty' => $item->qty - ($sentBack[$item->id] ?? 0)])
             ->filter(fn ($line) => $line['qty'] > 0)->values()->all();
 
         if (! $cancelled && $short = OrderWriter::lockStock($lines, $this->location_id)) {
             throw new OrderStatusRefused('It stays cancelled, because there is not enough in stock: '
                 . implode(', ', array_map(fn ($line) => "{$line['label']} (needs {$line['wanted']}, has {$line['available']})", $short)) . '.');
         }
-        foreach (OrderWriter::inOrder($lines) as $line) {
-            OrderWriter::moveStock($line, $cancelled ? $line['qty'] : -$line['qty'], $this->location_id);
-        }
+        $cancelled ? OrderWriter::putBack($lines, $this->location_id) : OrderWriter::takeOut($lines, $this->location_id);
         $this->update(['stock_returned_at' => $cancelled ? now() : null]);
         if ($lines) {
             ActivityLog::log('order.stock', "Order #{$this->order_number}: items " . ($cancelled ? 'back in stock' : 'taken from stock again'), $this);

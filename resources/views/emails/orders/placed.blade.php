@@ -21,6 +21,7 @@
                             {{ $item->product->name ?? 'Product' }}
                             @if($item->variant) <span style="color:#5c655e;">({{ $item->variant->name }}: {{ $item->variant->value }})</span> @endif
                             <span style="color:#5c655e;"> &times; {{ $item->qty }}</span>
+                            @foreach($item->contents() as $part)<br><span style="color:#5c655e; font-size:12px;">{{ $part }}</span>@endforeach
                         </td>
                         <td style="padding:8px 0; border-bottom:1px solid #eceee7; text-align:right;">{{ $order->money($item->price * $item->qty) }}</td>
                     </tr>

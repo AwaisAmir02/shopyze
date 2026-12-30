@@ -54,7 +54,7 @@ final class Stock
         });
     }
 
-    private static function label(Product $product, ?ProductVariant $variant): string
+    public static function label(Product $product, ?ProductVariant $variant): string
     {
         return $product->name . ($variant ? " ({$variant->name}: {$variant->value})" : '');
     }

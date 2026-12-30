@@ -100,6 +100,8 @@
                             <td class="px-6 py-4">
                                 @if($p->isService())
                                     <span class="text-muted whitespace-nowrap">Service · {{ \App\Support\StoreTime::length($p->duration_minutes) }}</span>
+                                @elseif($p->isBundle())
+                                    <span class="whitespace-nowrap {{ $p->stock_qty <= 5 ? 'text-rose-600 font-bold' : 'text-muted' }}">Bundle · {{ $p->stock_qty }} left</span>
                                 @elseif($p->stock_qty <= 5)
                                     <a href="{{ route('client.products.stock', $p) }}" class="text-rose-600 font-bold hover:underline">{{ $p->stock_qty }} left</a>
                                 @else

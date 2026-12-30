@@ -6,6 +6,7 @@ use App\Http\Controllers\Client\Concerns\ListsRecords;
 use App\Http\Controllers\Controller;
 use App\Support\TenantRule;
 use App\Models\Product;
+use App\Models\BundleItem;
 use App\Models\OrderItem;
 use App\Models\Category;
 use App\Models\ProductImage;
@@ -13,12 +14,15 @@ use App\Models\ProductVariant;
 use App\Models\StockLevel;
 use App\Models\ActivityLog;
 use App\Services\Catalog\ProductCsv;
+use App\Services\Inventory\GoodsList;
 use App\Services\Media\MediaLibrary;
+use App\Services\Orders\OrderForm;
 use App\Support\Csv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
@@ -29,6 +33,8 @@ class ProductController extends Controller
     private const SORTS = ['name' => 'name', 'price' => 'price', 'added' => 'created_at'];
 
     public const MAX_IMAGES = 20;
+
+    private const MAX_IN_BUNDLE = 20;
     public const MAX_VARIANT_IMAGES = 10;
 
     /**
@@ -105,6 +111,7 @@ class ProductController extends Controller
             $copy = $product->replicate(['rating_avg', 'rating_count'])->fill(['name' => $name, 'slug' => Product::uniqueSlug($name), 'sku' => $this->copySku($product), 'status' => 'inactive', 'stock_qty' => $product->stock_qty]);
             $copy->save();
             $copy->staff()->sync($product->staff->modelKeys());
+            $copy->bundleItems()->createMany($product->bundleItems->map->only('product_id', 'variant_id', 'qty')->all());
             foreach ($product->images as $image) {
                 $copy->images()->create($image->only(['path', 'sort_order']));
             }
@@ -141,6 +148,13 @@ class ProductController extends Controller
             ->with('error', "Your current subscription plan ({$plan->name}) limits you to a maximum of {$plan->max_products} products. Please contact Super Admin to upgrade.");
     }
 
+    /** Products to put in a bundle or a purchase order: those with a stock, every variant a line of its own. */
+    public function goods(Request $request)
+    {
+        return response()->json(OrderForm::offers(Product::with('images', 'variants')->where('product_type', Product::PHYSICAL)
+            ->whereKeyNot($request->integer('except'))->search($this->filterText($request, 'q'))->orderBy('name')->limit(10)->get()));
+    }
+
     /** One action for the products ticked in the list. */
     public function bulk(Request $request)
     {
@@ -163,7 +177,8 @@ class ProductController extends Controller
         }
 
         $products->each(fn ($product) => $this->authorizeClient('delete', $product));
-        $ordered = OrderItem::whereIn('product_id', $products->modelKeys())->distinct()->pluck('product_id')->all();
+        $ordered = OrderItem::whereIn('product_id', $products->modelKeys())->distinct()->pluck('product_id')
+            ->merge(BundleItem::whereIn('product_id', $products->modelKeys())->pluck('product_id'))->all();
         [$kept, $free] = $products->partition(fn ($product) => in_array($product->id, $ordered));
         foreach ($free as $product) {
             $product->delete();
@@ -173,7 +188,7 @@ class ProductController extends Controller
         $back = $free->isEmpty() ? back() : back()->with('success', "{$count($free->count())} removed from catalog.");
 
         return $kept->isEmpty() ? $back : $back->with('error', $count($kept->count())
-            . " can't be deleted because of past orders: " . $kept->pluck('name')->take(5)->join(', ') . ($kept->count() > 5 ? '…' : '')
+            . " can't be deleted because of past orders or bundles: " . $kept->pluck('name')->take(5)->join(', ') . ($kept->count() > 5 ? '…' : '')
             . '. Set them to Inactive to hide them from your storefront instead.');
     }
 
@@ -210,6 +225,7 @@ class ProductController extends Controller
             // 4. Create Product Variants, or who does the service
             $this->saveVariants($product, $request);
             $this->saveStaff($product, $request);
+            $this->saveBundle($product, $request);
 
             return $product;
         });
@@ -250,6 +266,7 @@ class ProductController extends Controller
             // Variants are updated in place (orders and carts point at their ids)
             $this->saveVariants($product, $request);
             $this->saveStaff($product, $request);
+            $this->saveBundle($product, $request);
         });
 
         ActivityLog::log('product.updated', "Updated product \"{$product->name}\"", $product);
@@ -275,6 +292,10 @@ class ProductController extends Controller
                 . '. Set its status to Inactive to hide it from your storefront instead.');
         }
 
+        if ($bundles = $product->inBundles()->pluck('name')->all()) {
+            return back(fallback: route('client.products.index'))->with('error', "\"{$product->name}\" can't be deleted because it is in " . (count($bundles) > 1 ? 'the bundles ' : 'the bundle ') . implode(', ', $bundles) . '. Take it out there first.');
+        }
+
         $productName = $product->name;
         $product->delete(); // Automatically cascades to variants and images in migration
 
@@ -294,14 +315,21 @@ class ProductController extends Controller
 
         $request->validate([
             'product_type' => ['required', Rule::in(array_keys(Product::TYPES)), function ($attribute, $value, $fail) use ($product) {
-                if ($value === Product::SERVICE && $product && ! $product->isService() && $product->variants()->exists()) {
-                    $fail('A service has no variants. Remove the variants first, or add the service as a new product.');
+                if ($value === Product::PHYSICAL || ! $product?->isPhysical() || ! array_key_exists($value, Product::TYPES)) {
+                    return;
+                }
+                if ($product->variants()->exists()) {
+                    $fail("A {$value} has no variants. Remove the variants first, or add the {$value} as a new product.");
+                }
+                if ($product->inBundles()->exists()) {
+                    $fail("This product is in a bundle, so it can't be a {$value}. Take it out of the bundle first.");
                 }
             }],
             'repeat_months' => ['nullable', Rule::in(array_keys(Product::REPEATS))],
             'duration_minutes' => 'exclude_unless:product_type,service|required|integer|min:5|max:720',
             'staff_ids' => 'exclude_unless:product_type,service|required|array',
             'staff_ids.*' => ['integer', TenantRule::exists('client_users')],
+            ...array_map(fn ($rule) => "exclude_unless:product_type,bundle|{$rule}", GoodsList::rules('bundle_items', self::MAX_IN_BUNDLE)),
             'name' => 'required|string|max:255',
             // An address that stays as it was is not checked again.
             'slug' => $product && $request->input('slug') === $product->slug ? [] : ['nullable', 'string', 'max:255',
@@ -314,7 +342,7 @@ class ProductController extends Controller
             'is_featured' => 'nullable|boolean',
             // Unique within this store only (DB index is (tenant_id, sku)).
             'sku' => ['required', 'string', 'max:255', TenantRule::unique('products', 'sku')->ignore($product?->id)],
-            'stock_qty' => 'exclude_if:product_type,service|required|integer|min:0',
+            'stock_qty' => 'exclude_unless:product_type,physical|required|integer|min:0',
             'category_id' => ['required', TenantRule::exists('categories')],
             'status' => 'required|in:active,inactive',
             // One per image, plus the form's always-sent blank entry.
@@ -361,6 +389,7 @@ class ProductController extends Controller
         ], [
             'compare_at_price.gt' => 'The compare-at price is the price before the sale, so it must be higher than the price.',
             'slug.regex' => 'The URL may only contain lowercase letters, numbers and single hyphens (e.g. wool-scarf).',
+            'bundle_items.required' => 'Choose what is in the bundle.',
             'staff_ids.required' => 'Choose who does this service.',
             'variant_skus.*.distinct' => 'Two variants have the same SKU.',
             'slug.unique' => 'Another product already uses this URL.',
@@ -370,13 +399,28 @@ class ProductController extends Controller
     /** The product's own columns from the form (not its address, images or variants). */
     private function attributes(Request $request): array
     {
-        $isService = $request->input('product_type') === Product::SERVICE;
+        $type = $request->input('product_type');
 
-        return $request->only(['product_type', 'category_id', 'name', 'description', 'price', 'compare_at_price', 'sku', $isService ? 'duration_minutes' : 'stock_qty', 'status'])
-            + ($isService ? ['stock_qty' => 0, 'repeat_months' => null] : [])
+        return $request->only(['product_type', 'category_id', 'name', 'description', 'price', 'compare_at_price', 'sku', $type === Product::SERVICE ? 'duration_minutes' : 'stock_qty', 'status'])
+            + ($type === Product::SERVICE ? ['stock_qty' => 0, 'repeat_months' => null] : [])
             + ($request->has('repeat_months') ? ['repeat_months' => $request->input('repeat_months'), 'repeat_is_flexible' => $request->filled('repeat_months') && $request->boolean('repeat_is_flexible')] : [])
             + ($request->has('tags') ? ['tags' => Product::cleanTags($request->input('tags'))] : [])
             + ($request->has('is_featured') ? ['is_featured' => $request->boolean('is_featured')] : []);
+    }
+
+    private function saveBundle(Product $product, Request $request): void
+    {
+        $product->bundleItems()->delete();
+        if (! $product->isBundle()) {
+            return;
+        }
+        $goods = GoodsList::read($request->input('bundle_items'), 'bundle_items', $product);
+        if (array_sum(array_column($goods, 'qty')) < 2) {
+            throw ValidationException::withMessages(['bundle_items' => 'A bundle has at least two pieces in it.']);
+        }
+        foreach ($goods as $good) {
+            $product->bundleItems()->create(['product_id' => $good['product']->id, 'variant_id' => $good['variant']?->id, 'qty' => $good['qty']]);
+        }
     }
 
     private function saveStaff(Product $product, Request $request): void
@@ -396,7 +440,7 @@ class ProductController extends Controller
         $existing = $product->variants()->get()->keyBy('id');
         $keep = [];
 
-        foreach (($product->isService() ? [] : (array) $request->input('variant_names', [])) as $index => $name) {
+        foreach ((! $product->isPhysical() ? [] : (array) $request->input('variant_names', [])) as $index => $name) {
             $value = trim((string) $request->input("variant_values.$index"));
             if (blank($name) || $value === '') {
                 continue;

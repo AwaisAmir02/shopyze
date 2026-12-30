@@ -53,6 +53,7 @@
                                     @if($item->variant)
                                         <span class="text-xs text-accent-text font-semibold block mt-0.5">{{ $item->variant->name }}: {{ $item->variant->value }}</span>
                                     @endif
+                                    @foreach($item->contents() as $part)<span class="text-xs text-muted block mt-0.5 break-words">{{ $part }}</span>@endforeach
                                 </div>
                             </div>
                             <div class="text-right">

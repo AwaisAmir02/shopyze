@@ -13,17 +13,25 @@ class OrderItem extends Model
         'variant_id',
         'qty',
         'price',
+        'components',
     ];
 
     protected $casts = [
         'qty' => 'integer',
         'price' => 'decimal:2',
+        'components' => 'array',
     ];
 
     /** "Wool Scarf (Color: Red)" */
     public function label(): string
     {
         return ($this->product?->name ?? 'Deleted Product') . ($this->variant ? " ({$this->variant->name}: {$this->variant->value})" : '');
+    }
+
+    /** What to put in the parcel for a bundle: ["2 × Wool Scarf (Color: Red)"]. */
+    public function contents(): array
+    {
+        return array_map(fn ($part) => $part['qty'] * $this->qty . " × {$part['name']}", $this->components ?? []);
     }
 
     public function order(): BelongsTo

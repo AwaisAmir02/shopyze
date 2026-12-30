@@ -16,7 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-    use BelongsToTenant, HasStock, HasTags, HasUniqueSlug;
+    use BelongsToTenant, HasTags, HasUniqueSlug;
+    use HasStock {
+        getStockQtyAttribute as private ownStock;
+    }
 
     public const SLUG_PATTERN = Page::SLUG_PATTERN;
 
@@ -25,7 +28,10 @@ class Product extends Model
     /** Booked for a time with a member of staff instead of sent; it has no stock and no variants. */
     public const SERVICE = 'service';
 
-    public const TYPES = [self::PHYSICAL => 'Physical product', self::SERVICE => 'Service, by appointment'];
+    /** A fixed set of other products at a price of its own. It has no stock itself: selling one takes its products out of stock. */
+    public const BUNDLE = 'bundle';
+
+    public const TYPES = [self::PHYSICAL => 'Physical product', self::BUNDLE => 'Bundle of products', self::SERVICE => 'Service, by appointment'];
 
     protected $attributes = ['product_type' => self::PHYSICAL];
 
@@ -92,6 +98,40 @@ class Product extends Model
     public function isService(): bool
     {
         return $this->product_type === self::SERVICE;
+    }
+
+    public function isBundle(): bool
+    {
+        return $this->product_type === self::BUNDLE;
+    }
+
+    /** Goods with a stock of their own. */
+    public function isPhysical(): bool
+    {
+        return $this->product_type === self::PHYSICAL;
+    }
+
+    /** What is in it, for a bundle. */
+    public function bundleItems(): HasMany
+    {
+        return $this->hasMany(BundleItem::class, 'bundle_id')->orderBy('id');
+    }
+
+    /** The bundles this product is in. */
+    public function inBundles(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'bundle_items', 'product_id', 'bundle_id')->distinct();
+    }
+
+    /** A bundle can be sold as often as the scarcest of its products allows. */
+    public function getStockQtyAttribute(): int
+    {
+        if (! $this->isBundle()) {
+            return $this->ownStock();
+        }
+        $this->loadMissing('bundleItems.product.variants', 'bundleItems.variant');
+
+        return (int) $this->bundleItems->map->enoughFor()->min();
     }
 
     public function testimonials(): HasMany

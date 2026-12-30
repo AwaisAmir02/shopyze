@@ -33,7 +33,7 @@
     <table>
         @foreach($order->items as $item)
             <tr>
-                <td>{{ $item->label() }}<br>{{ $item->qty }} × {{ $order->money($item->price) }}</td>
+                <td>{{ $item->label() }}<br>@foreach($item->contents() as $part){{ $part }}<br>@endforeach{{ $item->qty }} × {{ $order->money($item->price) }}</td>
                 <td>{{ $order->money($item->price * $item->qty) }}</td>
             </tr>
         @endforeach

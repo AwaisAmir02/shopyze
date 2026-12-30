@@ -43,7 +43,7 @@
             <tbody>
                 @foreach($order->items as $item)
                     <tr class="border-b border-line break-inside-avoid">
-                        <td class="py-3 font-semibold break-words">{{ $item->label() }}</td>
+                        <td class="py-3 font-semibold break-words">{{ $item->label() }}@foreach($item->contents() as $part)<span class="block text-xs font-normal">{{ $part }}</span>@endforeach</td>
                         <td class="py-3 text-right">{{ $item->qty }}</td>
                         <td class="py-3 pl-3 text-right whitespace-nowrap">{{ $order->money($item->price) }}</td>
                         <td class="py-3 pl-3 text-right whitespace-nowrap">{{ $order->money($item->price * $item->qty) }}</td>

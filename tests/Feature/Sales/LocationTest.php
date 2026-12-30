@@ -56,14 +56,14 @@ class LocationTest extends StoreTestCase
         $this->assertSame(1, Location::where('is_default', true)->count());
         $this->shop("product/{$this->product->slug}")->assertSee('Only 7 left');
         $this->assertCount(1, OrderWriter::lockStock([['product_id' => $this->product->id, 'variant_id' => null, 'qty' => 8, 'name' => 'x']]));
-        OrderWriter::moveStock(['product_id' => $this->product->id, 'variant_id' => null], -2);
+        OrderWriter::takeOut([['product_id' => $this->product->id, 'variant_id' => null, 'qty' => 2]]);
         $this->assertSame([0, 5], [$this->at($this->main), $this->at($warehouse)]);
         $this->asOwner()->get($this->url('admin/products?sort=stock'))->assertOk()->assertSee('5 left');
     }
 
     public function test_a_sale_while_the_stock_screen_was_open_is_kept(): void
     {
-        OrderWriter::moveStock(['product_id' => $this->product->id, 'variant_id' => null], -3);
+        OrderWriter::takeOut([['product_id' => $this->product->id, 'variant_id' => null, 'qty' => 3]]);
         $this->asOwner()->put($this->url("admin/products/{$this->product->id}/stock"), ['stock' => [0 => [$this->main->id => 15]], 'was' => [0 => [$this->main->id => 10]]]);
         $this->assertSame(12, $this->at($this->main));
         $this->assertTrue(ActivityLog::where('action', 'stock.changed')->exists());

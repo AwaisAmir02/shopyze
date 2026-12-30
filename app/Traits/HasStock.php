@@ -29,6 +29,11 @@ trait HasStock
                 return;
             }
             $isVariant = $model instanceof ProductVariant;
+            if (! $isVariant && $model->isBundle()) {
+                $model->newStock = null;
+
+                return;
+            }
             $level = StockLevel::updateOrCreate([
                 'location_id' => Location::defaultOf($isVariant ? $model->product->tenant_id : $model->tenant_id)->id,
                 'product_id' => $isVariant ? $model->product_id : $model->id,

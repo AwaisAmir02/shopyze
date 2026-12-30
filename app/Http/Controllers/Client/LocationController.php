@@ -76,7 +76,7 @@ class LocationController extends Controller
     /** One product at every location. */
     public function stock(Product $product)
     {
-        abort_if($product->isService(), 404);
+        abort_unless($product->isPhysical(), 404);
 
         return view('client.locations.stock', [
             'product' => $product,
@@ -88,7 +88,7 @@ class LocationController extends Controller
 
     public function updateStock(Request $request, Product $product)
     {
-        abort_if($product->isService(), 404);
+        abort_unless($product->isPhysical(), 404);
         $data = $request->validate([
             'stock' => 'required|array', 'stock.*' => 'array', 'stock.*.*' => 'required|integer|min:0|max:2000000000',
             'was' => 'required|array', 'was.*' => 'array', 'was.*.*' => 'required|integer',
@@ -108,7 +108,7 @@ class LocationController extends Controller
 
     public function transfer(Request $request, Product $product)
     {
-        abort_if($product->isService(), 404);
+        abort_unless($product->isPhysical(), 404);
         $data = $request->validate([
             'variant_id' => 'nullable|integer',
             'from' => ['required', TenantRule::exists('locations')],
