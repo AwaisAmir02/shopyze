@@ -30,6 +30,19 @@ final class Bag
         ];
     }
 
+    /** The same bag at the prices that count now, for another shopper than it was filled by. */
+    public static function repriced(array $cart): array
+    {
+        $products = Product::with('variants')->whereIn('id', array_column($cart, 'product_id'))->get()->keyBy('id');
+
+        return array_map(function ($line) use ($products) {
+            $product = $products->get($line['product_id']);
+            $variant = $product && $line['variant_id'] ? $product->variants->firstWhere('id', $line['variant_id']) : null;
+
+            return $product ? ['price' => self::line($product, $variant, 1)['price']] + $line : $line;
+        }, $cart);
+    }
+
     /** How many can go into a bag. Services are booked instead. */
     public static function stock(Product $product, ?ProductVariant $variant): int
     {

@@ -64,7 +64,7 @@ class CheckoutController extends Controller
             // What the shopper sees now is what they agree to (placeOrder()).
             session()->put('gift_card.balance', $giftCard->remaining_balance);
         }
-        $payOnline = OnlinePayments::isOffered(app('tenant'));
+        $payments = $this->payments();
         $shippingMethods = ShippingMethod::all();
         $markets = Market::usable();
         $country = old('country_code', Market::visitorCountry() ?? Currency::country());
@@ -78,7 +78,7 @@ class CheckoutController extends Controller
 
         return view('storefront.checkout.index', compact(
             'cart',
-            'payOnline',
+            'payments',
             'coupon',
             'couponProblem',
             'giftCard',
@@ -130,6 +130,20 @@ class CheckoutController extends Controller
 
         return response()->json(array_map(fn ($amount) => Currency::format($amount), $totals)
             + (Currency::isConverted() ? ['about' => Currency::price($totals['due'])] : []));
+    }
+
+    /** How this shopper can pay: [value of the form => [name, explanation]], the first one unless they choose. */
+    private function payments(): array
+    {
+        $company = auth('customer')->user()?->company;
+        $ways = $company?->paysByInvoice()
+            ? [Order::TERMS => ["Pay by invoice ({$company->terms()})", "{$company->name} pays the invoice by {$company->dueOn()->format('M j, Y')}."]]
+            : ['cash' => ['Cash on Delivery', 'Pay in cash when your order arrives.']];
+        if (OnlinePayments::isOffered(app('tenant'))) {
+            $ways[Order::ONLINE] = ['Pay online now', 'By card or wallet, on the secure page of Safepay.' . (app('tenant')->payment_keys['environment'] === 'production' ? '' : ' Test mode: shoppers do not see this.')];
+        }
+
+        return $ways;
     }
 
     /** The delivery options are those of the market, or else the store's own. */
@@ -239,7 +253,7 @@ class CheckoutController extends Controller
     public function placeOrder(Request $request, StorePlugins $plugins, AbandonedCheckouts $abandoned, OnlinePayments $payments)
     {
         $request->validate([
-            'payment' => ['nullable', Rule::in(OnlinePayments::isOffered(app('tenant')) ? ['cash', 'online'] : ['cash'])],
+            'payment' => ['nullable', Rule::in(array_keys($ways = $this->payments()))],
             'email' => 'required|email|max:255',
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:30',
@@ -248,6 +262,7 @@ class CheckoutController extends Controller
             // Optional: lets a guest create a usable account at checkout.
             'password' => ['nullable', 'confirmed', PasswordRule::min(8)],
         ] + self::deliveryRule($market = Market::of($request->input('country_code'))), ['shipping_method_id.in' => 'Choose how to deliver to this country.']);
+        $payment = $request->input('payment') ?? array_key_first($ways);
 
         $cart = session()->get('cart', []);
         if (count($cart) === 0) {
@@ -261,7 +276,7 @@ class CheckoutController extends Controller
         $newAccountWithPassword = false;
 
         try {
-            $order = DB::transaction(function() use ($request, $cart, $hadCoupon, $market, $shippingMethod, &$accountNote, &$newAccountWithPassword) {
+            $order = DB::transaction(function() use ($request, $cart, $hadCoupon, $market, $payment, $shippingMethod, &$accountNote, &$newAccountWithPassword) {
                 // Lock every stock row in the cart and verify quantities BEFORE
                 // writing anything, so concurrent checkouts can't oversell (stock
                 // used to go negative). Throws InsufficientStock -> rolled back.
@@ -276,6 +291,7 @@ class CheckoutController extends Controller
                 $totals = CartTotals::of($cart, $shippingMethod, strtoupper($request->country_code), $coupon, $card, market: $market);
 
                 $customer = auth('customer')->user();
+                $company = $customer?->company;
 
                 if (! $customer) {
                     // Guest: attach to the store's existing account for this email,
@@ -316,7 +332,10 @@ class CheckoutController extends Controller
                     'exchange_rate' => $market?->isForeign() ? $market->rate() : null,
                     // Nothing to collect when the gift card covers it all.
                     'payment_status' => $card && $totals->due <= 0 ? 'paid' : 'pending',
-                    'payment_method' => $request->input('payment') === 'online' && $totals->due > 0 ? Order::ONLINE : null,
+                    'payment_method' => $totals->due > 0 && $payment !== 'cash' ? $payment : null,
+                    'due_on' => $totals->due > 0 && $payment === Order::TERMS ? $company->dueOn() : null,
+                    'company_id' => $company?->id,
+                    'company_name' => $company?->name,
                     'shipping_address' => OrderWriter::address($request->name, $request->address, $request->country_code, $request->phone),
                 ], $market?->cart($cart) ?? $cart);
 

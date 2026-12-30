@@ -33,7 +33,7 @@
             @if($order->payment_status === 'paid')
                 <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100 uppercase tracking-wide">Paid</span>
             @else
-                <span class="font-bold text-slate-950">{{ $order->booking ? 'Cash at your appointment' : 'Cash on Delivery' }}</span>
+                <span class="font-bold text-slate-950">{{ $order->due_on ? 'By invoice, due ' . $order->due_on->format('M j, Y') : ($order->booking ? 'Cash at your appointment' : 'Cash on Delivery') }}</span>
             @endif
         </div>
         <div class="flex justify-between">
@@ -47,7 +47,7 @@
             </div>
         @endif
         <div class="flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-slate-950">
-            <span>{{ $order->payment_status === 'paid' ? 'Amount Paid:' : ($order->booking ? 'To Pay at Your Appointment:' : 'To Pay on Delivery:') }}</span>
+            <span>{{ $order->payment_status === 'paid' ? 'Amount Paid:' : ($order->due_on ? 'To Pay:' : ($order->booking ? 'To Pay at Your Appointment:' : 'To Pay on Delivery:')) }}</span>
             <span class="text-indigo-600">{{ $order->money($order->payment_status === 'paid' ? $order->total : $order->amountDue()) }}</span>
         </div>
 

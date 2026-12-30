@@ -7,6 +7,7 @@ use App\Services\Orders\OrderWriter;
 use App\Services\Payments\PaymentStatus;
 use App\Support\Currency;
 use App\Support\Search;
+use App\Support\StoreTime;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,9 @@ class Order extends Model
     /** The payment method of an order that is, or is to be, paid at checkout. */
     public const ONLINE = 'online';
 
+    /** The payment method of an order of a company that pays an invoice (Company::$payment_terms). */
+    public const TERMS = 'terms';
+
     public const PAYMENT_METHODS = ['cash' => 'In cash', 'card' => 'By card'];
 
     /** The shipping method of an order that isn't sent. */
@@ -50,6 +54,8 @@ class Order extends Model
     protected $fillable = [
         'tenant_id',
         'customer_id',
+        'company_id',
+        'company_name',
         'order_number',
         'source',
         'sale_key',
@@ -72,12 +78,14 @@ class Order extends Model
         'gift_card_refunded',
         'payment_status',
         'payment_method',
+        'due_on',
         'shipping_address',
         'tracking_number',
         'internal_note',
     ];
 
     protected $casts = [
+        'due_on' => 'date',
         'subtotal' => 'decimal:2',
         'coupon_discount' => 'decimal:2',
         'shipping_cost' => 'decimal:2',
@@ -106,6 +114,22 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    /** Orders whose invoice is still to be paid. */
+    public function scopeUnpaidInvoice(Builder $query): void
+    {
+        $query->where('payment_method', self::TERMS)->where('payment_status', '!=', 'paid')->where('status', '!=', 'cancelled');
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->payment_method === self::TERMS && $this->payment_status !== 'paid' && $this->status !== 'cancelled' && $this->due_on?->lt(StoreTime::today());
     }
 
     public function items(): HasMany

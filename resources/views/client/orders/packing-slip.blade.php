@@ -39,6 +39,8 @@
                     @if($order->tracking_number)<p>Tracking: <strong>{{ $order->tracking_number }}</strong></p>@endif
                     @if($order->payment_status === 'paid')
                         <p>Already paid</p>
+                    @elseif($order->due_on)
+                        <p>Paid by invoice: nothing to collect</p>
                     @elseif($order->status !== 'cancelled')
                         <p>To collect in cash: <strong>{{ $order->money($order->amountDue()) }}</strong></p>
                     @endif

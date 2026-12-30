@@ -14,11 +14,14 @@
             <h1 class="text-2xl font-bold text-ink">Order #{{ $order->order_number }}</h1>
             <p class="text-sm text-muted">Placed on {{ $order->created_at->format('F d, Y \a\t h:i A') }}{{ $order->source === 'online' ? '' : ' · ' . (\App\Models\Order::SOURCES[$order->source] ?? $order->source) }}</p>
         </div>
+        <div class="flex flex-wrap gap-2">
+        <a href="{{ route('client.orders.invoice', $order) }}" target="_blank" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface text-center">Invoice</a>
         @if($order->needsDelivery())
         <a href="{{ route('client.orders.packing-slip', $order) }}" target="_blank" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface text-center">Packing slip</a>
         @elseif($order->source === \App\Models\Order::IN_PERSON)
         <a href="{{ route('client.orders.receipt', [$order, 'print' => 1]) }}" target="_blank" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface text-center">Print receipt</a>
         @endif
+        </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -113,6 +116,7 @@
             <!-- Shipping Address -->
             <div class="bg-white border border-line rounded-2xl p-6 space-y-4">
                 <h3 class="font-bold text-ink">{{ $order->needsDelivery() ? 'Delivery Address' : ($order->booking ? 'Booked by' : 'Sold in person to') }}</h3>
+                @if($order->company_name)<p class="text-sm text-ink">For <strong>{{ $order->company_name }}</strong></p>@endif
                 <div class="text-sm text-muted leading-relaxed bg-surface p-4 rounded-xl border border-line font-mono">
                     {!! nl2br(e($order->shipping_address)) !!}
                 </div>
@@ -145,11 +149,13 @@
                 @endif
                 @if($order->awaitsOnlinePayment())
                     <p class="text-sm text-muted mt-3">The customer chose to pay online and hasn't yet. Don't send it before it is paid{{ $order->status === 'pending' ? '; it is cancelled by itself if that takes more than ' . \App\Services\Orders\OnlinePayments::HOLD_HOURS . ' hours' : '' }}.</p>
-                @elseif($order->payment_method && $order->payment_method !== \App\Models\Order::ONLINE)
-                    <p class="text-sm text-muted mt-3">{{ \App\Models\Order::PAYMENT_METHODS[$order->payment_method] ?? $order->payment_method }}, at the counter.</p>
+                @elseif($order->due_on)
+                    <p class="text-sm text-muted mt-3">By invoice, due <strong class="{{ $order->isOverdue() ? 'text-rose-700' : 'text-ink' }}">{{ $order->due_on->format('M j, Y') }}{{ $order->isOverdue() ? ' (overdue)' : '' }}</strong>.</p>
+                @elseif(isset(\App\Models\Order::PAYMENT_METHODS[$order->payment_method]))
+                    <p class="text-sm text-muted mt-3">{{ \App\Models\Order::PAYMENT_METHODS[$order->payment_method] }}, at the counter.</p>
                 @endif
                 @if($order->payment_status !== 'paid' && $order->status !== 'cancelled')
-                    <p class="text-sm text-muted mt-3">{{ $order->awaitsOnlinePayment() ? 'Or collect' : 'Collect' }} <strong class="text-ink">{{ $order->money($order->amountDue()) }}</strong> {{ $order->shipping_method === \App\Models\Order::PICKUP || ! $order->needsDelivery() ? 'in cash' : 'in cash on delivery' }}, then mark the order as paid.</p>
+                    <p class="text-sm text-muted mt-3">{{ $order->awaitsOnlinePayment() ? 'Or collect' : 'Collect' }} <strong class="text-ink">{{ $order->money($order->amountDue()) }}</strong> {{ $order->due_on ? 'by bank transfer or as you agreed' : ($order->shipping_method === \App\Models\Order::PICKUP || ! $order->needsDelivery() ? 'in cash' : 'in cash on delivery') }}, then mark the order as paid.</p>
                     <form action="{{ route('client.orders.paid', $order) }}" method="POST" class="mt-4">
                         @csrf
                         @method('PATCH')

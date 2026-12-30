@@ -97,6 +97,7 @@ Route::post('/register', [CustomerAuthController::class, 'register'])->middlewar
 // Customer Protected Account Routes
 Route::middleware(['auth:customer'])->group(function () {
     Route::get('/account', [CustomerController::class, 'index'])->name('account.index');
+    Route::get('/account/orders/{order}/invoice', [CustomerController::class, 'invoice'])->name('account.invoice');
     Route::get('/account/orders/{order}/return', [OrderReturnController::class, 'create'])->name('account.return');
     Route::post('/account/orders/{order}/return', [OrderReturnController::class, 'store'])->middleware('throttle:20,10,returns')->name('account.return.store');
 

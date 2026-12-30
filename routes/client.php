@@ -26,6 +26,7 @@ use App\Http\Controllers\Client\DraftOrderController;
 use App\Http\Controllers\Client\InPersonSaleController;
 use App\Http\Controllers\Client\OrderController;
 use App\Http\Controllers\Client\OrderReturnController;
+use App\Http\Controllers\Client\CompanyController;
 use App\Http\Controllers\Client\CouponController;
 use App\Http\Controllers\Client\CustomerController;
 use App\Http\Controllers\Client\CustomerSegmentController;
@@ -107,6 +108,7 @@ Route::middleware(['auth:client'])->group(function () {
         Route::post('orders/bulk', [OrderController::class, 'bulk'])->name('orders.bulk');
         Route::post('orders/packing-slips', [OrderController::class, 'packingSlips'])->name('orders.packing-slips');
         Route::get('orders/{order}/packing-slip', [OrderController::class, 'packingSlip'])->name('orders.packing-slip');
+        Route::get('orders/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice');
         Route::get('orders/{order}/receipt', [OrderController::class, 'receipt'])->name('orders.receipt');
         Route::patch('orders/{order}/note', [OrderController::class, 'note'])->name('orders.note');
         Route::resource('orders', OrderController::class)->only(['index', 'show', 'update']);
@@ -127,6 +129,13 @@ Route::middleware(['auth:client'])->group(function () {
         Route::get('customers/export', [CustomerController::class, 'export'])->name('customers.export');
         Route::resource('customers/segments', CustomerSegmentController::class)->only(['index', 'store', 'destroy'])->names('customers.segments');
         Route::resource('customers', CustomerController::class)->only(['index', 'show', 'update']);
+
+        // Businesses with their own prices and payment terms
+        Route::resource('companies', CompanyController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+        Route::post('companies/{company}/customers', [CompanyController::class, 'addCustomer'])->name('companies.customers.add');
+        Route::delete('companies/{company}/customers/{customer}', [CompanyController::class, 'removeCustomer'])->whereNumber('customer')->name('companies.customers.remove');
+        Route::post('companies/{company}/prices', [CompanyController::class, 'savePrice'])->name('companies.prices.save');
+        Route::delete('companies/{company}/prices/{price}', [CompanyController::class, 'removePrice'])->whereNumber('price')->name('companies.prices.remove');
     });
 
     // Promotional discount coupons

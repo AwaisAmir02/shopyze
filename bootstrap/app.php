@@ -42,7 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/client.php'));
 
             // Tenant storefront + end-customer portal
-            Route::middleware(['web', 'identify.tenant', 'check.subscription'])
+            Route::middleware(['web', 'identify.tenant', 'check.subscription', 'company.prices'])
                 ->name('storefront.')
                 ->group(base_path('routes/storefront.php'));
         }
@@ -66,6 +66,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'check.subscription' => \App\Http\Middleware\CheckSubscriptionStatus::class,
             'client.owner' => \App\Http\Middleware\EnsureClientOwner::class,
             'client.permission' => \App\Http\Middleware\EnsureClientMayUse::class,
+            'company.prices' => \App\Http\Middleware\UseCompanyPrices::class,
             'plugin' => \App\Http\Middleware\EnsurePluginIsOn::class,
         ]);
 

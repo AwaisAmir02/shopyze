@@ -45,7 +45,9 @@
                 <p style="font-size:13px; margin:16px 0 0;">We received your online payment of <strong>{{ $order->money($order->amountDue()) }}</strong>.</p>
             @endif
             @if($order->payment_status === 'pending')
-                @if($order->shipping_method === \App\Models\Order::PICKUP)
+                @if($order->due_on)
+                    <p style="font-size:13px; margin:16px 0 0;">On the account of {{ $order->company_name }}: please pay <strong>{{ $order->money($order->amountDue()) }}</strong> by <strong>{{ $order->due_on->format('M j, Y') }}</strong>. Your invoice is under this order in your account.</p>
+                @elseif($order->shipping_method === \App\Models\Order::PICKUP)
                     <p style="font-size:13px; margin:16px 0 0;">Please pay <strong>{{ $order->money($order->amountDue()) }}</strong> in cash when you collect your order.</p>
                 @else
                     <p style="font-size:13px; margin:16px 0 0;">Cash on Delivery: please have <strong>{{ $order->money($order->amountDue()) }}</strong> ready when your order arrives.</p>

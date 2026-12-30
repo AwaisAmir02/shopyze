@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Services\Storefront\Seo;
 use App\Services\Storefront\SectionRenderer;
 use App\Models\Wishlist;
+use App\Services\Companies\CompanyPrices;
 use App\Support\Currency;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -106,14 +107,15 @@ class CatalogController extends Controller
 
         // Typed in the currency the shopper sees.
         $rate = Currency::extras()[Currency::shown()]['rate'] ?? 1;
+        [$price, $bindings] = CompanyPrices::sql();
         foreach (['price_min' => '>=', 'price_max' => '<='] as $key => $is) {
             if (is_numeric($request->input($key))) {
-                $query->where('price', $is, round($request->input($key) / $rate, 2));
+                $query->whereRaw("{$price} {$is} ?", [...$bindings, round($request->input($key) / $rate, 2)]);
             }
         }
         match ($request->input('sort')) {
-            'price_low' => $query->orderBy('price'),
-            'price_high' => $query->orderByDesc('price'),
+            'price_low' => $query->orderByRaw($price, $bindings),
+            'price_high' => $query->orderByRaw("{$price} desc", $bindings),
             default => null,
         };
 

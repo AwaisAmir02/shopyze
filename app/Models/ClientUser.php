@@ -22,7 +22,7 @@ class ClientUser extends Authenticatable
         'analytics' => ['Sales figures', 'The numbers on the dashboard, and Analytics'],
         'products' => ['Products', 'Products and categories'],
         'orders' => ['Orders', 'Orders and appointments, their status and payment'],
-        'customers' => ['Customers', 'Customers, their tags, notes and segments'],
+        'customers' => ['Customers', 'Customers, their tags, notes and segments, and companies'],
         'coupons' => ['Discounts', 'Coupon codes and gift cards'],
         'campaigns' => ['Campaigns', 'Emails to all customers or a segment'],
         'posts' => ['Blog', 'Blog posts'],

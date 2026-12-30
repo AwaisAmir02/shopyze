@@ -35,7 +35,7 @@
         </select>
         <select name="payment_status" aria-label="Payment status" class="px-3 py-2 border border-field rounded-lg text-sm bg-white">
             <option value="">All payment statuses</option>
-            @foreach(['pending' => 'Payment pending', 'paid' => 'Paid', 'failed' => 'Payment failed'] as $value => $label)
+            @foreach(['pending' => 'Payment pending', 'paid' => 'Paid', 'failed' => 'Payment failed', 'overdue' => 'Invoice overdue'] as $value => $label)
                 <option value="{{ $value }}" @selected(($filters['payment_status'] ?? '') === $value)>{{ $label }}</option>
             @endforeach
         </select>

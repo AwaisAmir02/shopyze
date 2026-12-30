@@ -7,6 +7,8 @@ use App\Traits\BelongsToTenant;
 use App\Traits\HasStock;
 use App\Traits\HasTags;
 use App\Traits\HasUniqueSlug;
+use App\Services\Companies\CompanyPrices;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -50,6 +52,12 @@ class Product extends Model
         'duration_minutes' => 'integer',
         'is_featured' => 'boolean',
     ];
+
+    /** The store's price, or that of the company the shopper buys for (CompanyPrices). */
+    protected function price(): Attribute
+    {
+        return Attribute::get(fn ($price) => $price === null ? null : CompanyPrices::current()?->of($this->id) ?? $this->asDecimal($price, 2));
+    }
 
     public function category(): BelongsTo
     {

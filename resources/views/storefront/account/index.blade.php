@@ -9,6 +9,7 @@
         <div>
             <h1 class="text-2xl font-bold text-slate-900">Hello, {{ $customer->name }}!</h1>
             <p class="text-sm text-slate-500">Welcome to your personal dashboard. Manage orders and account profile.</p>
+            @if($customer->company)<p class="mt-1 text-sm text-slate-700">You buy for <strong>{{ $customer->company->name }}</strong> and see its prices.{{ $customer->company->paysByInvoice() ? " Payment by invoice: {$customer->company->terms()}." : '' }}</p>@endif
         </div>
         <form action="{{ route('storefront.logout') }}" method="POST">
             @csrf
@@ -75,6 +76,12 @@
                                     <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-800 border border-rose-100">Failed</span>
                                 @else
                                     <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-800 border border-amber-100">Pending</span>
+                                @endif
+                                @if($o->due_on)
+                                    <span class="block text-xs {{ $o->isOverdue() ? 'text-rose-700 font-semibold' : 'text-slate-500' }} mt-1.5">Due {{ $o->due_on->format('M j, Y') }}</span>
+                                @endif
+                                @if($o->company_name)
+                                    <a href="{{ route('storefront.account.invoice', $o->id) }}" class="block text-xs font-semibold text-indigo-600 hover:text-indigo-800 mt-1.5">Invoice</a>
                                 @endif
                             </td>
                             <td class="px-6 py-4 font-extrabold text-slate-900">{{ $o->money($o->total) }}</td>

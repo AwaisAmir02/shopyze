@@ -18,4 +18,9 @@ class CustomerController extends Controller
 
         return view('storefront.account.index', compact('customer', 'orders'));
     }
+
+    public function invoice(string $order)
+    {
+        return view('orders.invoice', ['order' => Auth::guard('customer')->user()->orders()->with('items.product', 'items.variant')->findOrFail($order)]);
+    }
 }

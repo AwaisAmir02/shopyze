@@ -13,6 +13,7 @@ use App\Models\OrderReturn;
 use App\Services\Orders\OnlinePayments;
 use App\Services\Orders\OrderStatus;
 use App\Support\Csv;
+use App\Support\StoreTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -50,7 +51,7 @@ class OrderController extends Controller
         return Order::query()
             ->when($search !== '', fn ($q) => $q->search($search))
             ->when($status !== '', fn ($q) => $q->where('status', $status))
-            ->when($payment !== '', fn ($q) => $q->where('payment_status', $payment))
+            ->when($payment !== '', fn ($q) => $payment === 'overdue' ? $q->unpaidInvoice()->where('due_on', '<', StoreTime::today()) : $q->where('payment_status', $payment))
             ->when($source !== '', fn ($q) => $q->where('source', $source))
             ->when($returns !== '', fn ($q) => $q->whereHas('returns', fn ($q) => $q->whereIn('status', $returns === 'open' ? OrderReturn::OPEN : [$returns])))
             ->when($this->day($from), fn ($q, $day) => $q->where('created_at', '>=', $day))
@@ -175,6 +176,11 @@ class OrderController extends Controller
         abort_if($orders->isEmpty(), 404);
 
         return view('client.orders.packing-slip', ['orders' => $orders->load('customer', 'items.product', 'items.variant')]);
+    }
+
+    public function invoice(Order $order)
+    {
+        return view('orders.invoice', ['order' => $order->load('items.product', 'items.variant')]);
     }
 
     /** For the narrow paper of a receipt printer. */

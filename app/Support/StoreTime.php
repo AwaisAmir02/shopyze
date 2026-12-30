@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Tenant;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 
 /** The clock on the wall of a store. Appointments are kept in UTC and shown on it. */
 final class StoreTime
@@ -25,6 +26,12 @@ final class StoreTime
     public static function format(CarbonInterface $time, ?Tenant $tenant = null, string $format = 'D, M j, Y \a\t g:i A'): string
     {
         return $time->copy()->setTimezone(self::zone($tenant))->format($format);
+    }
+
+    /** The date in the store, as a day without a zone. */
+    public static function today(?Tenant $tenant = null): Carbon
+    {
+        return Carbon::parse(now(self::zone($tenant))->toDateString());
     }
 
     /** "1 h 30 min" */

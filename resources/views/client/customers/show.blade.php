@@ -66,6 +66,7 @@
                 <h2 class="font-bold text-ink">Contact</h2>
                 <a href="mailto:{{ $customer->email }}" class="block text-accent-text font-semibold break-all">{{ $customer->email }}</a>
                 @if($phone = $customer->contactPhone())<a href="tel:{{ preg_replace('/[^+0-9]/', '', $phone) }}" class="block text-ink">{{ $phone }}</a>@endif
+                @if($customer->company)<p class="text-muted">Buys for <a href="{{ route('client.companies.show', $customer->company) }}" class="font-semibold text-accent-text">{{ $customer->company->name }}</a></p>@endif
                 <p class="pt-3 border-t border-line text-muted">Paid so far: <strong class="text-ink">{{ $paid }}</strong></p>
             </div>
 

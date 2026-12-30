@@ -8,6 +8,7 @@ use App\Traits\HasTags;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use App\Notifications\ResetPasswordLink;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -44,6 +45,12 @@ class Customer extends Authenticatable
         $like = Search::contains($text);
         $query->where(fn ($q) => Search::orPhone($q->whereAny(['name', 'email', 'phone'], 'like', $like)
             ->orWhereHas('orders', fn ($q) => Search::orPhone($q->where('shipping_address', 'like', '%Phone: ' . substr($like, 1)), 'shipping_address', $text)), 'phone', $text));
+    }
+
+    /** Who they buy for. */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
     }
 
     public function wishlists(): HasMany
