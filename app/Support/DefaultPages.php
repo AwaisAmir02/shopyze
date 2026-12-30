@@ -73,9 +73,8 @@ class DefaultPages
             . '<div>We hand-pick every product in our catalogue and are here to help before and after you buy.</div>';
 
         $faq = '<h1>How do I track my order?</h1>'
-            . '<div>' . $link('storefront.login', 'Sign in') . ' to your account to see every order and its status. '
-            . 'Checked out as a guest? Use ' . $link('storefront.password.request', 'Forgot your password?')
-            . ' with the email you ordered with to set a password and access your history.</div>'
+            . '<div>On ' . $link('storefront.track', 'Track my order') . ', with your order number and email. '
+            . $link('storefront.login', 'Sign in') . ' to your account to see all your orders.</div>'
             . '<h1>How long does delivery take?</h1>'
             . '<div>Delivery times depend on the shipping method chosen at checkout; the estimate is shown next to each option.</div>'
             . '<h1>Can I return an item?</h1>'

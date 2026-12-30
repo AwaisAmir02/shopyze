@@ -99,7 +99,7 @@
             <div class="space-y-4">
                 <h4 class="text-xs font-bold text-slate-900 uppercase tracking-widest">Customer Service</h4>
                 <ul class="space-y-2 text-xs font-semibold text-slate-500">
-                    <li><a href="{{ auth('customer')->check() ? route('storefront.account.index') : route('storefront.login') }}" class="hover:text-accent transition-colors">Track Your Order</a></li>
+                    <li><a href="{{ auth('customer')->check() ? route('storefront.account.index') : route('storefront.track') }}" class="hover:text-accent transition-colors">Track Your Order</a></li>
                     <li><a href="{{ route('storefront.page', 'returns') }}" class="hover:text-accent transition-colors">Returns &amp; Refunds Policy</a></li>
                     <li>
                         <span class="block text-slate-500">Contact Us</span>

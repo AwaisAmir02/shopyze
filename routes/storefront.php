@@ -9,6 +9,7 @@ use App\Http\Controllers\Storefront\CurrencyController;
 use App\Http\Controllers\Storefront\CustomerAuthController;
 use App\Http\Controllers\Storefront\CustomerController;
 use App\Http\Controllers\Storefront\OrderReturnController;
+use App\Http\Controllers\Storefront\OrderTrackingController;
 use App\Http\Controllers\Storefront\PasswordResetController;
 use App\Http\Controllers\Storefront\PaymentController;
 use App\Http\Controllers\Storefront\NewsletterController;
@@ -52,6 +53,10 @@ Route::post('/checkout/pay/{orderNumber}', [PaymentController::class, 'start'])-
 Route::post('/checkout/pay/{orderNumber}/cash', [PaymentController::class, 'cash'])->middleware('throttle:20,10,pay')->name('checkout.pay.cash');
 Route::get('/checkout/paid/{orderNumber}', [PaymentController::class, 'returned'])->middleware('throttle:60,10,paid')->name('checkout.paid');
 Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, 'confirmation'])->name('checkout.confirmation');
+
+// An order's status without signing in
+Route::get('/track-order', [OrderTrackingController::class, 'show'])->name('track');
+Route::post('/track-order', [OrderTrackingController::class, 'find'])->middleware('throttle:15,10,track-order')->name('track.find');
 
 // Merchant-editable CMS pages (App\Models\Page), any slug the store creates
 Route::get('/pages/{page}', [PageController::class, 'show'])

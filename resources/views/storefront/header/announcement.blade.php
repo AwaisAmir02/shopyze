@@ -6,7 +6,7 @@
                     </div>
 @if(($part['links'] ?? 'show') === 'show')
                     <div class="flex items-center gap-4 text-slate-300 shrink-0">
-                        <a href="{{ auth('customer')->check() ? route('storefront.account.index') : route('storefront.login') }}" class="hover:text-white transition-colors hidden sm:inline">Track Order</a>
+                        <a href="{{ auth('customer')->check() ? route('storefront.account.index') : route('storefront.track') }}" class="hover:text-white transition-colors hidden sm:inline">Track Order</a>
                         <span class="w-1 h-1 rounded-full bg-slate-700 hidden sm:inline"></span>
                         <a href="#footer-contact" class="hover:text-white transition-colors hidden sm:inline">Help &amp; Contact</a>
                         <span class="w-1 h-1 rounded-full bg-slate-700"></span>
