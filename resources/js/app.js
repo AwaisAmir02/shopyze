@@ -9,6 +9,7 @@ import { initRepeatRows } from './repeat-rows';
 import { initAdminSearch } from './admin-search';
 import { initGoodsLists } from './goods-list';
 import { initOrderForms } from './order-form';
+import { initCountdowns } from './countdown';
 import { initShowWhen, initCheckLists } from './form-options';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -22,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initAdminSearch();
     initGoodsLists();
     initOrderForms();
+    initCountdowns();
     initShowWhen();
     initCheckLists();
 });

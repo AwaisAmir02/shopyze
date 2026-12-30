@@ -52,7 +52,7 @@ abstract class Block
     /**
      * The config fields, for building an editor. Each has a name (its config
      * key), label and type: text, textarea, richtext, image, url, number,
-     * color, select (with options), category or repeater (with its own fields,
+     * datetime, color, select (with options), category or repeater (with its own fields,
      * which may be repeaters again). A field in a repeater can have 'when' =>
      * [select field => values]: it shows only for those values.
      *

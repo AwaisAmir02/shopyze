@@ -57,6 +57,9 @@
                     <button type="button" data-color-clear class="shrink-0 text-xs font-semibold text-muted hover:text-ink">Clear</button>
                 </div>
                 @break
+            @case('datetime')
+                <input type="datetime-local" id="{{ $id }}" name="{{ $name }}" value="{{ $value }}" class="{{ $control }}">
+                @break
             @case('number')
                 <input type="number" id="{{ $id }}" name="{{ $name }}" value="{{ $value ?? $field['default'] ?? '' }}" min="{{ $field['min'] ?? '' }}" max="{{ $field['max'] ?? '' }}" class="{{ $control }}">
                 @break

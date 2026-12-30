@@ -493,5 +493,15 @@
     "Thu": "جمعرات",
     "Fri": "جمعہ",
     "Sat": "ہفتہ",
-    "Sun": "اتوار"
+    "Sun": "اتوار",
+    ":count product|:count products": ":count چیز|:count چیزیں",
+    "All posts": "تمام پوسٹس",
+    "Thanks for subscribing!": "سبسکرائب کرنے کا شکریہ!",
+    "Map: :address": "نقشہ: :address",
+    "Opening hours": "کھلنے کے اوقات",
+    "Get directions": "راستہ دیکھیں",
+    "days": "دن",
+    "hours": "گھنٹے",
+    "minutes": "منٹ",
+    "seconds": "سیکنڈ"
 }
