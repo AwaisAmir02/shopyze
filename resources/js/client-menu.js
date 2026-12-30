@@ -13,6 +13,7 @@ export function initClientMenu() {
     const show = (open) => {
         sidebar.toggleAttribute('data-open', open);
         toggle.setAttribute('aria-expanded', String(open));
+        if (open) sidebar.querySelector('nav').showCurrent();
     };
 
     toggle.addEventListener('click', () => show(!sidebar.hasAttribute('data-open')));
@@ -40,6 +41,7 @@ function initFilter(sidebar) {
             found += left;
         }
         empty.textContent = found ? '' : 'Nothing in the menu has that name.';
+        if (!words.length) nav.showCurrent();
     };
 
     input.addEventListener('input', filter);
