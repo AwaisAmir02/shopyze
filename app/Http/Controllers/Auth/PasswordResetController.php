@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -26,6 +27,11 @@ abstract class PasswordResetController extends Controller
 
     /** View for the "choose a new password" form. */
     abstract protected function resetView(): string;
+
+    /** Anything a portal has to do once $user has a new password. */
+    protected function passwordWasReset(Authenticatable $user): void
+    {
+    }
 
     public function showLinkRequestForm()
     {
@@ -80,6 +86,7 @@ abstract class PasswordResetController extends Controller
                 ])->save();
 
                 event(new PasswordReset($user));
+                $this->passwordWasReset($user);
             }
         );
 

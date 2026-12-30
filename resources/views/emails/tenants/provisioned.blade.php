@@ -21,7 +21,7 @@
                 Your store's address is <strong>{{ \App\Support\TenantUrl::primaryHost($tenant) }}</strong>. You can change it under Settings, Store address.
             </p>
             <p style="font-size:12px; color:#5c655e; margin-top:12px;">
-                Log in with <strong>{{ $owner->email }}</strong> and the password you set during signup.
+                Log in with <strong>{{ $owner->email }}</strong> and {{ $tenant->organization_id ? 'the same password as in your other stores' : 'the password you set during signup' }}.
             </p>
         </div>
 

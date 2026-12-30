@@ -10,7 +10,9 @@ use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\ClientUser;
 use App\Models\Domain;
+use App\Models\Organization;
 use App\Models\Plan;
+use App\Models\PlatformSetting;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ShippingMethod;
@@ -52,6 +54,8 @@ class TenantProvisioner
      * @param  int|null  $trialDays  Start with a free trial this long
      *                               (self-signup), or null for a normal month
      *                               (stores the super admin creates).
+     * @param  Organization|null  $organization  The owner's other stores. This one joins them and gets the
+     *                               discount for extra stores for as long as it stays there.
      * @return array{0: Tenant, 1: ClientUser}
      *
      * @throws \App\Exceptions\CentralDomainNotConfigured when CENTRAL_DOMAIN is not configured (nothing is created).
@@ -64,12 +68,14 @@ class TenantProvisioner
         string $ownerEmail,
         string $ownerPassword,
         ?int $trialDays = null,
+        ?Organization $organization = null,
     ): array {
         $centralDomain = TenantUrl::requireCentralDomain();
         if ($slug === null) {
             // Two stores of the same name at the same moment: the second one tries the next address.
-            return retry(3, fn () => $this->provision($storeName, StoreAddress::suggest($storeName), $plan, $ownerName, $ownerEmail, $ownerPassword, $trialDays),
-                when: fn ($e) => $e instanceof UniqueConstraintViolationException && ClientUser::withoutGlobalScopes()->where('email', $ownerEmail)->doesntExist());
+            return retry(3, fn () => $this->provision($storeName, StoreAddress::suggest($storeName), $plan, $ownerName, $ownerEmail, $ownerPassword, $trialDays, $organization),
+                // Somebody new whose email is there by now clicked twice; the owner of an organization is always there.
+                when: fn ($e) => $e instanceof UniqueConstraintViolationException && ($organization || ClientUser::withoutGlobalScopes()->where('email', $ownerEmail)->doesntExist()));
         }
         $slug = strtolower($slug);
 
@@ -80,13 +86,14 @@ class TenantProvisioner
 
         try {
             [$tenant, $owner] = DB::transaction(function () use (
-                $storeName, $slug, $plan, $ownerName, $ownerEmail, $ownerPassword, $trialDays, $centralDomain
+                $storeName, $slug, $plan, $ownerName, $ownerEmail, $ownerPassword, $trialDays, $organization, $centralDomain
             ) {
                 $tenant = Tenant::create([
                     'name' => $storeName,
                     'slug' => $slug,
                     'status' => 'active',
                     'plan_id' => $plan->id,
+                    'organization_id' => $organization?->id,
                     'owner_name' => $ownerName,
                     'owner_email' => $ownerEmail,
                     ...self::EXAMPLE_LOOK,
@@ -106,6 +113,7 @@ class TenantProvisioner
                     'plan_id' => $plan->id,
                     'status' => 'active',
                     'is_trial' => $trialDays !== null,
+                    'discount_percent' => $organization ? PlatformSetting::extraStoreDiscount() : 0,
                     'starts_at' => now(),
                     'ends_at' => $trialDays !== null ? now()->addDays($trialDays) : now()->addMonth(),
                 ]);
