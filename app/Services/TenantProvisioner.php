@@ -175,7 +175,7 @@ class TenantProvisioner
 
         TaxSetting::create([
             'tenant_id' => $tenant->id,
-            'name' => 'Sales Tax',
+            'name' => TaxSetting::STARTER,
             'country_code' => 'US',
             'rate_percentage' => 8.25,
             'is_active' => true,

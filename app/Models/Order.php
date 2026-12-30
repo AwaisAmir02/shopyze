@@ -58,6 +58,7 @@ class Order extends Model
         'company_name',
         'order_number',
         'source',
+        'location_id',
         'sale_key',
         'currency_code',
         'base_currency',
@@ -67,6 +68,8 @@ class Order extends Model
         'subtotal',
         'coupon_discount',
         'coupon_code',
+        'coupon_id',
+        'coupon_returned_at',
         'shipping_method',
         'shipping_cost',
         'tax_cost',
@@ -96,6 +99,7 @@ class Order extends Model
         'gift_card_amount' => 'decimal:2',
         'gift_card_returned_at' => 'datetime',
         'stock_returned_at' => 'datetime',
+        'coupon_returned_at' => 'datetime',
         'refunded_amount' => 'decimal:2',
         'gift_card_refunded' => 'decimal:2',
         'shipping_address' => 'array',
@@ -240,7 +244,7 @@ class Order extends Model
     }
 
     /**
-     * A cancelled order puts its goods back in stock; one that is taken up
+     * A cancelled order puts its goods back where they came from; one that is taken up
      * again takes them out again. What was sent back in a return was settled
      * there. Call it inside a transaction that holds the order.
      *
@@ -265,17 +269,33 @@ class Order extends Model
             ->map(fn ($item) => ['product_id' => $item->product_id, 'variant_id' => $item->variant_id, 'name' => $item->label(), 'qty' => $item->qty - ($sentBack[$item->id] ?? 0)])
             ->filter(fn ($line) => $line['qty'] > 0)->values()->all();
 
-        if (! $cancelled && $short = OrderWriter::lockStock($lines)) {
+        if (! $cancelled && $short = OrderWriter::lockStock($lines, $this->location_id)) {
             throw new OrderStatusRefused('It stays cancelled, because there is not enough in stock: '
                 . implode(', ', array_map(fn ($line) => "{$line['label']} (needs {$line['wanted']}, has {$line['available']})", $short)) . '.');
         }
-        foreach ($lines as $line) {
-            OrderWriter::moveStock($line, $cancelled ? $line['qty'] : -$line['qty']);
+        foreach (OrderWriter::inOrder($lines) as $line) {
+            OrderWriter::moveStock($line, $cancelled ? $line['qty'] : -$line['qty'], $this->location_id);
         }
         $this->update(['stock_returned_at' => $cancelled ? now() : null]);
         if ($lines) {
             ActivityLog::log('order.stock', "Order #{$this->order_number}: items " . ($cancelled ? 'back in stock' : 'taken from stock again'), $this);
         }
+    }
+
+    /**
+     * A cancelled order didn't use its coupon; one that is taken up again
+     * uses it again, also when others had its last use in the meantime: the
+     * customer keeps the price they ordered at. Call it inside a transaction
+     * that holds the order.
+     */
+    public function settleCoupon(): void
+    {
+        $cancelled = $this->status === 'cancelled';
+        if (! $this->coupon_id || $cancelled === ($this->coupon_returned_at !== null)) {
+            return;
+        }
+        Coupon::whereKey($this->coupon_id)->update(['used_count' => DB::raw($cancelled ? 'GREATEST(used_count - 1, 0)' : 'used_count + 1')]);
+        $this->update(['coupon_returned_at' => $cancelled ? now() : null]);
     }
 
     /**

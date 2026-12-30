@@ -7,6 +7,7 @@ use App\Mail\Orders\OrderStatusChanged;
 use App\Models\ActivityLog;
 use App\Models\ClientUser;
 use App\Models\Order;
+use App\Models\ProductSubscription;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Mail;
 final class OrderStatus
 {
     /**
-     * Sets the status, settles stock and gift card, writes it down and tells
+     * Sets the status, settles stock, coupon, gift card and subscriptions, writes it down and tells
      * the customer. False if the order already had it.
      *
      * @throws OrderStatusRefused when a cancelled order can't be taken up again; nothing is changed then
@@ -38,7 +39,11 @@ final class OrderStatus
             $current->update(['status' => $status]);
             ActivityLog::log('order.status_changed', "Order #{$current->order_number} status: {$previous} → {$status}", $current);
             $current->settleStock();
+            $current->settleCoupon();
             $current->settleGiftCard();
+            if (in_array('cancelled', [$previous, $status], true)) {
+                ProductSubscription::settle($current);
+            }
 
             return $previous;
         });

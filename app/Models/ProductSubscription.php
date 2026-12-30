@@ -58,6 +58,40 @@ class ProductSubscription extends Model
         return $this->cancelled_at === null && $this->lastOrder?->status !== 'cancelled';
     }
 
+    /**
+     * After an order was cancelled, or taken up again. A subscription goes
+     * back to the order before it, so that it doesn't end because a later one
+     * fell through; without one it waits for this order (isActive()).
+     */
+    public static function settle(Order $order): void
+    {
+        if ($order->status !== 'cancelled') {
+            // Not over a later order, nor after the customer stopped it.
+            $behind = self::where('customer_id', $order->customer_id)->whereNull('cancelled_at')->where('last_order_id', '<', $order->id)->get();
+            foreach ($order->items as $item) {
+                $behind->first(fn ($one) => $one->product_id === $item->product_id && $one->variant_id === $item->variant_id)?->countFrom($order, $item->qty);
+            }
+
+            return;
+        }
+        foreach (self::where('last_order_id', $order->id)->get() as $subscription) {
+            $before = OrderItem::where('product_id', $subscription->product_id)->where('variant_id', $subscription->variant_id)
+                ->whereHas('order', fn ($q) => $q->where('customer_id', $subscription->customer_id)->where('status', '!=', 'cancelled')->where('id', '<', $order->id))
+                ->latest('order_id')->first();
+            if ($before) {
+                $subscription->countFrom($before->order, $before->qty);
+            }
+        }
+    }
+
+    private function countFrom(Order $order, int $qty): void
+    {
+        $this->update([
+            'last_order_id' => $order->id, 'qty' => $qty,
+            'next_on' => $order->created_at->copy()->setTimezone(StoreTime::zone())->startOfDay()->addMonthsNoOverflow($this->repeat_months),
+        ]);
+    }
+
     /** Starts, or moves on, a subscription for everything in the order that is sold as one. */
     public static function follow(Order $order): void
     {

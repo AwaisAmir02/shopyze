@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Support\Countries;
 use App\Support\Currency;
 use App\Support\TenantRule;
 use App\Exceptions\CouponRefused;
@@ -68,11 +69,13 @@ class CheckoutController extends Controller
         $payments = $this->payments();
         $shippingMethods = ShippingMethod::all();
         $markets = Market::usable();
-        $country = old('country_code', Market::visitorCountry() ?? Currency::country());
+        $countries = Countries::ofStore();
+        $country = old('country_code');
+        $country = is_string($country) && isset($countries[$country]) ? $country : Market::visitorCountry() ?? Currency::country();
         $market = Market::of($country);
         $options = $market ? $market->methods() : $shippingMethods->keyBy('id');
         $totals = CartTotals::of($cart, $options->get(is_scalar($chosen = old('shipping_method_id')) ? $chosen : '') ?? $options->first(),
-            is_string($country) && strlen($country) === 2 ? strtoupper($country) : null, $coupon, $giftCard, market: $market)->toArray();
+            $country, $coupon, $giftCard, market: $market)->toArray();
         // For the page of a store with markets, where the country changes the currency too.
         $delivery = ['' => $shippingMethods->keyBy('id')] + $markets->mapWithKeys(fn ($market) => [(string) $market->id => $market->methods()])->all();
         $texts = $markets->isEmpty() ? [] : self::marketTexts($cart, $market, $totals, $giftCard);
@@ -87,6 +90,7 @@ class CheckoutController extends Controller
             'delivery',
             'totals',
             'country',
+            'countries',
             'market',
             'markets',
             'texts'
@@ -117,14 +121,15 @@ class CheckoutController extends Controller
     /** What the order would cost with this delivery method and country, for the checkout page's live total. */
     public function total(Request $request)
     {
+        $request->merge(['country_code' => strtoupper($request->string('country_code'))]);
         $data = $request->validate([
-            'country_code' => 'required|string|size:2',
+            'country_code' => self::countryRule(),
         ] + self::deliveryRule($market = Market::of($request->input('country_code'))));
         $cart = session()->get('cart', []);
         abort_if(count($cart) === 0, 409, 'Your shopping bag is empty.');
 
         $card = $this->giftCard()?->problem() ? null : $this->giftCard();
-        $totals = CartTotals::of($cart, self::method($market, $data['shipping_method_id']), strtoupper($data['country_code']), $this->usableCoupon($cart), $card, market: $market)->toArray();
+        $totals = CartTotals::of($cart, self::method($market, $data['shipping_method_id']), $data['country_code'], $this->usableCoupon($cart), $card, market: $market)->toArray();
         if (Market::usable()->isNotEmpty()) {
             return response()->json(self::marketTexts($cart, $market, $totals, $card));
         }
@@ -145,6 +150,12 @@ class CheckoutController extends Controller
         }
 
         return $ways;
+    }
+
+    /** One of the list, so that nobody goes without the tax of their country. */
+    private static function countryRule(): array
+    {
+        return ['required', 'string', Rule::in(array_keys(Countries::ofStore()))];
     }
 
     /** The delivery options are those of the market, or else the store's own. */
@@ -253,16 +264,18 @@ class CheckoutController extends Controller
      */
     public function placeOrder(Request $request, StorePlugins $plugins, AbandonedCheckouts $abandoned, OnlinePayments $payments)
     {
+        // Lower case comes from pages that were open when this was still typed.
+        $request->merge(['country_code' => strtoupper($request->string('country_code'))]);
         $request->validate([
             'payment' => ['nullable', Rule::in(array_keys($ways = $this->payments()))],
             'email' => 'required|email|max:255',
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:30',
             'address' => 'required|string',
-            'country_code' => 'required|string|size:2',
+            'country_code' => self::countryRule(),
             // Optional: lets a guest create a usable account at checkout.
             'password' => ['nullable', 'confirmed', PasswordRule::min(8)],
-        ] + self::deliveryRule($market = Market::of($request->input('country_code'))), ['shipping_method_id.in' => 'Choose how to deliver to this country.']);
+        ] + self::deliveryRule($market = Market::of($request->input('country_code'))), ['shipping_method_id.in' => 'Choose how to deliver to this country.', 'country_code.in' => 'This store does not deliver to this country.']);
         $payment = $request->input('payment') ?? array_key_first($ways);
 
         $cart = session()->get('cart', []);
@@ -289,7 +302,7 @@ class CheckoutController extends Controller
                     throw new CouponRefused($problem);
                 }
                 $card = $market?->isForeign() ? null : $this->lockGiftCard();
-                $totals = CartTotals::of($cart, $shippingMethod, strtoupper($request->country_code), $coupon, $card, market: $market);
+                $totals = CartTotals::of($cart, $shippingMethod, $request->country_code, $coupon, $card, market: $market);
 
                 $customer = auth('customer')->user();
                 $company = $customer?->company;
@@ -322,6 +335,7 @@ class CheckoutController extends Controller
                     'subtotal' => $totals->subtotal,
                     'coupon_discount' => $totals->discount,
                     'coupon_code' => $coupon?->code,
+                    'coupon_id' => $coupon?->id,
                     'shipping_method' => $shippingMethod->name,
                     'shipping_cost' => $totals->shipping,
                     'tax_cost' => $totals->tax,

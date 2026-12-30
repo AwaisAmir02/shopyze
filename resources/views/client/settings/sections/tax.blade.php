@@ -5,7 +5,7 @@
     <div class="flex items-center justify-between gap-4 border-b border-line pb-4">
         <div>
             <h2 class="text-base font-bold text-ink">Regional Sales Tax Rates</h2>
-            <p class="text-xs text-muted">Added at checkout to orders delivered to that country.</p>
+            <p class="text-xs text-muted">Added at checkout to orders delivered to that country. Shoppers can choose these countries, your own ({{ \App\Support\Countries::name(\App\Support\Currency::country()) }}) and those of your markets. To sell to a country without tax, add it with 0%. With no rates and no markets, they can choose any country.</p>
         </div>
         <button type="button" data-rows-add class="shrink-0 px-3 py-1.5 bg-surface hover:bg-line text-ink text-xs font-semibold rounded-lg">Add Rate</button>
     </div>

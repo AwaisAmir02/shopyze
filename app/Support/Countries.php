@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\Market;
+use App\Models\TaxSetting;
+
 /** The countries of the world: ISO 3166 code => name. */
 final class Countries
 {
@@ -57,6 +60,21 @@ final class Countries
         'VA' => 'Vatican City', 'VE' => 'Venezuela', 'VN' => 'Vietnam', 'WF' => 'Wallis & Futuna', 'EH' => 'Western Sahara',
         'YE' => 'Yemen', 'ZM' => 'Zambia', 'ZW' => 'Zimbabwe', 'AX' => 'Åland Islands',
     ];
+
+    /**
+     * Where shoppers of the current store can order to: its own country, and
+     * those it has a tax or a market for. Everywhere, while it has set
+     * neither; the tax that every new store starts with doesn't count.
+     *
+     * @return array<string, string> code => name
+     */
+    public static function ofStore(): array
+    {
+        $set = TaxSetting::where('is_active', true)->where(fn ($q) => $q->whereNull('name')->orWhere('name', '!=', TaxSetting::STARTER))->pluck('country_code')
+            ->merge(Market::usable()->flatMap->countries)->all();
+
+        return $set ? array_intersect_key(self::NAMES, array_flip([Currency::country(), ...$set])) : self::NAMES;
+    }
 
     public static function name(string $code): string
     {

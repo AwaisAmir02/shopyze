@@ -46,7 +46,7 @@ class CashOnDeliveryTest extends StoreTestCase
         }
 
         $this->withSession(['cart' => $cart])->post($this->url('checkout/place'), [
-            'email' => 'sana@shopper.test', 'name' => 'Sana', 'phone' => '0300 1234567', 'address' => 'Mall Road', 'country_code' => 'ZZ', 'shipping_method_id' => $method->id,
+            'email' => 'sana@shopper.test', 'name' => 'Sana', 'phone' => '0300 1234567', 'address' => 'Mall Road', 'country_code' => 'PK', 'shipping_method_id' => $method->id,
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         $order = Order::sole();
@@ -128,7 +128,7 @@ class CashOnDeliveryTest extends StoreTestCase
         foreach ([[19.99, 3], [0.35, 1], [1234.45, 2]] as [$price, $qty]) {
             foreach ([null, ['percentage', 12.5], ['fixed', 7.45], ['fixed', 5000]] as $coupon) {
                 $applied = $coupon ? Coupon::create(['code' => uniqid(), 'discount_type' => $coupon[0], 'value' => $coupon[1], 'starts_at' => today(), 'ends_at' => today()]) : null;
-                foreach ([['pk', $fast], ['AU', $cheap]] as [$country, $method]) {
+                foreach ([['pk', $fast], ['US', $cheap]] as [$country, $method]) {
                     $session = ['cart' => $this->cart($price, $qty), 'coupon' => $applied ? ['coupon_id' => $applied->id, 'code' => $applied->code] : null];
                     $shown = $this->withSession($session)->getJson($this->url("checkout/total?country_code={$country}&shipping_method_id={$method->id}"))->assertOk()->json();
                     $this->withSession($session)->post($this->url('checkout/place'), [
@@ -159,12 +159,13 @@ class CashOnDeliveryTest extends StoreTestCase
         TaxSetting::query()->delete();
         TaxSetting::create(['name' => 'GST', 'country_code' => 'PK', 'rate_percentage' => 10, 'is_active' => true]);
         $session = ['cart' => $this->cart(20, 2)];
-        $this->withSession($session)->get($this->url('checkout'))->assertSee('value="US"', false)->assertSeeInOrder(['Tax:', '$0.00']);
+        $this->withSession($session)->get($this->url('checkout'))->assertSee('value="US" selected', false)->assertSeeInOrder(['Tax:', '$0.00']);
 
         $this->tenant->update(['currency_code' => 'PKR']);
-        $this->withSession($session)->get($this->url('checkout'))->assertSee('value="PK"', false)->assertSeeInOrder(['Tax:', 'Rs 4.00', 'Total:', 'Rs 48.99']);
-        // What the shopper typed stays.
-        $this->withSession($session + ['_old_input' => ['country_code' => 'AE']])->get($this->url('checkout'))->assertSee('value="AE"', false);
+        $this->withSession($session)->get($this->url('checkout'))->assertSee('value="PK" selected', false)->assertSeeInOrder(['Tax:', 'Rs 4.00', 'Total:', 'Rs 48.99']);
+        // What the shopper chose stays.
+        TaxSetting::create(['name' => 'None', 'country_code' => 'AE', 'rate_percentage' => 0, 'is_active' => true]);
+        $this->withSession($session + ['_old_input' => ['country_code' => 'AE']])->get($this->url('checkout'))->assertSee('value="AE" selected', false);
     }
 
     public function test_the_total_needs_a_bag_a_country_and_the_stores_own_delivery_option(): void

@@ -77,10 +77,14 @@
                                 class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                         </div>
                         <div>
-                            <label for="country_code" class="block text-xs font-semibold text-slate-600 mb-1">Country ISO Code (2 Letters)</label>
-                            <input type="text" name="country_code" id="country_code" required placeholder="{{ \App\Support\Currency::country() }}" maxlength="2" value="{{ $country }}"
-                                class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs uppercase text-center font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                            <span class="text-[10px] text-slate-400 mt-1 block">Taxes calculated dynamically based on Country ISO (e.g. US, PK).</span>
+                            <label for="country_code" class="block text-xs font-semibold text-slate-600 mb-1">Country</label>
+                            <select name="country_code" id="country_code" required autocomplete="country"
+                                class="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                @foreach($countries as $code => $name)
+                                    <option value="{{ $code }}" @selected($code === $country)>{{ $name }}</option>
+                                @endforeach
+                            </select>
+                            <span class="text-[10px] text-slate-400 mt-1 block">Tax depends on the country.</span>
                         </div>
                     </div>
                 </div>
@@ -310,13 +314,13 @@
         @endif
         function update() {
             @if($markets->isNotEmpty())
-            if (form.country_code.value.trim().length === 2) showDelivery(form.country_code.value.trim().toUpperCase());
+            showDelivery(form.country_code.value);
             @endif
             var request = ++latest; // an older answer must not replace a newer one
             var method = form.querySelector('[name="shipping_method_id"]:checked');
-            var country = form.country_code.value.trim();
+            var country = form.country_code.value;
             clearTimeout(timer);
-            if (!method || country.length !== 2) return show(null, hint);
+            if (!method || !country) return show(null, hint);
 
             show(null, 'Calculating the total...');
             timer = setTimeout(function() {
@@ -346,11 +350,11 @@
                     body: new URLSearchParams({ _token: form._token.value, email: form.email.value }) }).catch(function() {});
             }
         });
-        form.country_code.addEventListener('input', update);
+        form.country_code.addEventListener('change', update);
         // After Back or a reload the browser may put back an earlier choice.
         window.addEventListener('pageshow', function(e) {
             var method = form.querySelector('[name="shipping_method_id"]:checked');
-            if (e.persisted || (method && !method.defaultChecked) || form.country_code.value !== form.country_code.defaultValue) update();
+            if (e.persisted || (method && !method.defaultChecked) || form.country_code.value !== @json($country)) update();
         });
     })();
 </script>
