@@ -76,6 +76,10 @@
                     @endif
                 </div>
 
+                @if($product->rating_count > 0)
+                    <a href="#reviews" class="inline-flex"><x-storefront.stars :rating="$product->rating_avg" class="text-xs font-semibold text-slate-600">{{ $product->rating_count }} {{ Str::plural('review', $product->rating_count) }}</x-storefront.stars></a>
+                @endif
+
                 <!-- Price and dynamic calculator -->
                 <div class="pt-2 border-t border-slate-100 flex items-baseline gap-2">
                     <span class="text-3xl font-black text-slate-950">{{ \App\Support\Currency::prefix(\App\Support\Currency::shown()) }}<span id="final-price">{{ number_format(\App\Support\Currency::convert($product->price), 2) }}</span></span>
@@ -181,6 +185,8 @@
             </form>
         </div>
     </div>
+
+@include('storefront.catalog.reviews')
 
     <!-- Related Products -->
     @php

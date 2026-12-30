@@ -256,6 +256,15 @@ class CatalogController extends Controller
                 'availability' => $product->isService() || $product->availableStock() > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
                 'itemCondition' => 'https://schema.org/NewCondition',
             ],
+            // Only what the page shows too.
+            'aggregateRating' => $product->rating_count > 0 ? ['@type' => 'AggregateRating', 'ratingValue' => round($product->rating_avg, 1), 'reviewCount' => $product->rating_count] : null,
+            'review' => $product->rating_count > 0 ? $product->reviews()->approved()->latest()->latest('id')->limit(5)->get()->map(fn ($review) => array_filter([
+                '@type' => 'Review',
+                'author' => ['@type' => 'Person', 'name' => $review->name],
+                'datePublished' => $review->created_at->toDateString(),
+                'reviewRating' => ['@type' => 'Rating', 'ratingValue' => $review->rating],
+                'reviewBody' => $review->body,
+            ]))->all() : null,
         ], fn ($v) => $v !== null));
 
         $trail = [['Home', '/']];

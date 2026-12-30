@@ -16,7 +16,6 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\URL;
 
 /** What a store writes to its customers itself: a campaign, or the email of an automation. */
 class CampaignEmail extends Mailable implements ShouldQueue
@@ -94,9 +93,8 @@ class CampaignEmail extends Mailable implements ShouldQueue
         return strtr($text, $escape ? array_map(fn ($word) => $escape($word), $words) : $words);
     }
 
-    /** Signed without the host, like invitations: made in the queue, where the store's host isn't known to route(). */
     private function unsubscribeUrl(): ?string
     {
-        return $this->customer ? TenantUrl::forTenant($this->tenant, URL::signedRoute('storefront.unsubscribe', ['customer' => $this->customer->id], absolute: false)) : null;
+        return $this->customer?->unsubscribeUrl($this->tenant);
     }
 }

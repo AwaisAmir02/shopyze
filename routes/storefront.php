@@ -16,6 +16,7 @@ use App\Http\Controllers\Storefront\PaymentController;
 use App\Http\Controllers\Storefront\NewsletterController;
 use App\Http\Controllers\Storefront\PageController;
 use App\Http\Controllers\Storefront\BlogController;
+use App\Http\Controllers\Storefront\ReviewController;
 use App\Http\Controllers\Storefront\SeoController;
 use App\Http\Controllers\Storefront\SubscriptionController;
 use App\Http\Controllers\Storefront\UnsubscribeController;
@@ -94,6 +95,12 @@ Route::middleware('signed:relative')->group(function () {
     Route::post('/unsubscribe/{customer}', [UnsubscribeController::class, 'store'])->withoutMiddleware(ValidateCsrfToken::class)->name('unsubscribe.store');
 });
 
+// Reviews by who bought it: the link in the email is signed
+Route::middleware('signed:relative')->group(function () {
+    Route::get('/review/{order}', [ReviewController::class, 'show'])->name('review');
+    Route::post('/review/{order}', [ReviewController::class, 'store'])->middleware('throttle:30,10,review')->name('review.store');
+});
+
 // The links in the email for the next order of a subscription product
 Route::get('/reorder/{token}', [SubscriptionController::class, 'reorder'])->middleware('throttle:30,10,reorder')->name('reorder');
 Route::get('/subscription/{token}/stop', [SubscriptionController::class, 'confirmStop'])->name('subscription.stop');
@@ -114,7 +121,7 @@ Route::middleware(['auth:customer'])->group(function () {
     Route::post('/account/orders/{order}/return', [OrderReturnController::class, 'store'])->middleware('throttle:20,10,returns')->name('account.return.store');
 
     // Subscriptions
-    Route::controller(AccountSubscriptionController::class)->prefix('/account/subscriptions/{subscription}')->whereNumber('subscription')->name('account.subscription.')->group(function () {
+    Route::controller(AccountSubscriptionController::class)->prefix('/account/subscriptions/{subscription}')->name('account.subscription.')->group(function () {
         Route::post('/skip', 'skip')->name('skip');
         Route::post('/pause', 'pause')->name('pause');
         Route::post('/resume', 'resume')->name('resume');

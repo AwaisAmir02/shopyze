@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 class AccountSubscriptionController extends Controller
 {
     /** Leaves out the next order. */
-    public function skip(Request $request, int $subscription)
+    public function skip(Request $request, string $subscription)
     {
         $subscription = $this->find($subscription);
         // The date they saw: two clicks skip one order.
@@ -23,7 +23,7 @@ class AccountSubscriptionController extends Controller
         return $this->done("Skipped. Your next order of {$subscription->label()} is for {$subscription->next_on->format('M j, Y')}.");
     }
 
-    public function pause(int $subscription)
+    public function pause(string $subscription)
     {
         $subscription = $this->find($subscription);
         $subscription->pause();
@@ -31,7 +31,7 @@ class AccountSubscriptionController extends Controller
         return $this->done("Paused. You hear nothing about {$subscription->label()} until you resume it here.");
     }
 
-    public function resume(int $subscription)
+    public function resume(string $subscription)
     {
         $subscription = $this->find($subscription);
         $subscription->resume();
@@ -39,7 +39,7 @@ class AccountSubscriptionController extends Controller
         return $this->done("Resumed. Your next order of {$subscription->label()} is for {$subscription->next_on->format('M j, Y')}.");
     }
 
-    public function rhythm(Request $request, int $subscription)
+    public function rhythm(Request $request, string $subscription)
     {
         $subscription = $this->find($subscription);
         abort_unless($subscription->product->repeat_is_flexible, 403);
@@ -49,7 +49,7 @@ class AccountSubscriptionController extends Controller
         return $this->done("Saved: {$subscription->label()}, " . lcfirst($subscription->rhythm()) . ". Your next order is for {$subscription->next_on->format('M j, Y')}.");
     }
 
-    private function find(int $id): ProductSubscription
+    private function find(string $id): ProductSubscription
     {
         return ProductSubscription::active()->where('customer_id', auth('customer')->id())->with('product', 'variant', 'lastOrder')->findOrFail($id);
     }

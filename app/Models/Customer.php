@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use App\Support\Search;
+use App\Support\TenantUrl;
 use App\Traits\BelongsToTenant;
 use App\Traits\HasTags;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\URL;
 use App\Notifications\ResetPasswordLink;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -61,6 +63,12 @@ class Customer extends Authenticatable
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    /** The link in marketing emails. Signed without the host: they are made in the queue, where route() doesn't know the store's. */
+    public function unsubscribeUrl(Tenant $store): string
+    {
+        return TenantUrl::forTenant($store, URL::signedRoute('storefront.unsubscribe', ['customer' => $this->id], absolute: false));
     }
 
     public function latestOrder(): HasOne

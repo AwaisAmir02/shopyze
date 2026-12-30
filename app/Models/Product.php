@@ -58,6 +58,8 @@ class Product extends Model
         'repeat_months' => 'integer',
         'repeat_is_flexible' => 'boolean',
         'is_featured' => 'boolean',
+        'rating_avg' => 'float',
+        'rating_count' => 'integer',
     ];
 
     /** The store's price, or that of the company the shopper buys for (CompanyPrices). */
@@ -108,16 +110,10 @@ class Product extends Model
         $query->whereAny(['name', 'sku', 'tags'], 'like', Search::contains($text));
     }
 
-    public function averageRating(): ?float
+    /** By customers who bought it. The approved ones are counted in rating_avg and rating_count. */
+    public function reviews(): HasMany
     {
-        $avg = $this->testimonials()->whereNotNull('rating')->avg('rating');
-
-        return $avg !== null ? round((float) $avg, 1) : null;
-    }
-
-    public function reviewCount(): int
-    {
-        return $this->testimonials()->whereNotNull('rating')->count();
+        return $this->hasMany(ProductReview::class);
     }
 
     public function isNew(): bool

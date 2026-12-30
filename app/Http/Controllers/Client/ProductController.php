@@ -102,7 +102,7 @@ class ProductController extends Controller
 
         $copy = DB::transaction(function () use ($product) {
             $name = Str::limit($product->name, 240, '') . ' (copy)';
-            $copy = $product->replicate()->fill(['name' => $name, 'slug' => Product::uniqueSlug($name), 'sku' => $this->copySku($product), 'status' => 'inactive', 'stock_qty' => $product->stock_qty]);
+            $copy = $product->replicate(['rating_avg', 'rating_count'])->fill(['name' => $name, 'slug' => Product::uniqueSlug($name), 'sku' => $this->copySku($product), 'status' => 'inactive', 'stock_qty' => $product->stock_qty]);
             $copy->save();
             $copy->staff()->sync($product->staff->modelKeys());
             foreach ($product->images as $image) {

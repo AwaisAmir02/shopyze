@@ -16,6 +16,7 @@ Schedule::command('payments:check')->everyTenMinutes()->withoutOverlapping(30);
 Schedule::command('orders:check-payments')->everyTenMinutes()->withoutOverlapping(30);
 Schedule::command('checkouts:remind')->everyTenMinutes()->withoutOverlapping(30);
 Schedule::command('reorders:remind')->dailyAt('06:00')->withoutOverlapping(120);
+Schedule::command('reviews:ask')->dailyAt('08:00')->withoutOverlapping(120);
 Schedule::command('automations:run')->dailyAt('07:00')->withoutOverlapping(120);
 Schedule::command('checkouts:prune')->dailyAt('03:30');
 Schedule::command('model:prune', ['--model' => [\App\Models\WebhookDelivery::class]])->dailyAt('03:40');

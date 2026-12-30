@@ -64,6 +64,8 @@ class Tenant extends Model
         'tiktok_url',
         'newsletter_enabled',
         'auto_checkout_reminder',
+        'review_request_days',
+        'auto_approve_reviews',
     ];
 
     protected $casts = [
@@ -76,6 +78,8 @@ class Tenant extends Model
         'seo_cta_enabled' => 'boolean',
         'newsletter_enabled' => 'boolean',
         'auto_checkout_reminder' => 'boolean',
+        'review_request_days' => 'integer',
+        'auto_approve_reviews' => 'boolean',
     ];
 
     public function plan(): BelongsTo

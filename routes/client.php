@@ -22,6 +22,7 @@ use App\Http\Controllers\Client\BookingController;
 use App\Http\Controllers\Client\PasswordResetController;
 use App\Http\Controllers\Client\DashboardController;
 use App\Http\Controllers\Client\ProductController;
+use App\Http\Controllers\Client\ProductReviewController;
 use App\Http\Controllers\Client\ProductSubscriptionController;
 use App\Http\Controllers\Client\CampaignController;
 use App\Http\Controllers\Client\CategoryController;
@@ -85,6 +86,12 @@ Route::middleware(['auth:client'])->group(function () {
 
         // Where the goods are
         Route::resource('locations', LocationController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::controller(ProductReviewController::class)->prefix('reviews')->name('reviews.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::put('settings', 'settings')->name('settings');
+            Route::patch('{review}', 'update')->name('update');
+            Route::delete('{review}', 'destroy')->name('destroy');
+        });
         Route::patch('locations/{location}/default', [LocationController::class, 'makeDefault'])->name('locations.default');
         Route::get('products/{product}/stock', [LocationController::class, 'stock'])->name('products.stock');
         Route::put('products/{product}/stock', [LocationController::class, 'updateStock'])->name('products.stock.update');

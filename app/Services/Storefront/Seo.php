@@ -24,7 +24,7 @@ class Seo
     /** Storefront routes that are private to a shopper or transactional: noindex. */
     public const NOINDEX_ROUTES = [
         'storefront.cart.*', 'storefront.checkout.*', 'storefront.account.*', 'storefront.wishlist.*',
-        'storefront.track.find', 'storefront.login', 'storefront.register', 'storefront.password.*',
+        'storefront.track.find', 'storefront.review', 'storefront.login', 'storefront.register', 'storefront.password.*',
     ];
 
     private ?string $title = null;

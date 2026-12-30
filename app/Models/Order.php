@@ -92,6 +92,7 @@ class Order extends Model
     protected $casts = [
         'due_on' => 'date',
         'status_since' => 'datetime',
+        'review_asked_at' => 'datetime',
         'subtotal' => 'decimal:2',
         'coupon_discount' => 'decimal:2',
         'shipping_cost' => 'decimal:2',
@@ -151,6 +152,12 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /** What of it customers can review: the products that are still in the store. @return \Illuminate\Database\Eloquent\Collection<int, Product> */
+    public function toReview(): \Illuminate\Database\Eloquent\Collection
+    {
+        return Product::with('images')->where('status', 'active')->whereIn('id', $this->items()->select('product_id'))->orderBy('id')->get();
     }
 
     public function booking(): HasOne
