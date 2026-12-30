@@ -12,7 +12,8 @@ use Illuminate\Http\Request;
  * place. A StorefrontSection row stores the type and its config; the type's
  * Block says how that config is edited, validated and rendered.
  *
- * To add a type, extend this class and list it in BlockRegistry::BLOCKS.
+ * To add a type, extend this class and list it in BlockRegistry::BLOCKS. One
+ * that belongs to a plugin extends App\Plugins\PluginBlock instead.
  */
 abstract class Block
 {
@@ -121,6 +122,12 @@ abstract class Block
     public function essential(): bool
     {
         return false;
+    }
+
+    /** Why the block can't be on the store right now, for the owner in the builder. */
+    public function hiddenBecause(): ?string
+    {
+        return null;
     }
 
     /** Pinned blocks render full-width above the page content, not in the list. */

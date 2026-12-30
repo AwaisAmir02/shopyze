@@ -76,7 +76,7 @@ class Canvas
             'note' => match (true) {
                 ! $type => 'This block type is no longer supported and isn’t shown on your store.',
                 $this->isSpareHero($draft, $block) => 'Not shown: a page shows only its first visible hero.',
-                default => 'Nothing to show yet. Select this block to set it up.',
+                default => $type->hiddenBecause() ?? 'Nothing to show yet. Select this block to set it up.',
             },
         ])->render();
     }

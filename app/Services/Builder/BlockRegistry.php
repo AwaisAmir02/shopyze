@@ -3,9 +3,10 @@
 namespace App\Services\Builder;
 
 use App\Models\Page;
+use App\Plugins\PluginRegistry;
 use App\Services\Builder\Blocks\Block;
 
-/** The section types a store can use, in the order they are offered. */
+/** The section types a store can use, in the order they are offered: the app's own, then those of its plugins. */
 class BlockRegistry
 {
     /** @var list<class-string<Block>> */
@@ -43,11 +44,18 @@ class BlockRegistry
     /** @var array<string, Block> */
     private array $blocks = [];
 
-    public function __construct()
+    public function __construct(PluginRegistry $plugins)
     {
         foreach (self::BLOCKS as $class) {
             $block = new $class();
             $this->blocks[$block->type()] = $block;
+        }
+        // Of every plugin, on or off: a section of one that is off is still in
+        // the store's pages. The block itself knows whether it can be used.
+        foreach ($plugins->all() as $plugin) {
+            foreach ($plugin->blocks() as $block) {
+                $this->blocks[$block->type()] = $block;
+            }
         }
     }
 

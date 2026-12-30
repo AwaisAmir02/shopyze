@@ -84,6 +84,17 @@ abstract class Plugin
     }
 
     /**
+     * The blocks it adds to the page builder: new MyBlock($this). They are
+     * offered, and shown on the store, while the plugin is on.
+     *
+     * @return list<PluginBlock>
+     */
+    public function blocks(): array
+    {
+        return [];
+    }
+
+    /**
      * Change the <head> data of the page being shown. $subject is the record
      * the page is about (the store itself for the homepage), if any.
      */

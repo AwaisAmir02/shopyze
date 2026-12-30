@@ -10,6 +10,7 @@ class PluginRegistry
         SeoTools\SeoToolsPlugin::class,
         AdTracking\AdTrackingPlugin::class,
         Webhook\WebhookPlugin::class,
+        TrustBadges\TrustBadgesPlugin::class,
     ];
 
     /** @var array<string, Plugin> */

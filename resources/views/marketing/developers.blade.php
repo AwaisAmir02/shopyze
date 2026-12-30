@@ -17,6 +17,7 @@
         'messages()' => 'Messages for those rules.',
         'prepare($input)' => 'Tidies what the owner typed, before it is validated.',
         'screens()' => 'Dashboard screens of its own, route name => label.',
+        'blocks()' => 'Blocks it adds to the page builder. See below.',
         'headView()' => 'A view added to the <head> of every page of the storefront. It receives $plugin and $settings.',
         'seo($seo, $subject)' => 'Changes the title, description and other search data of the page being shown.',
         'hidesFromSearch($subject)' => 'Whether to leave a page out of the sitemap.',
@@ -100,6 +101,7 @@ if (! hash_equals($expected, $_SERVER['HTTP_X_WEBHOOK_SIGNATURE'] ?? '')) {
 resources/views/plugins/gift-notes/
   settings.blade.php              the fields of the settings screen
   head.blade.php                  what it adds to the storefront, if anything
+  note.blade.php                  the view of a block, if it has one
 routes/plugins/gift-notes.php     its own dashboard screens, if any
 tests/Feature/Plugins/            its tests</pre>
         <p>The folder of the views and the routes file are named after the plugin's key. The routes are listed in <code>routes/client.php</code> behind the middleware <code>plugin:gift-notes</code>, so they are there only while the plugin is on.</p>
@@ -144,6 +146,10 @@ class GiftNotesPlugin extends Plugin
     }
 }</pre>
 @endverbatim
+        <h2 id="blocks">blocks(): a block for the page builder</h2>
+        <p>Return your blocks as <code>[new NoteBlock($this)]</code>. Each one extends <code>App\Plugins\PluginBlock</code> and says its <code>name()</code>, <code>label()</code>, <code>icon()</code> and <code>view()</code>, the <code>fields()</code> the owner can edit with their <code>rules()</code>, and in <code>show($section, $settings)</code> what the view gets. Null there means that there is nothing to show. The style options, the draft and publishing are the same as for every other block.</p>
+        <p>The block can be added, and is on the store, only while the plugin is on. Turning the plugin off keeps the block in the owner's pages, so it is back when the plugin is turned on again. <code>app/Plugins/TrustBadges</code> is a small example.</p>
+
         <h2 id="shop-event">shopEvent(): what a shopper does</h2>
         <p>Called when a shopper adds to the cart (<code>ShopEvent::ADDED_TO_CART</code>) or finishes the checkout (<code>ShopEvent::ORDER_PLACED</code>), during their own request. The event has a <code>name</code>, a <code>currency</code>, the <code>value</code> of the goods, the <code>items</code> (each with <code>id</code>, <code>name</code>, <code>variant</code>, <code>price</code> and <code>qty</code>) and, for an order, the <code>order</code>.</p>
         <p>It is meant for scripts in the shopper's browser. The array you return goes to the script of your <code>headView()</code>, which hears it as an event on <code>document</code>. The shopper can read it, so put nothing private in it.</p>

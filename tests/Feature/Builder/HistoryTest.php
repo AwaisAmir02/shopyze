@@ -56,6 +56,7 @@ class HistoryTest extends StoreTestCase
 
     public function test_typing_is_one_step_and_the_history_has_an_end(): void
     {
+        $this->freezeTime(); // however slow the requests are
         $this->change('GET', 'draft');
         $uid = $this->carousel();
         foreach (['H', 'He', 'Hel', 'Hell', 'Hello'] as $title) {
