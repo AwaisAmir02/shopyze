@@ -311,6 +311,61 @@ class OrganizationTest extends StoreTestCase
         $this->post($this->url("admin/stores/{$second->id}/open", 'other'))->assertNotFound();
     }
 
+    public function test_the_owner_sees_what_all_stores_cost_on_one_page(): void
+    {
+        $this->allowMoreStores();
+        $yearly = Plan::create(['name' => 'Yearly', 'price' => 99, 'price_pkr' => 28000, 'billing_cycle' => 'yearly', 'max_products' => 5, 'custom_domain_allowed' => false, 'features' => []]);
+        $organization = $this->organization();
+        [$second] = $this->extraStore($organization, 'Second');
+        $this->asOwner()->get($this->url('admin/billing'))->assertOk()
+            ->assertSeeInOrder(['All your stores', 'Acme', 'First store', '$10 / Rs 2,800', 'None', 'Second', '$8 / Rs 2,240', '20%', 'All together', '$18 / Rs 5,040'])
+            ->assertDontSee('Monthly plans');
+
+        [$third] = $this->extraStore($organization, 'Third', $yearly);
+        $third->update(['status' => 'suspended']);
+        $this->subscriptionOf($second)->invoices()->create(['amount' => 8, 'currency' => 'USD', 'gateway' => 'manual', 'transaction_id' => 'TX-SECOND', 'status' => 'paid', 'paid_at' => now()]);
+        [$other] = $this->makeStore('other');
+        $this->subscriptionOf($other)->invoices()->create(['amount' => 10, 'currency' => 'USD', 'gateway' => 'manual', 'transaction_id' => 'TX-OTHER', 'status' => 'paid', 'paid_at' => now()]);
+        $this->get($this->url('admin/billing'))->assertOk()
+            ->assertSeeInOrder(['Third', 'Not active', '$79.20 / Rs 22,400', 'Monthly plans', '$18 / Rs 5,040', 'Yearly plans', '$79.20 / Rs 22,400', 'All together', '$97.20 / Rs 27,440', 'Billing History', 'Second', 'TX-SECOND'])
+            ->assertDontSee('TX-OTHER');
+
+        // No rupee total when one of the plans has no price in rupees.
+        $yearly->update(['price_pkr' => null]);
+        $this->get($this->url('admin/billing'))->assertSee('$97.20')->assertDontSee('$97.20 /')->assertDontSee('Rs 27,440');
+
+        // In the extra store itself: its own price after the discount.
+        app()->instance('tenant', $second);
+        $this->actingAs($organization->owners()->where('tenant_id', $second->id)->sole(), 'client')->get($this->url('admin/billing', 'second'))->assertOk()
+            ->assertSeeInOrder(['Current Plan', '$8 / Rs 2,240 per month', '20% off $10 / Rs 2,800', 'All your stores']);
+    }
+
+    public function test_staff_and_other_owners_see_only_their_own_store_on_the_billing_page(): void
+    {
+        [$second] = $this->extraStore($this->organization(), 'Second');
+        $this->subscriptionOf($second)->invoices()->create(['amount' => 8, 'currency' => 'USD', 'gateway' => 'manual', 'transaction_id' => 'TX-SECOND', 'status' => 'paid', 'paid_at' => now()]);
+        $this->actingAs($this->makeStaff(), 'client')->get($this->url('admin/billing'))->assertOk()->assertDontSee('All your stores')->assertDontSee('Second')->assertDontSee('TX-SECOND');
+
+        [$other, $stranger] = $this->makeStore('other');
+        app()->instance('tenant', $other);
+        $this->actingAs($stranger, 'client')->get($this->url('admin/billing', 'other'))->assertOk()->assertSee('$10 per month')->assertDontSee('All your stores')->assertDontSee('% off');
+    }
+
+    public function test_the_super_admin_sees_the_discounted_price_and_the_organization(): void
+    {
+        [$second] = $this->extraStore($this->organization(), 'Second');
+        $this->makeStore('other');
+        app()->forgetInstance('tenant');
+        $this->asAdmin()->get('http://localhost/admin/subscriptions/' . $this->subscriptionOf($second)->id . '/edit')->assertOk()
+            ->assertSee('Test ($8 per month)')->assertSee('To receive for Test')->assertSee('<strong>$8</strong> per month', false)->assertSee('20% off $10');
+        $this->get('http://localhost/admin/subscriptions/' . $this->subscriptionOf($this->tenant)->id . '/edit')->assertOk()
+            ->assertSee('<strong>$10</strong> per month', false)->assertDontSee('% off');
+        $this->get('http://localhost/admin/subscriptions')->assertOk()->assertSee('$8 per month (20% off)');
+
+        $page = $this->get('http://localhost/admin/tenants')->assertOk()->assertSee('Organization: Acme (first store)')->getContent();
+        $this->assertSame(2, substr_count($page, 'Organization: Acme'));
+    }
+
     public function test_the_super_admin_sets_the_discount_for_extra_stores(): void
     {
         $this->assertSame(20, PlatformSetting::extraStoreDiscount());

@@ -63,6 +63,9 @@
                         <tr class="hover:bg-surface transition-colors">
                             <td class="px-6 py-4">
                                 <span class="font-bold text-ink block">{{ $t->name }}</span>
+                                @if($t->organization)
+                                    <span class="inline-block mt-1 px-2 py-0.5 text-xs font-semibold rounded-full bg-accent-soft text-accent-text border border-accent-line">Organization: {{ $t->organization->name }}{{ $t->organization->primary_tenant_id === $t->id ? ' (first store)' : '' }}</span>
+                                @endif
                                 <div class="space-y-0.5 mt-1 text-xs text-muted">
                                     @foreach($t->domains as $d)
                                         <a href="{{ \App\Support\TenantUrl::toHost($d->domain) }}" target="_blank" class="hover:underline flex items-center gap-1 text-accent-text font-medium">

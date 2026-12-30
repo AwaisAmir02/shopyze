@@ -16,7 +16,10 @@
             <span class="text-xs text-muted font-bold">Current Plan</span>
             <h3 class="text-xl font-bold text-ink">{{ $tenant->plan->name }}</h3>
             <p class="text-xs text-muted">Max Products: {{ $tenant->plan->max_products }}</p>
-            <p class="text-xs text-muted">{{ implode(' / ', $tenant->plan->prices()) }} per {{ $tenant->plan->period() }}</p>
+            <p class="text-xs text-muted">{{ implode(' / ', $tenant->plan->prices($subscription->discount_percent ?? 0)) }} per {{ $tenant->plan->period() }}</p>
+            @if($subscription?->discount_percent)
+                <p class="text-xs text-muted">{{ $subscription->discount_percent }}% off {{ implode(' / ', $tenant->plan->prices()) }}</p>
+            @endif
         </div>
 
         <div class="space-y-1">
@@ -54,6 +57,58 @@
         </div>
     </div>
 
+    @if($bill)
+    <!-- All stores of the owner -->
+    <div class="bg-white border border-line rounded-2xl p-6 sm:p-8 space-y-4">
+        <div>
+            <h2 class="text-base font-bold text-ink">All your stores</h2>
+            <p class="text-xs text-muted">What each store costs to renew. Your first store pays the full price of its plan.</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-ink">
+                <thead>
+                    <tr class="border-b border-line text-xs text-muted">
+                        <th scope="col" class="py-3 pr-4 font-semibold">Store</th>
+                        <th scope="col" class="py-3 pr-4 font-semibold">To pay</th>
+                        <th scope="col" class="py-3 pr-4 font-semibold">Next date</th>
+                        <th scope="col" class="py-3 pr-4 font-semibold">Plan</th>
+                        <th scope="col" class="py-3 font-semibold">Discount</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                    @foreach($bill->stores as $store)
+                        @continue(! $one = $bill->subscriptionOf($store))
+                        <tr>
+                            <th scope="row" class="py-3.5 pr-4 font-semibold">{{ $store->name }}
+                                @if($store->id === $bill->organization->primary_tenant_id)<span class="block text-xs font-normal text-muted">First store</span>@endif
+                                @unless($store->isOperational())<span class="block text-xs font-semibold text-rose-700">Not active</span>@endunless
+                            </th>
+                            <td class="py-3.5 pr-4 font-semibold">{{ implode(' / ', $one->prices()) }}<span class="block text-xs font-normal text-muted">per {{ $one->plan->period() }}</span></td>
+                            <td class="py-3.5 pr-4 whitespace-nowrap">{{ $one->ends_at->format('M d, Y') }}<span class="block text-xs text-muted">{{ $one->ends_at->isPast() ? 'Ended' : ($one->is_trial ? 'Trial ends' : 'Renewal') }}</span></td>
+                            <td class="py-3.5 pr-4">{{ $one->plan->name }}<span class="block text-xs text-muted">{{ implode(' / ', $one->plan->prices()) }} per {{ $one->plan->period() }}</span></td>
+                            <td class="py-3.5">{{ $one->discount_percent ? $one->discount_percent . '%' : 'None' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot class="border-t-2 border-line">
+                    @if(count($subtotals = $bill->subtotals()) > 1)
+                        @foreach($subtotals as $cycle => $sum)
+                            <tr>
+                                <th scope="row" class="pt-3 pr-4 font-semibold text-muted">{{ $cycle === 'yearly' ? 'Yearly plans' : 'Monthly plans' }}</th>
+                                <td colspan="4" class="pt-3 font-semibold">{{ implode(' / ', \App\Models\Plan::read($sum)) }}</td>
+                            </tr>
+                        @endforeach
+                    @endif
+                    <tr>
+                        <th scope="row" class="pt-3 pr-4 font-bold">All together, each store renewed once</th>
+                        <td colspan="4" class="pt-3 font-bold">{{ implode(' / ', \App\Models\Plan::read($bill->total())) }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+    @endif
+
     <!-- Invoice Logs -->
     <div class="bg-white border border-line rounded-2xl p-6 sm:p-8 space-y-4">
         <h3 class="text-base font-bold text-ink">Subscription Billing History</h3>
@@ -62,6 +117,7 @@
             <table class="w-full text-left text-xs text-muted">
                 <thead>
                     <tr class="border-b border-line text-muted uppercase font-semibold text-[10px]">
+                        @if($bill)<th class="py-3 pr-4 font-semibold">Store</th>@endif
                         <th class="py-3 font-semibold">Transaction ID</th>
                         <th class="py-3 font-semibold">Gateway</th>
                         <th class="py-3 font-semibold">Amount Paid</th>
@@ -70,14 +126,9 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
-                    @php
-                        // Fetch invoices for tenant
-                        $invoices = \App\Models\SubscriptionInvoice::whereHas('subscription', function($q) use ($tenant) {
-                            $q->where('tenant_id', $tenant->id);
-                        })->orderBy('created_at', 'desc')->get();
-                    @endphp
                     @forelse($invoices as $inv)
                         <tr>
+                            @if($bill)<td class="py-3.5 pr-4 font-semibold text-ink">{{ $bill->storeOf($inv) }}</td>@endif
                             <td class="py-3.5 font-mono text-ink font-bold">{{ $inv->transaction_id }}</td>
                             <td class="py-3.5 capitalize">{{ $inv->gateway }}</td>
                             <td class="py-3.5 font-semibold text-ink">{{ $inv->formattedAmount() }}</td>
@@ -90,7 +141,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="py-6 text-center text-muted">No payment invoices found.</td>
+                            <td colspan="{{ $bill ? 6 : 5 }}" class="py-6 text-center text-muted">No payment invoices found.</td>
                         </tr>
                     @endforelse
                 </tbody>

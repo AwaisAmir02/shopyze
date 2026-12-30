@@ -33,7 +33,7 @@
                             </td>
                             <td class="px-6 py-4">
                                 <span class="font-medium text-ink">{{ $sub->plan->name }}</span>
-                                <span class="block text-xs text-muted mt-0.5">{{ implode(' / ', $sub->plan->prices()) }} per {{ $sub->plan->period() }}</span>
+                                <span class="block text-xs text-muted mt-0.5">{{ implode(' / ', $sub->prices()) }} per {{ $sub->plan->period() }}{{ $sub->discount_percent ? " ({$sub->discount_percent}% off)" : '' }}</span>
                             </td>
                             <td class="px-6 py-4 text-muted">{{ $sub->starts_at->format('M d, Y') }}</td>
                             <td class="px-6 py-4">

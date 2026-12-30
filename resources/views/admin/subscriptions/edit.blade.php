@@ -38,7 +38,7 @@
                         class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm bg-white">
                         @foreach($plans as $p)
                             <option value="{{ $p->id }}" {{ old('plan_id', $subscription->plan_id) == $p->id ? 'selected' : '' }}>
-                                {{ $p->name }} ({{ implode(' / ', $p->prices()) }} per {{ $p->period() }})
+                                {{ $p->name }} ({{ implode(' / ', $p->prices($subscription->discount_percent)) }} per {{ $p->period() }})
                             </option>
                         @endforeach
                     </select>
@@ -79,6 +79,11 @@
                 <legend class="sr-only">Payment received</legend>
                 <h2 class="text-sm font-bold text-ink">Payment received (optional)</h2>
                 <p class="mt-1 text-xs text-muted">Fill this in only when the store has paid. It goes on the Invoices screen, the store's own billing page and your revenue.</p>
+                <p class="mt-3 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm text-ink">To receive for {{ $subscription->plan->name }}: <strong>{{ implode(' or ', $subscription->prices()) }}</strong> per {{ $subscription->plan->period() }}.
+                    @if($subscription->discount_percent)
+                        That is {{ $subscription->discount_percent }}% off {{ implode(' or ', $subscription->plan->prices()) }}, the discount for an extra store. The prices in Billing Tier have it too.
+                    @endif
+                </p>
                 <div class="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-3">
                     <div>
                         <label for="paid_amount" class="block text-sm font-semibold text-ink">Amount</label>

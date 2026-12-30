@@ -23,7 +23,7 @@ class TenantController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Tenant::with(['plan', 'domains']);
+        $query = Tenant::with(['plan', 'domains', 'organization']);
 
         if ($request->filled('search')) {
             $search = $request->input('search');

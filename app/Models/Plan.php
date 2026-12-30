@@ -39,9 +39,13 @@ class Plan extends Model
     /** "$10", "Rs 2,800": the amounts as people read them, without empty decimals. @return array<string, string> */
     public function prices(int $discount = 0): array
     {
-        return collect($this->amounts($discount))
-            ->map(fn ($amount, $code) => preg_replace('/\.00$/', '', Currency::format($amount, $code)))
-            ->all();
+        return self::read($this->amounts($discount));
+    }
+
+    /** @param array<string, float> $amounts by currency @return array<string, string> */
+    public static function read(array $amounts): array
+    {
+        return collect($amounts)->map(fn ($amount, $code) => preg_replace('/\.00$/', '', Currency::format($amount, $code)))->all();
     }
 
     /** "month" or "year": what the price is per. */

@@ -33,6 +33,18 @@ class Subscription extends Model
         return $this->belongsTo(Plan::class);
     }
 
+    /** What the store pays for each month or year, after its discount. @return array<string, float> by currency */
+    public function amounts(): array
+    {
+        return $this->plan->amounts($this->discount_percent);
+    }
+
+    /** The same as people read it. @return array<string, string> */
+    public function prices(): array
+    {
+        return $this->plan->prices($this->discount_percent);
+    }
+
     public function invoices(): HasMany
     {
         return $this->hasMany(SubscriptionInvoice::class);
