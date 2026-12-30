@@ -119,6 +119,16 @@ abstract class Plugin
         return null;
     }
 
+    /**
+     * An order was placed or got another status, or a customer was added,
+     * whoever did it. It is saved already, and nothing done here can stop it.
+     * There may be no current store: read the settings of $event->store. Slow
+     * work belongs in a queued job.
+     */
+    public function storeEvent(StoreEvent $event): void
+    {
+    }
+
     /** Tidy what the owner typed, before it is validated. */
     public function prepare(array $input): array
     {

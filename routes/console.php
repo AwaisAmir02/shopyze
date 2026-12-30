@@ -17,4 +17,5 @@ Schedule::command('orders:check-payments')->everyTenMinutes()->withoutOverlappin
 Schedule::command('reorders:remind')->dailyAt('06:00')->withoutOverlapping(120);
 Schedule::command('automations:run')->dailyAt('07:00')->withoutOverlapping(120);
 Schedule::command('checkouts:prune')->dailyAt('03:30');
+Schedule::command('model:prune', ['--model' => [\App\Models\WebhookDelivery::class]])->dailyAt('03:40');
 Schedule::command('payments:check --paid')->dailyAt('04:00'); // refunds we were not told about

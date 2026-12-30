@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 class MarketingController extends Controller
 {
     /** The pages listed in sitemap.xml. Add new public pages here. */
-    private const SITEMAP = ['marketing.home', 'marketing.features', 'marketing.themes', 'marketing.pricing', 'marketing.about', 'marketing.privacy', 'marketing.terms'];
+    private const SITEMAP = ['marketing.home', 'marketing.features', 'marketing.themes', 'marketing.pricing', 'marketing.about', 'marketing.developers', 'marketing.privacy', 'marketing.terms'];
 
     /**
      * Display the marketing homepage.
@@ -74,6 +74,14 @@ class MarketingController extends Controller
     public function privacy()
     {
         return view('marketing.privacy');
+    }
+
+    /**
+     * Webhooks, and how plugins are built.
+     */
+    public function developers()
+    {
+        return view('marketing.developers');
     }
 
     /**

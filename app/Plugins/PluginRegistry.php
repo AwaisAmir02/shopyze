@@ -9,6 +9,7 @@ class PluginRegistry
     private const PLUGINS = [
         SeoTools\SeoToolsPlugin::class,
         AdTracking\AdTrackingPlugin::class,
+        Webhook\WebhookPlugin::class,
     ];
 
     /** @var array<string, Plugin> */

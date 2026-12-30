@@ -71,12 +71,22 @@ class StorePlugins
         return array_filter(array_map(fn (Plugin $plugin) => rescue(fn () => $plugin->shopEvent($event)), $plugins));
     }
 
+    /** Tell the plugins that the event's store has on about it (StoreEventObserver). One that fails is reported. */
+    public function tellOf(StoreEvent $event): void
+    {
+        foreach ($this->registry->all() as $plugin) {
+            if ($this->isOn($plugin, $event->store)) {
+                rescue(fn () => $plugin->storeEvent($event));
+            }
+        }
+    }
+
     /** The plugin's settings, whether it is on or off. */
-    public function settings(Plugin $plugin): array
+    public function settings(Plugin $plugin, ?Tenant $store = null): array
     {
         $defaults = $plugin->defaults();
 
-        return array_intersect_key($this->row($plugin, $this->tenant())?->settings ?? [], $defaults) + $defaults;
+        return array_intersect_key($this->row($plugin, $store ?? $this->tenant())?->settings ?? [], $defaults) + $defaults;
     }
 
     /**

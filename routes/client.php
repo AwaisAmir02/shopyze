@@ -263,6 +263,8 @@ Route::middleware(['auth:client'])->group(function () {
         });
         Route::middleware('plugin:seo-tools')->prefix('plugins/seo-tools')->name('plugins.seo-tools.')
             ->group(base_path('routes/plugins/seo-tools.php'));
+        Route::middleware('plugin:webhook')->prefix('plugins/webhook')->name('plugins.webhook.')
+            ->group(base_path('routes/plugins/webhook.php'));
 
         // Homepage Sections
         Route::post('appearance/sections/reorder', [StorefrontSectionController::class, 'reorder'])->name('appearance.sections.reorder');

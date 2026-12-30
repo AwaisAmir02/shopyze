@@ -16,7 +16,7 @@ use Tests\Support\StoreTestCase;
 /** The platform's own website, on the central domain. */
 class MarketingSiteTest extends StoreTestCase
 {
-    private const PUBLIC_PAGES = ['/', '/features', '/themes', '/pricing', '/about', '/privacy', '/terms'];
+    private const PUBLIC_PAGES = ['/', '/features', '/themes', '/pricing', '/about', '/developers', '/privacy', '/terms'];
 
     private function page(string $path, int $status = 200): DOMXPath
     {

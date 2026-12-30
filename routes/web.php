@@ -11,6 +11,7 @@ Route::get('/about', [MarketingController::class, 'about'])->name('marketing.abo
 Route::post('/contact', [MarketingController::class, 'contact'])->middleware('throttle:auth-forms')->name('marketing.contact');
 Route::get('/privacy', [MarketingController::class, 'privacy'])->name('marketing.privacy');
 Route::get('/terms', [MarketingController::class, 'terms'])->name('marketing.terms');
+Route::get('/developers', [MarketingController::class, 'developers'])->name('marketing.developers');
 Route::get('/signup/{plan}', [MarketingController::class, 'signup'])->name('signup');
 Route::post('/signup/{plan}', [MarketingController::class, 'register'])->name('signup.submit');
 

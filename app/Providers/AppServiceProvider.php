@@ -83,6 +83,9 @@ class AppServiceProvider extends ServiceProvider
             $model::observe(\App\Plugins\SeoTools\SubjectObserver::class);
         }
 
+        \App\Models\Order::observe(\App\Plugins\StoreEventObserver::class);
+        \App\Models\Customer::observe(\App\Plugins\StoreEventObserver::class);
+
         // Behind a TLS-terminating proxy the app may see plain-http requests;
         // without this, route() would emit http:// form actions on an https
         // page and the login POST loses its session (419 Page Expired).

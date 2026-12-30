@@ -68,7 +68,7 @@
                 <p class="max-w-xs leading-relaxed">Your own online store, with your brand, your products and your domain.</p>
             </div>
             @foreach ([
-                'Product' => ['Features' => $links['Features'], 'Themes' => $links['Themes'], 'Pricing' => $links['Pricing']],
+                'Product' => ['Features' => $links['Features'], 'Themes' => $links['Themes'], 'Pricing' => $links['Pricing'], 'Developers' => route('marketing.developers')],
                 'Company' => ['About' => $links['About'], 'Contact' => $links['Contact'], 'Store login' => route('marketing.login')],
                 'Legal' => ['Privacy policy' => route('marketing.privacy'), 'Terms of service' => route('marketing.terms')],
             ] as $heading => $items)
