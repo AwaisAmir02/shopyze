@@ -30,9 +30,9 @@
 
     <div class="border border-slate-200 rounded-2xl p-4">
         <div class="flex items-center justify-between mb-3">
-            <button type="button" data-month="-1" aria-label="{{ __('Earlier month') }}" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30">←</button>
+            <button type="button" disabled data-month="-1" aria-label="{{ __('Earlier month') }}" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30">←</button>
             <span data-month-name aria-live="polite" class="text-sm font-bold text-slate-900"></span>
-            <button type="button" data-month="1" aria-label="{{ __('Later month') }}" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30">→</button>
+            <button type="button" disabled data-month="1" aria-label="{{ __('Later month') }}" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30">→</button>
         </div>
         <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500" aria-hidden="true">
             @foreach(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $day)<span>{{ __($day) }}</span>@endforeach

@@ -70,7 +70,7 @@ class BookingTest extends StoreTestCase
 
     public function test_booking_makes_an_order_with_an_appointment_and_tells_the_customer(): void
     {
-        $this->shop('product/haircut')->assertOk()->assertSee('data-booking', false)->assertSee('1 h, by appointment')->assertDontSee('Add to Shopping Bag')->assertDontSee('Out of Stock');
+        $this->shop('product/haircut')->assertOk()->assertSee('data-booking', false)->assertSee('disabled data-month="1"', false)->assertSee('1 h, by appointment')->assertDontSee('Add to Shopping Bag')->assertDontSee('Out of Stock');
 
         $response = $this->book('2027-01-04 10:00');
         $order = Order::sole();
