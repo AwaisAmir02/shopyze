@@ -211,6 +211,7 @@ Route::middleware(['auth:client'])->group(function () {
         Route::put('settings/checkout-reminder', [SettingsController::class, 'checkoutReminder'])->name('settings.checkout-reminder');
         Route::put('settings/shipping', [SettingsController::class, 'shipping'])->name('settings.shipping');
         Route::put('settings/returns', [SettingsController::class, 'returns'])->name('settings.returns');
+        Route::put('settings/shipping-info', [SettingsController::class, 'shippingInfo'])->name('settings.shipping-info');
         Route::put('settings/tax', [SettingsController::class, 'tax'])->name('settings.tax');
         Route::put('settings/payments', [SettingsController::class, 'payments'])->name('settings.payments');
         Route::delete('settings/payments', [SettingsController::class, 'removePayments'])->name('settings.payments.remove');

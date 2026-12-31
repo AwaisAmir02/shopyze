@@ -62,6 +62,23 @@ class ProductFormTest extends StoreTestCase
         $this->assertNull($product->fresh()->short_description);
     }
 
+    public function test_specifications(): void
+    {
+        $this->asOwner()->post($this->url('admin/products'), $this->form(['specifications' => [3 => ['name' => 'Voltage', 'value' => '12 V'], 5 => ['name' => '', 'value' => null], 6 => ['name' => 'Bulb', 'value' => 'LED']]]))->assertSessionHasNoErrors();
+        $product = Product::where('sku', 'SCARF')->firstOrFail();
+        $this->assertSame([['name' => 'Voltage', 'value' => '12 V'], ['name' => 'Bulb', 'value' => 'LED']], $product->specifications);
+
+        $edit = $this->url("admin/products/{$product->id}");
+        $this->get("{$edit}/edit")->assertSee('name="specifications[1][value]" value="LED"', false);
+        $this->put($edit, $this->form(['specifications' => [['name' => 'Voltage', 'value' => '']]]))->assertSessionHasErrors('specifications.0.value');
+        $this->put($edit, $this->form(['specifications' => array_fill(0, 51, ['name' => 'a', 'value' => 'b'])]))->assertSessionHasErrors('specifications');
+        // Not sent: as it was. Every row removed: none.
+        $this->put($edit, $this->form())->assertSessionHasNoErrors();
+        $this->assertCount(2, $product->fresh()->specifications);
+        $this->put($edit, $this->form(['specifications' => '']))->assertSessionHasNoErrors();
+        $this->assertNull($product->fresh()->specifications);
+    }
+
     public function test_descriptions_are_rich_text(): void
     {
         $this->asOwner()->get($this->url('admin/products/create'))->assertOk()->assertSee('<trix-editor input="short_description"', false)->assertSee('<trix-editor input="description"', false);

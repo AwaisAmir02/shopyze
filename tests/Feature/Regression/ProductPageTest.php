@@ -98,6 +98,18 @@ class ProductPageTest extends StoreTestCase
         $this->page()->assertDontSee('id="buy-bar"', false);
     }
 
+    public function test_specifications_and_shipping_have_tabs_of_their_own(): void
+    {
+        $this->page()->assertDontSee('data-tab="Specifications"', false)->assertDontSee('data-tab="Shipping &amp; Returns"', false);
+        $this->product->update(['specifications' => [['name' => 'Voltage', 'value' => '12 V <b>']]]);
+        $this->tenant->update(['shipping_info' => '<div>By <strong>courier</strong><script>x()</script></div>']);
+        $this->page()->assertSeeInOrder(['data-tab="Description"', 'data-tab="Specifications"', '<bdi>Voltage</bdi>', '<bdi>12 V &lt;b&gt;</bdi>', 'data-tab="Shipping &amp; Returns"', 'By <strong>courier</strong></div>'], false);
+        // Nothing is sent for a service.
+        $this->product->update(['product_type' => Product::SERVICE, 'duration_minutes' => 30]);
+        $this->page()->assertSee('data-tab="Specifications"', false)->assertDontSee('data-tab="Shipping &amp; Returns"', false);
+        $this->tenant->update(['shipping_info' => null]);
+    }
+
     public function test_only_tabs_with_something_in_them(): void
     {
         $this->page()->assertSee('data-tab="Description"', false)->assertDontSee('data-tab="Reviews', false)->assertDontSee('data-tab="Video"', false);

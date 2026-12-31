@@ -8,6 +8,7 @@ use App\Models\ShippingMethod;
 use App\Models\TaxSetting;
 use App\Models\ActivityLog;
 use App\Services\Payments\SafepayGateway;
+use App\Support\RichText;
 use App\Support\Currency;
 use App\Support\StoreLanguage;
 use App\Support\WhatsApp;
@@ -197,6 +198,18 @@ class SettingsController extends Controller
 
         return redirect()->to(route('client.settings.index', 'shipping') . '#returns')->with('success', $days
             ? "Saved. Product pages say {$days}-day returns." : 'Saved. Product pages say nothing about returns.');
+    }
+
+    /** The text of the tab "Shipping & Returns" on every product page. Empty: no tab. */
+    public function shippingInfo(Request $request)
+    {
+        $html = RichText::sanitize($request->validateWithBag('shipping_info', ['shipping_info' => 'nullable|string|max:20000'], [], ['shipping_info' => 'text'])['shipping_info'] ?? '');
+        $isBlank = RichText::isBlank($html);
+        app('tenant')->update(['shipping_info' => $isBlank ? null : $html]);
+        ActivityLog::log('settings.shipping_info', $isBlank ? 'Removed the shipping and returns text' : 'Changed the shipping and returns text', app('tenant'));
+
+        return redirect()->to(route('client.settings.index', 'shipping') . '#shipping-info')->with('success', $isBlank
+            ? 'Saved. Product pages have no Shipping & Returns tab.' : 'Saved. Every product page has the tab Shipping & Returns.');
     }
 
     /** The tax added per country. No rows: no tax. */

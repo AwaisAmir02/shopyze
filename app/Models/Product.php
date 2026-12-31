@@ -41,6 +41,7 @@ class Product extends Model
     /** Months between two orders of a product sold as a subscription (ProductSubscription). */
     public const REPEATS = [1 => 'Every month', 3 => 'Every 3 months'];
 
+    public const MAX_SPECIFICATIONS = 50;
     public const MAX_SHORT_DESCRIPTION = 300;
 
     protected $fillable = [
@@ -54,6 +55,7 @@ class Product extends Model
         'repeat_is_flexible',
         'short_description',
         'description',
+        'specifications',
         'video_url',
         'video_path',
         'price',
@@ -72,6 +74,7 @@ class Product extends Model
         'repeat_months' => 'integer',
         'repeat_is_flexible' => 'boolean',
         'is_featured' => 'boolean',
+        'specifications' => 'array',
         'rating_avg' => 'float',
         'rating_count' => 'integer',
     ];

@@ -48,6 +48,14 @@ class DeliveryPromise
         return $days ? __(':count-day returns', ['count' => $days]) : null;
     }
 
+    /** What the store wrote about shipping and returns, for the tab that all its products have. */
+    public static function details(): ?string
+    {
+        $html = RichText::sanitize(app('tenant')->shipping_info);
+
+        return RichText::isBlank($html) ? null : $html;
+    }
+
     /** The page with the store's rules for returns. */
     public static function returnsUrl(): ?string
     {

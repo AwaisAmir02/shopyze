@@ -50,6 +50,7 @@ class Tenant extends Model
         'instagram_url',
         'whatsapp_url',
         'return_days',
+        'shipping_info',
         'language',
         'second_language',
         'contact_phone',

@@ -162,6 +162,23 @@
                     @include('client.partials.rich-text-editor', ['name' => 'description', 'value' => old('description', $product?->description), 'label' => 'Long description', 'describedBy' => 'description-help', 'maxText' => null, 'isShort' => false])
                     <p id="description-help" class="mt-1 text-xs text-muted">Everything a shopper may want to know, further down on the product's page. Cards and search results use it when there is no short one.</p>
                 </div>
+
+                <!-- Specifications -->
+                @php($specifications = array_filter((array) old('specifications', $product?->specifications), 'is_array'))
+                <div class="sm:col-span-2" data-rows>
+                    <div class="flex items-center justify-between gap-4">
+                        <p class="text-sm font-semibold text-ink">Specifications <span class="font-normal text-muted">(optional)</span></p>
+                        <button type="button" data-rows-add class="shrink-0 px-3 py-1.5 bg-surface hover:bg-line text-ink text-xs font-semibold rounded-lg">Add specification</button>
+                    </div>
+                    <input type="hidden" name="specifications" value="">
+                    <div data-rows-list class="mt-2 space-y-2">
+                        @foreach($specifications as $i => $row)
+                            @include('client.products._specification-row')
+                        @endforeach
+                    </div>
+                    <p class="mt-1 text-xs text-muted">Facts such as “Voltage: 12 V”. They have a tab of their own on the product's page.</p>
+                    <template>@include('client.products._specification-row', ['i' => '__i__', 'row' => []])</template>
+                </div>
             </div>
 
             <!-- Product Variants -->

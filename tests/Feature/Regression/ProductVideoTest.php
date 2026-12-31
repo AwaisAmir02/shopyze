@@ -111,6 +111,17 @@ class ProductVideoTest extends StoreTestCase
         $this->assertStored(false, $path);
     }
 
+    public function test_the_store_writes_once_about_shipping_and_returns(): void
+    {
+        $url = $this->url('admin/settings/shipping-info');
+        $this->asOwner()->get($this->url('admin/settings/shipping'))->assertOk()->assertSee('<trix-editor input="shipping_info"', false);
+        $this->put($url, ['shipping_info' => '<div onclick="x()">Within <em>3 days</em></div>'])->assertSessionHasNoErrors();
+        $this->assertSame('<div>Within <em>3 days</em></div>', $this->tenant->fresh()->shipping_info);
+        $this->put($url, ['shipping_info' => str_repeat('x', 20001)])->assertSessionHasErrors('shipping_info', null, 'shipping_info');
+        $this->put($url, ['shipping_info' => '<div><br></div>'])->assertSessionHasNoErrors();
+        $this->assertNull($this->tenant->fresh()->shipping_info);
+    }
+
     public function test_the_days_to_return_are_empty_until_the_store_says_so(): void
     {
         $this->assertNull($this->tenant->fresh()->return_days);

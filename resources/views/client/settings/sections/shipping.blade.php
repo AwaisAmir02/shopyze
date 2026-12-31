@@ -41,4 +41,20 @@
         <button type="submit" class="px-6 py-2.5 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl">Save Returns</button>
     </div>
 </form>
+
+<form id="shipping-info" action="{{ route('client.settings.shipping-info') }}" method="POST" class="scroll-mt-24 bg-white border border-line rounded-2xl p-6 sm:p-8 space-y-4">
+    @csrf
+    @method('PUT')
+    <div class="border-b border-line pb-4">
+        <h2 class="text-base font-bold text-ink">Shipping &amp; Returns tab</h2>
+        <p id="shipping-info-help" class="text-xs text-muted">Write once how you deliver and take products back. Every product page shows it in a tab of its own, except services. Leave it empty for no tab.</p>
+    </div>
+    <div>
+        @include('client.partials.rich-text-editor', ['name' => 'shipping_info', 'value' => old('shipping_info', app('tenant')->shipping_info), 'label' => 'Shipping & Returns', 'describedBy' => 'shipping-info-help'])
+        @error('shipping_info', 'shipping_info')<p class="mt-1 text-xs text-rose-700">{{ $message }}</p>@enderror
+    </div>
+    <div class="flex justify-end">
+        <button type="submit" class="px-6 py-2.5 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl">Save Text</button>
+    </div>
+</form>
 </div>

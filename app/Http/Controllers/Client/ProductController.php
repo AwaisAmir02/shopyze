@@ -325,6 +325,11 @@ class ProductController extends Controller
             }
         }
 
+        // Rows left empty don't count.
+        if (is_array($request->input('specifications'))) {
+            $request->merge(['specifications' => array_values(array_filter($request->input('specifications'), fn ($row) => ! is_array($row) || array_filter($row, filled(...)))) ?: null]);
+        }
+
         $request->mergeIfMissing(['product_type' => $product?->product_type ?? Product::PHYSICAL]);
 
         $request->validate([
@@ -351,6 +356,10 @@ class ProductController extends Controller
             'tags' => Product::tagRules(),
             'short_description' => ['bail', 'nullable', 'string', 'max:20000', Product::shortDescriptionRule()],
             'description' => 'nullable|string|max:' . RichText::MAX_LENGTH,
+            'specifications' => 'nullable|array|max:' . Product::MAX_SPECIFICATIONS,
+            'specifications.*' => 'array:name,value',
+            'specifications.*.name' => 'required|string|max:100',
+            'specifications.*.value' => 'required|string|max:500',
             ...ProductVideo::rules($product),
             'price' => 'required|numeric|min:0|max:99999999.99',
             // The price before a sale; the storefront shows it crossed out.
@@ -405,6 +414,7 @@ class ProductController extends Controller
         ], [
             'compare_at_price.gt' => 'The compare-at price is the price before the sale, so it must be higher than the price.',
             'slug.regex' => 'The URL may only contain lowercase letters, numbers and single hyphens (e.g. wool-scarf).',
+            'specifications.*.required' => 'Give every specification a name and a value, or remove its row.',
             'bundle_items.required' => 'Choose what is in the bundle.',
             'staff_ids.required' => 'Choose who does this service.',
             'variant_skus.*.distinct' => 'Two variants have the same SKU.',
@@ -418,7 +428,7 @@ class ProductController extends Controller
     {
         $type = $request->input('product_type');
 
-        return $request->only(['product_type', 'category_id', 'name', 'short_description', 'description', 'price', 'compare_at_price', 'sku', $type === Product::SERVICE ? 'duration_minutes' : 'stock_qty', 'status'])
+        return $request->only(['product_type', 'category_id', 'name', 'short_description', 'description', 'specifications', 'price', 'compare_at_price', 'sku', $type === Product::SERVICE ? 'duration_minutes' : 'stock_qty', 'status'])
             + ($type === Product::SERVICE ? ['stock_qty' => 0, 'repeat_months' => null] : [])
             + ($request->has('repeat_months') ? ['repeat_months' => $request->input('repeat_months'), 'repeat_is_flexible' => $request->filled('repeat_months') && $request->boolean('repeat_is_flexible')] : [])
             + ($request->has('tags') ? ['tags' => Product::cleanTags($request->input('tags'))] : [])
