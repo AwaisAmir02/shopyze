@@ -46,3 +46,15 @@ document.addEventListener('trix-initialize', (event) => {
         });
     });
 });
+
+// "120 / 300" under an editor with a limit: what a shopper sees counts, as in App\Support\RichText::plainText().
+const countText = (event) => {
+    const counter = document.querySelector(`[data-text-count="${CSS.escape(event.target.getAttribute('input'))}"]`);
+    if (!counter) return;
+    const length = event.target.editor.getDocument().toString().replace(/\uFFFC/g, ' ').trim().replace(/\s+/g, ' ').length;
+    counter.hidden = false;
+    counter.textContent = `${length} / ${counter.dataset.max}`;
+    counter.toggleAttribute('data-over', length > Number(counter.dataset.max));
+};
+document.addEventListener('trix-initialize', countText);
+document.addEventListener('trix-change', countText);

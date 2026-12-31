@@ -78,6 +78,10 @@ class ProductCsvTest extends StoreTestCase
 
         $this->import("SKU,Short description\n{$product->sku},Shorter")->assertSessionHasNoErrors();
         $this->assertSame(['Shorter', 'At length'], [$product->fresh()->short_description, $product->fresh()->description]);
+        $this->import("SKU,Description\n{$product->sku},\"Up to < 10 & more\n\nNew <line\"")->assertSessionHasNoErrors();
+        $this->assertSame('Up to &lt; 10 &amp; more<br /><br />New &lt;line', $product->fresh()->description);
+        $this->import("SKU,Description\n{$product->sku},<p>From <b onclick=x>HTML</b></p>")->assertSessionHasNoErrors();
+        $this->assertSame('<p>From <b>HTML</b></p>', $product->fresh()->description);
         $this->import("SKU,Short description\n{$product->sku},")->assertSessionHasNoErrors();
         $this->assertNull($product->fresh()->short_description);
         $this->assertStringContainsString('Row 2', $this->mistakes($this->import("SKU,Short description\n{$product->sku}," . str_repeat('x', 301))));
@@ -124,13 +128,15 @@ class ProductCsvTest extends StoreTestCase
         $parent = Category::create(['name' => 'Home']);
         $child = Category::create(['name' => 'Rugs', 'parent_id' => $parent->id]);
         $rug = Product::create(['name' => '=Rug, "big"', 'slug' => 'rug', 'sku' => 'RUG', 'price' => 1200, 'compare_at_price' => 1500, 'stock_qty' => 3,
-            'status' => 'active', 'category_id' => $child->id, 'tags' => 'floor, wool', 'description' => "One\nTwo", 'is_featured' => true]);
+            'status' => 'active', 'category_id' => $child->id, 'tags' => 'floor, wool', 'description' => '<div>One<br /><strong>Two</strong></div><ul><li>Three &amp; four</li></ul>', 'is_featured' => true]);
         $rug->images()->create(['path' => 'https://x.test/a.jpg', 'sort_order' => 1]);
         $small = $rug->variants()->create(['name' => 'Size', 'value' => 'S', 'option_type' => 'text', 'price_adjustment' => 0, 'stock_qty' => 1]);
         $rug->variants()->create(['name' => 'Color', 'value' => '#ff0000', 'option_type' => 'color', 'price_adjustment' => -5, 'stock_qty' => 2]);
 
         $csv = $this->asOwner()->get($this->url('admin/products/export?search=RUG'))->assertOk()->streamedContent();
         $this->assertStringContainsString("'=Rug", $csv);
+        // Without the formatting, which an unchanged description keeps below.
+        $this->assertStringContainsString("One\nTwo\n- Three & four", $csv);
         $before = fn () => [$rug->fresh()->only(['name', 'slug', 'sku', 'price', 'compare_at_price', 'stock_qty', 'status', 'category_id', 'tags', 'description', 'is_featured']),
             $rug->images()->pluck('path')->all(), $rug->variants()->orderBy('id')->get()->map->only(['id', 'name', 'value', 'option_type', 'price_adjustment', 'stock_qty'])->all()];
         $was = $before();

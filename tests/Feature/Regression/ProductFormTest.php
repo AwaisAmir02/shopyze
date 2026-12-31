@@ -55,9 +55,28 @@ class ProductFormTest extends StoreTestCase
         $this->shop("/product/{$product->slug}")->assertSee('<meta name="description" content="All about this scarf.">', false);
         $this->shop('/')->assertSee('line-clamp-1">All about this scarf.</p>', false);
 
-        // 300 characters, a line break is one of them.
-        $this->asOwner()->put($edit, $this->form(['short_description' => str_repeat('x', 149) . "\r\n" . str_repeat('y', 150)]))->assertSessionHasNoErrors();
-        $this->put($edit, $this->form(['short_description' => str_repeat('x', 301)]))->assertSessionHasErrors('short_description');
+        // 300 characters that a shopper sees; the formatting doesn't count.
+        $this->asOwner()->put($edit, $this->form(['short_description' => '<div><strong>' . str_repeat('x', 149) . '</strong><br><em>' . str_repeat('é', 150) . '</em></div>']))->assertSessionHasNoErrors();
+        $this->put($edit, $this->form(['short_description' => '<div>' . str_repeat('x', 301) . '</div>']))->assertSessionHasErrors('short_description');
+        $this->put($edit, $this->form(['short_description' => '<div>' . str_repeat('<b></b>', 5000) . '</div>']))->assertSessionHasNoErrors();
+        $this->assertNull($product->fresh()->short_description);
+    }
+
+    public function test_descriptions_are_rich_text(): void
+    {
+        $this->asOwner()->get($this->url('admin/products/create'))->assertOk()->assertSee('<trix-editor input="short_description"', false)->assertSee('<trix-editor input="description"', false);
+        $this->post($this->url('admin/products'), $this->form(['is_featured' => '1', 'short_description' => '<div>Soft &amp; <strong>warm</strong><br>Wool<script>alert(1)</script></div>',
+            'description' => '<h1>Care</h1><ul><li>Wash cold</li><li onclick="x()">No <a href="javascript:alert(1)">bleach</a></li></ul>']))->assertSessionHasNoErrors();
+        $product = Product::where('sku', 'SCARF')->firstOrFail();
+        $this->assertSame('<div>Soft &amp; <strong>warm</strong><br />Wool</div>', $product->short_description);
+        $this->tenant->storefrontSections()->delete();
+        $this->section('product_carousel', ['source' => 'featured', 'limit' => 8]);
+
+        $page = $this->shop("/product/{$product->slug}")->assertOk()->assertSee('<strong>warm</strong>', false)->assertSee('<h2>Care</h2><ul><li>Wash cold</li>', false)->assertDontSee('alert(1)', false)->assertDontSee('onclick="x', false);
+        // Plain text everywhere else.
+        $page->assertSee('<meta name="description" content="Soft &amp; warm Wool">', false)->assertSee('"description": "Care Wash cold No bleach"', false);
+        $this->shop('/')->assertSee('line-clamp-1">Soft &amp; warm Wool</p>', false);
+        $this->asOwner()->get($this->url("admin/products/{$product->id}/edit"))->assertSee(e('<h1>Care</h1>'), false);
     }
 
     public function test_the_old_price_must_be_higher(): void

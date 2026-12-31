@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Client\Concerns\ListsRecords;
 use App\Http\Controllers\Controller;
+use App\Support\RichText;
 use App\Support\TenantRule;
 use App\Models\Product;
 use App\Models\BundleItem;
@@ -317,9 +318,11 @@ class ProductController extends Controller
             $request->merge(['slug' => strtolower(trim($request->input('slug'))) ?: null]);
         }
 
-        // A browser sends a line break as two characters but counts it as one.
-        if (is_string($request->input('short_description'))) {
-            $request->merge(['short_description' => str_replace("\r\n", "\n", $request->input('short_description'))]);
+        foreach (['short_description', 'description'] as $field) {
+            if (is_string($request->input($field)) && strlen($request->input($field)) <= RichText::MAX_LENGTH) {
+                $html = RichText::sanitize($request->input($field));
+                $request->merge([$field => RichText::isBlank($html) ? null : $html]);
+            }
         }
 
         $request->mergeIfMissing(['product_type' => $product?->product_type ?? Product::PHYSICAL]);
@@ -346,8 +349,8 @@ class ProductController extends Controller
             'slug' => $product && $request->input('slug') === $product->slug ? [] : ['nullable', 'string', 'max:255',
                 'regex:/^' . Product::SLUG_PATTERN . '$/', TenantRule::unique('products', 'slug')->ignore($product?->id)],
             'tags' => Product::tagRules(),
-            'short_description' => 'nullable|string|max:' . Product::MAX_SHORT_DESCRIPTION,
-            'description' => 'nullable|string',
+            'short_description' => ['bail', 'nullable', 'string', 'max:20000', Product::shortDescriptionRule()],
+            'description' => 'nullable|string|max:' . RichText::MAX_LENGTH,
             ...ProductVideo::rules($product),
             'price' => 'required|numeric|min:0|max:99999999.99',
             // The price before a sale; the storefront shows it crossed out.

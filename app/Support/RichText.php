@@ -105,6 +105,30 @@ class RichText
     }
 
     /**
+     * Rich text of what may be plain text, such as a cell of a CSV file: its
+     * line breaks stay and its < and & are signs, not HTML. Text that has HTML
+     * tags is taken as HTML.
+     */
+    public static function fromText(?string $text): string
+    {
+        $text = trim((string) $text);
+        $isHtml = preg_match('#</?(?:p|div|br|h[1-6]|ul|ol|li|strong|b|em|i|u|a|span|table|blockquote)(?:\s[^<>]*)?/?>#i', $text);
+
+        return self::sanitize($isHtml ? $text : preg_replace('/\R/u', '<br>', e($text)));
+    }
+
+    /** Visible text of rich-text HTML with its lines, for a CSV file. */
+    public static function toLines(?string $html): string
+    {
+        // Between two blocks is one line break, however many tags end and begin there.
+        $text = preg_replace(['#\s*\R\s*#u', '#</?(?:ul|ol|li|h[1-4]|blockquote|pre|div|p)>#', '#<br ?/?>#'], [' ', "\u{1}$0", "\n"], (string) $html);
+        $text = preg_replace(["#\u{1}<li>#", "#\u{1}<[^>]*>#", "#\u{1}+#"], ["\u{1}- ", "\u{1}", "\n"], $text);
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim(preg_replace(['/[^\S\n]+\n/u', '/\n{3,}/'], ["\n", "\n\n"], $text));
+    }
+
+    /**
      * True when the HTML shows nothing: no text and no image (e.g. Trix's
      * empty "<div><br></div>"). Pass sanitized HTML where it matters, since
      * sanitizing drops images that aren't from this store's library.

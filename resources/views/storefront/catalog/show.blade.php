@@ -99,7 +99,7 @@
                     @if($product->sku)<p class="text-xs text-slate-500 font-mono">SKU: {{ $product->sku }}</p>@endif
                 </div>
 
-                @if($product->short_description)<p dir="auto" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line break-words">{{ $product->short_description }}</p>@endif
+                @if($shortDescription = \App\Support\RichText::sanitize($product->short_description))<div dir="auto" class="cms-content text-sm text-slate-600 leading-relaxed break-words">{!! $shortDescription !!}</div>@endif
 
                 @if($product->isBundle())
                     <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700">

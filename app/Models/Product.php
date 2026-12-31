@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RichText;
 use App\Support\Search;
 use App\Support\TenantUploads;
 use App\Support\VideoEmbed;
@@ -171,6 +172,16 @@ class Product extends Model
         $query->whereIn('category_id', Category::withDescendants([$id]));
     }
 
+    /** What a shopper sees counts, not the HTML around it. */
+    public static function shortDescriptionRule(): \Closure
+    {
+        return function ($attribute, $value, $fail) {
+            if (is_string($value) && ($length = mb_strlen(RichText::plainText($value))) > self::MAX_SHORT_DESCRIPTION) {
+                $fail('The short description has ' . $length . ' characters. It can have up to ' . self::MAX_SHORT_DESCRIPTION . '.');
+            }
+        };
+    }
+
     /** By name, SKU or tag, or the SKU of one of its options. */
     public function scopeSearch($query, string $text): void
     {
@@ -189,16 +200,16 @@ class Product extends Model
         return $this->created_at && $this->created_at->gt(now()->subDays(7));
     }
 
-    /** The long description as one line of plain text; may be empty. */
+    /** Both descriptions are rich text (App\Support\RichText). The long one as one line of plain text; may be empty. */
     public function plainDescription(): string
     {
-        return trim(preg_replace('/\s+/u', ' ', strip_tags((string) $this->description)));
+        return RichText::plainText($this->description);
     }
 
     /** The short description as one line, or the long one of a product without; may be empty. */
     public function summary(): string
     {
-        return trim(preg_replace('/\s+/u', ' ', strip_tags((string) $this->short_description))) ?: $this->plainDescription();
+        return RichText::plainText($this->short_description) ?: $this->plainDescription();
     }
 
     /** The address of the player for a YouTube or Vimeo video. */

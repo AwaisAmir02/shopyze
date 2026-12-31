@@ -17,7 +17,7 @@ class ProductPageTest extends StoreTestCase
     {
         parent::setUp();
         $this->product = Product::first();
-        $this->product->update(['price' => 1500, 'compare_at_price' => 2000, 'stock_qty' => 30, 'short_description' => 'In short', 'description' => "Line one\nLine two"]);
+        $this->product->update(['price' => 1500, 'compare_at_price' => 2000, 'stock_qty' => 30, 'short_description' => 'In short', 'description' => "<div>Line one<br>Line <strong>two</strong></div><script>alert(1)</script>"]);
         ShippingMethod::query()->delete();
     }
 
@@ -33,7 +33,7 @@ class ProductPageTest extends StoreTestCase
         ShippingMethod::create(['name' => 'Standard', 'cost' => 0, 'estimated_days' => '3-5 days']);
 
         $this->page()->assertSeeInOrder(['</h1>', '(12 reviews)', 'id="final-price">1,500.00', 'id="compare-price">2,000.00', '-25%', 'Availability:', 'In Stock (30)', 'In short', 'Add to Shopping Bag',
-            'Add to Wishlist', 'Free delivery in 3-5 days', '7-day returns', 'data-tab="Description"', "Line one\nLine two", 'data-tab="Reviews (12)"', 'data-tab="Video"', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'], false);
+            'Add to Wishlist', 'Free delivery in 3-5 days', '7-day returns', 'data-tab="Description"', '<div>Line one<br />Line <strong>two</strong></div>', 'data-tab="Reviews (12)"', 'data-tab="Video"', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'], false);
     }
 
     public function test_hurry_only_when_on_sale_and_nearly_gone(): void

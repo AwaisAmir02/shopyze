@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Media\MediaLibrary;
 use App\Support\Csv;
+use App\Support\RichText;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +16,7 @@ use Illuminate\Validation\ValidationException;
  * Products as a CSV file and back. One row per product, found again by its
  * SKU; every further option (variant) has a row of its own with the same SKU.
  * An import is checked as a whole first: with one mistake nothing is saved.
+ * Descriptions go out as plain text, and come in as that or as HTML.
  */
 class ProductCsv
 {
@@ -45,7 +47,7 @@ class ProductCsv
             $row = [
                 $product->sku, $product->name, $product->slug, $this->categoryLabel($product->category), $product->status, $product->price,
                 $product->compare_at_price, $product->stock_qty, $product->is_featured ? 'yes' : 'no', $product->tags,
-                $product->short_description, $product->description, $product->images->pluck('path')->join("\n"),
+                RichText::toLines($product->short_description), RichText::toLines($product->description), $product->images->pluck('path')->join("\n"),
             ];
             $options = $product->variants->map(fn ($v) => [$v->name, $v->value, $v->price_adjustment, $v->stock_qty])->all() ?: [['', '', '', '']];
             foreach ($options as $i => $option) {
@@ -195,7 +197,8 @@ class ProductCsv
             'is_featured' => 'in:yes,no,1,0,true,false',
             'category' => $product ? '' : 'required',
             'tags' => Product::tagRules(),
-            'short_description' => 'max:' . Product::MAX_SHORT_DESCRIPTION,
+            'short_description' => ['bail', 'max:20000', Product::shortDescriptionRule()],
+            'description' => 'max:' . RichText::MAX_LENGTH,
         ], [
             'slug.regex' => 'The URL may only contain lowercase letters, numbers and single hyphens.',
             'status.in' => 'The status must be active or inactive.',
@@ -273,7 +276,9 @@ class ProductCsv
         $attributes = array_intersect_key($data, array_flip(['name', 'price', 'compare_at_price', 'stock_qty', 'status']));
         foreach (['short_description', 'description'] as $column) {
             if (array_key_exists($column, $data)) {
-                $attributes[$column] = $data[$column] ?: null;
+                // The file has them without their formatting: one that was not changed there keeps it.
+                $isSame = $product && RichText::toLines($product->$column) === preg_replace('/\R/u', "\n", (string) $data[$column]);
+                $attributes[$column] = $isSame ? $product->$column : (RichText::fromText($data[$column]) ?: null);
             }
         }
         if (array_key_exists('compare_at_price', $data)) {

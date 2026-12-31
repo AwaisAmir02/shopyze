@@ -46,7 +46,7 @@
                 {{ $product->name }}
             </a>
 
-            @if($summary = $product->short_description ?: $product->description)
+            @if($summary = $product->summary())
                 <p class="text-[11px] text-slate-400 font-medium line-clamp-1">{{ $summary }}</p>
             @endif
 

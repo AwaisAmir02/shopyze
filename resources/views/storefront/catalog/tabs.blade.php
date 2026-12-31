@@ -1,14 +1,16 @@
 {{-- Description, reviews and video. They are written one below the other; the script makes tabs of them when there are several. --}}
 @php
+    $description = \App\Support\RichText::sanitize($product->description);
+    $hasDescription = ! \App\Support\RichText::isBlank($description);
     $videoSrc = $product->videoEmbedUrl();
     $hasVideo = $videoSrc || $product->video_path;
 @endphp
-@if(filled($product->description) || $product->rating_count > 0 || $hasVideo)
+@if($hasDescription || $product->rating_count > 0 || $hasVideo)
 <div data-tabs class="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col gap-6">
-    @if(filled($product->description))
+    @if($hasDescription)
         <section id="description" data-tab="{{ __('Description') }}" class="scroll-mt-20 space-y-3" aria-labelledby="description-title">
             <h2 id="description-title" data-tab-title class="text-xl font-bold text-slate-900">{{ __('Description') }}</h2>
-            <p dir="auto" class="max-w-3xl text-sm text-slate-600 leading-relaxed whitespace-pre-line break-words">{{ $product->description }}</p>
+            <div dir="auto" class="cms-content max-w-3xl text-sm text-slate-600 leading-relaxed break-words">{!! $description !!}</div>
         </section>
     @endif
 

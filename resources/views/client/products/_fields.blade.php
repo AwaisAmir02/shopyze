@@ -153,15 +153,13 @@
 
                 <!-- Descriptions -->
                 <div class="sm:col-span-2">
-                    <label for="short_description" class="block text-sm font-semibold text-ink">Short description <span class="font-normal text-muted">(optional)</span></label>
-                    <textarea name="short_description" id="short_description" rows="2" maxlength="{{ \App\Models\Product::MAX_SHORT_DESCRIPTION }}" aria-describedby="short-description-help"
-                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">{{ old('short_description', $product?->short_description) }}</textarea>
+                    <p class="mb-1 text-sm font-semibold text-ink">Short description <span class="font-normal text-muted">(optional)</span></p>
+                    @include('client.partials.rich-text-editor', ['name' => 'short_description', 'value' => old('short_description', $product?->short_description), 'label' => 'Short description', 'describedBy' => 'short-description-help', 'maxText' => \App\Models\Product::MAX_SHORT_DESCRIPTION, 'isShort' => true])
                     <p id="short-description-help" class="mt-1 text-xs text-muted">One or two sentences, up to {{ \App\Models\Product::MAX_SHORT_DESCRIPTION }} characters. Shown next to the images, on product cards and in search results.</p>
                 </div>
                 <div class="sm:col-span-2">
-                    <label for="description" class="block text-sm font-semibold text-ink">Long description</label>
-                    <textarea name="description" id="description" rows="6" aria-describedby="description-help"
-                        class="mt-1 block w-full px-3.5 py-2 border border-field rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-deep focus:border-transparent text-sm">{{ old('description', $product?->description) }}</textarea>
+                    <p class="mb-1 text-sm font-semibold text-ink">Long description</p>
+                    @include('client.partials.rich-text-editor', ['name' => 'description', 'value' => old('description', $product?->description), 'label' => 'Long description', 'describedBy' => 'description-help', 'maxText' => null, 'isShort' => false])
                     <p id="description-help" class="mt-1 text-xs text-muted">Everything a shopper may want to know, further down on the product's page. Cards and search results use it when there is no short one.</p>
                 </div>
             </div>
