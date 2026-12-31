@@ -46,7 +46,7 @@
             <div class="absolute -start-16 -bottom-16 w-48 h-48 rounded-full bg-indigo-650/15 blur-xl"></div>
 
             <div class="max-w-md mx-auto space-y-3 relative z-10">
-                <h4 class="text-2xl font-black tracking-tight">{{ __('Subscribe & Get 10% Off Your First Order') }}</h4>
+                <h4 class="text-2xl font-black tracking-tight">{{ __('Subscribe for updates and offers') }}</h4>
                 <p class="text-xs text-slate-300 font-medium">{{ __('Join our list for exclusive deals and new arrival alerts.') }}</p>
             </div>
 

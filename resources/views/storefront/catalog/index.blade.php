@@ -344,7 +344,7 @@
             
             <div class="max-w-md mx-auto space-y-3 relative z-10">
                 <h4 class="text-2xl font-black tracking-tight">{{ __('Keep Up with New Launches') }}</h4>
-                <p class="text-xs text-slate-300 font-medium">{{ __('Subscribe to receive exclusive deals, newsletters, and a 10% coupon code off your first checkout.') }}</p>
+                <p class="text-xs text-slate-300 font-medium">{{ __('Subscribe for updates and offers') }}</p>
             </div>
 
             <form action="{{ route('storefront.newsletter.subscribe') }}" method="POST" class="max-w-md mx-auto flex gap-2 relative z-10">

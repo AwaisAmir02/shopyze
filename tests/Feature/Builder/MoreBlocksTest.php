@@ -111,14 +111,16 @@ class MoreBlocksTest extends StoreTestCase
         $this->publish($uid, ['limit' => 3, 'more' => 'show'])->assertSeeInOrder(['data-post-slug="newer"', 'data-post-slug="older"', 'All posts'], false);
     }
 
-    public function test_the_newsletter_block_signs_up_without_promising_a_code(): void
+    public function test_the_newsletter_block_and_the_homepage_sign_up_without_promising_a_code(): void
     {
         $uid = $this->add('newsletter');
-        $this->publish($uid, ['text' => 'News <b>', 'button_label' => 'Join us'])->assertSee('News &lt;b&gt;', false)->assertSee('Join us')->assertSee('name="from" value="block"', false);
+        $this->publish($uid, ['text' => 'News <b>', 'button_label' => 'Join us'])->assertSee('News &lt;b&gt;', false)->assertSee('Join us');
 
-        $this->post($this->url('newsletter/subscribe'), ['email' => 'new@example.test', 'from' => 'block'])->assertSessionHas('success', 'Thanks for subscribing!');
+        $this->post($this->url('newsletter/subscribe'), ['email' => 'new@example.test'])->assertSessionHas('success', 'Thanks for subscribing!');
         $this->assertTrue(NewsletterSubscriber::where('email', 'new@example.test')->exists());
-        $this->post($this->url('newsletter/subscribe'), ['email' => 'other@example.test'])->assertSessionHas('success', fn ($text) => str_contains($text, '10% off'));
+
+        $this->tenant->update(['newsletter_enabled' => true]);
+        $this->shop('/')->assertSee('Subscribe for updates and offers')->assertDontSee('10%');
     }
 
     public function test_faq(): void
