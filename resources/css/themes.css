@@ -1,11 +1,32 @@
 /*
  * The storefront themes (config/themes.php). StoreTheme puts data-theme,
- * data-cards and data-buttons on <html>; Classic has none of them, so nothing
- * here may match without one.
+ * data-cards and data-buttons on <html>; Classic has none of them, so only the
+ * store's own colors, just below, may match without one.
  *
  * Tailwind's utilities read CSS variables, so most of a theme is giving those
  * variables other values. Outside any layer, to win over the utilities.
  */
+
+/* ---- Every theme, Classic too: the indigo written into the product, cart,
+   checkout, booking and account pages is the store's accent color, and its
+   buttons are in the store's button colors. ---- */
+html {
+    --store-accent: var(--accent-color, #4f46e5); /* the closed-store page sets none */
+    --color-indigo-950: color-mix(in srgb, var(--store-accent) 40%, black);
+    --color-indigo-800: color-mix(in srgb, var(--store-accent) 75%, black);
+    --color-indigo-700: color-mix(in srgb, var(--store-accent) 85%, black);
+    --color-indigo-600: var(--store-accent);
+    --color-indigo-500: var(--store-accent);
+    --color-indigo-200: color-mix(in srgb, var(--store-accent) 30%, white);
+    --color-indigo-100: color-mix(in srgb, var(--store-accent) 16%, white);
+    --color-indigo-50: color-mix(in srgb, var(--store-accent) 8%, white);
+}
+
+html:not([data-theme]) :is(a, button).bg-indigo-600:where(:not(:disabled)) {
+    background-color: var(--brand-button, var(--store-accent)) !important;
+    color: var(--brand-button-text, white) !important;
+}
+html:not([data-theme]) :is(a, button).bg-indigo-600:where(:not(:disabled)):hover { opacity: 0.9; }
 
 html[data-theme] {
     background-color: var(--brand-bg);
@@ -22,16 +43,6 @@ html[data-theme] {
     --color-slate-200: color-mix(in srgb, var(--brand-text) 16%, white);
     --color-slate-100: color-mix(in srgb, var(--brand-text) 9%, white);
     --color-slate-50: color-mix(in srgb, var(--brand-text) 4%, white);
-
-    /* The indigo written into the product, cart, checkout and account pages. */
-    --color-indigo-950: color-mix(in srgb, var(--accent-color) 40%, black);
-    --color-indigo-800: color-mix(in srgb, var(--accent-color) 75%, black);
-    --color-indigo-700: color-mix(in srgb, var(--accent-color) 85%, black);
-    --color-indigo-600: var(--accent-color);
-    --color-indigo-500: var(--accent-color);
-    --color-indigo-200: color-mix(in srgb, var(--accent-color) 30%, white);
-    --color-indigo-100: color-mix(in srgb, var(--accent-color) 16%, white);
-    --color-indigo-50: color-mix(in srgb, var(--accent-color) 8%, white);
 
     /* Sale, stock and status colors, dark enough to read. */
     --color-rose-500: #be123c;

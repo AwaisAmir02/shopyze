@@ -56,17 +56,28 @@ class StarterThemesTest extends StoreTestCase
         }
     }
 
-    /** Classic has no data-theme, data-cards or data-buttons, so no rule here can reach it. */
-    public function test_theme_css_cannot_touch_classic(): void
+    /** Classic has no data-theme, data-cards or data-buttons: only the rules that give every store its own colors reach it. */
+    public function test_theme_css_reaches_classic_only_with_the_stores_colors(): void
     {
         $css = preg_replace('#/\*.*?\*/#s', '', File::get(resource_path('css/themes.css')));
-        preg_match_all('/([^{}]+)\{[^{}]*\}/', $css, $rules);
-        $this->assertNotEmpty($rules[1]);
-        foreach ($rules[1] as $selectors) {
+        preg_match_all('/([^{}]+)\{([^{}]*)\}/', $css, $rules, PREG_SET_ORDER);
+        $this->assertNotEmpty($rules);
+        $shared = [];
+        foreach ($rules as [, $selectors, $body]) {
             foreach (preg_split('/,(?![^(]*\))/', trim($selectors)) as $selector) {
-                $this->assertMatchesRegularExpression('/^html(\[data-(theme|cards|buttons)|:is\(\[data-cards)/', trim($selector));
+                if (! preg_match('/^html(\[data-(theme|cards|buttons)|:is\(\[data-cards)/', trim($selector))) {
+                    $shared[trim($selector)] = $body;
+                }
             }
         }
+
+        $button = 'html:not([data-theme]) :is(a, button).bg-indigo-600:where(:not(:disabled))';
+        $this->assertSame(['html', $button, "{$button}:hover"], array_keys($shared));
+        // The indigo written into the pages is the store's accent, its buttons the store's button color.
+        $this->assertDoesNotMatchRegularExpression('/^\s*(?!--store-accent|--color-indigo-)\S/m', trim($shared['html'], "\r\n"));
+        $this->assertStringContainsString('--color-indigo-600: var(--store-accent);', $shared['html']);
+        $this->assertStringContainsString('--store-accent: var(--accent-color, ', $shared['html']);
+        $this->assertStringContainsString('background-color: var(--brand-button, ', $shared[$button]);
     }
 
     public function test_background_and_text_can_be_set_only_where_they_work(): void
