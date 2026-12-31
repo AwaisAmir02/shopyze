@@ -43,7 +43,7 @@
         <ul class="mt-3 list-disc pl-5 space-y-2">
             <li>Products are found by their <strong>SKU</strong>. A SKU you already have is updated; a new one becomes a new product and needs a name, a price and a category.</li>
             <li>To change many products, export them, edit the file and import it here. You can delete columns you don't want to change. Delete the Stock and Option stock columns if orders may have come in since the export, or their old numbers come back.</li>
-            <li>An empty compare-at price, tags or description clears it. Any other empty cell changes nothing.</li>
+            <li>An empty compare-at price, tags, short description or description clears it. Any other empty cell changes nothing.</li>
             <li>A new product without a status stays inactive until you turn it on.</li>
             <li>A product with several options has one row for each; the extra rows need only the SKU and the option columns. Options that are not in the file stay as they are.</li>
             <li>Images are addresses that start with https:// or come from your media library, separated by a space or a new line.</li>

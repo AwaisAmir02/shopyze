@@ -83,9 +83,9 @@ class ProductController extends Controller
     public function importExample()
     {
         return Csv::download('products-example.csv', array_values(ProductCsv::COLUMNS), [
-            ['TEE-01', 'Cotton T-shirt', 'cotton-t-shirt', 'Clothing', 'inactive', '25.00', '30.00', '0', 'no', 'summer, cotton', 'A soft T-shirt for every day.', '', 'Size', 'Small', '0', '10'],
-            ['TEE-01', '', '', '', '', '', '', '', '', '', '', '', 'Size', 'Large', '2.00', '5'],
-            ['MUG-01', 'Stone mug', '', 'Kitchen', 'inactive', '12.50', '', '40', 'no', '', '', '', '', '', '', ''],
+            ['TEE-01', 'Cotton T-shirt', 'cotton-t-shirt', 'Clothing', 'inactive', '25.00', '30.00', '0', 'no', 'summer, cotton', 'A soft T-shirt for every day.', 'Made of 100% cotton. Wash at 30 degrees.', '', 'Size', 'Small', '0', '10'],
+            ['TEE-01', '', '', '', '', '', '', '', '', '', '', '', '', 'Size', 'Large', '2.00', '5'],
+            ['MUG-01', 'Stone mug', '', 'Kitchen', 'inactive', '12.50', '', '40', 'no', '', '', '', '', '', '', '', ''],
         ]);
     }
 
@@ -314,6 +314,11 @@ class ProductController extends Controller
             $request->merge(['slug' => strtolower(trim($request->input('slug'))) ?: null]);
         }
 
+        // A browser sends a line break as two characters but counts it as one.
+        if (is_string($request->input('short_description'))) {
+            $request->merge(['short_description' => str_replace("\r\n", "\n", $request->input('short_description'))]);
+        }
+
         $request->mergeIfMissing(['product_type' => $product?->product_type ?? Product::PHYSICAL]);
 
         $request->validate([
@@ -338,6 +343,7 @@ class ProductController extends Controller
             'slug' => $product && $request->input('slug') === $product->slug ? [] : ['nullable', 'string', 'max:255',
                 'regex:/^' . Product::SLUG_PATTERN . '$/', TenantRule::unique('products', 'slug')->ignore($product?->id)],
             'tags' => Product::tagRules(),
+            'short_description' => 'nullable|string|max:' . Product::MAX_SHORT_DESCRIPTION,
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0|max:99999999.99',
             // The price before a sale; the storefront shows it crossed out.
@@ -404,7 +410,7 @@ class ProductController extends Controller
     {
         $type = $request->input('product_type');
 
-        return $request->only(['product_type', 'category_id', 'name', 'description', 'price', 'compare_at_price', 'sku', $type === Product::SERVICE ? 'duration_minutes' : 'stock_qty', 'status'])
+        return $request->only(['product_type', 'category_id', 'name', 'short_description', 'description', 'price', 'compare_at_price', 'sku', $type === Product::SERVICE ? 'duration_minutes' : 'stock_qty', 'status'])
             + ($type === Product::SERVICE ? ['stock_qty' => 0, 'repeat_months' => null] : [])
             + ($request->has('repeat_months') ? ['repeat_months' => $request->input('repeat_months'), 'repeat_is_flexible' => $request->filled('repeat_months') && $request->boolean('repeat_is_flexible')] : [])
             + ($request->has('tags') ? ['tags' => Product::cleanTags($request->input('tags'))] : [])

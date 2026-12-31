@@ -37,6 +37,29 @@ class ProductFormTest extends StoreTestCase
         $this->shop("/product/{$product->slug}")->assertOk()->assertDontSee('compare-price', false);
     }
 
+    public function test_the_short_and_the_long_description(): void
+    {
+        $this->asOwner()->get($this->url('admin/products/create'))->assertOk()->assertSee('name="short_description"', false);
+        $this->post($this->url('admin/products'), $this->form(['short_description' => 'Soft and warm.', 'description' => 'All about this scarf.', 'is_featured' => '1']))->assertSessionHasNoErrors();
+        $product = Product::where('sku', 'SCARF')->firstOrFail();
+        $this->tenant->storefrontSections()->delete();
+        $this->section('product_carousel', ['source' => 'featured', 'limit' => 8]);
+
+        $this->shop("/product/{$product->slug}")->assertOk()->assertSee('Soft and warm.')->assertSee('All about this scarf.')
+            ->assertSee('<meta name="description" content="Soft and warm.">', false)->assertSee('"description": "All about this scarf."', false);
+        $this->shop('/')->assertSee('line-clamp-1">Soft and warm.</p>', false)->assertDontSee('line-clamp-1">All about', false);
+
+        // Without a short one, as every product had it before.
+        $edit = $this->url("admin/products/{$product->id}");
+        $this->asOwner()->put($edit, $this->form(['short_description' => '', 'description' => 'All about this scarf.']))->assertSessionHasNoErrors();
+        $this->shop("/product/{$product->slug}")->assertSee('<meta name="description" content="All about this scarf.">', false);
+        $this->shop('/')->assertSee('line-clamp-1">All about this scarf.</p>', false);
+
+        // 300 characters, a line break is one of them.
+        $this->asOwner()->put($edit, $this->form(['short_description' => str_repeat('x', 149) . "\r\n" . str_repeat('y', 150)]))->assertSessionHasNoErrors();
+        $this->put($edit, $this->form(['short_description' => str_repeat('x', 301)]))->assertSessionHasErrors('short_description');
+    }
+
     public function test_the_old_price_must_be_higher(): void
     {
         foreach (['40', '39.99', '-1', 'abc'] as $price) {

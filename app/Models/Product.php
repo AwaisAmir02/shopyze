@@ -38,6 +38,8 @@ class Product extends Model
     /** Months between two orders of a product sold as a subscription (ProductSubscription). */
     public const REPEATS = [1 => 'Every month', 3 => 'Every 3 months'];
 
+    public const MAX_SHORT_DESCRIPTION = 300;
+
     protected $fillable = [
         'tenant_id',
         'category_id',
@@ -47,6 +49,7 @@ class Product extends Model
         'duration_minutes',
         'repeat_months',
         'repeat_is_flexible',
+        'short_description',
         'description',
         'price',
         'compare_at_price',
@@ -167,10 +170,16 @@ class Product extends Model
         return $this->created_at && $this->created_at->gt(now()->subDays(7));
     }
 
-    /** The description as one line of plain text; may be empty. */
+    /** The long description as one line of plain text; may be empty. */
     public function plainDescription(): string
     {
         return trim(preg_replace('/\s+/u', ' ', strip_tags((string) $this->description)));
+    }
+
+    /** The short description as one line, or the long one of a product without; may be empty. */
+    public function summary(): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', strip_tags((string) $this->short_description))) ?: $this->plainDescription();
     }
 
     /** <title> text of the product's page. */
@@ -182,7 +191,7 @@ class Product extends Model
     /** <meta name="description"> of the product's page. */
     public function seoDescription(): string
     {
-        return $this->plainDescription() ?: ($this->isService() ? 'Book' : 'Buy') . " {$this->name} at " . app('tenant')->name . '.';
+        return $this->summary() ?: ($this->isService() ? 'Book' : 'Buy') . " {$this->name} at " . app('tenant')->name . '.';
     }
 
     /**

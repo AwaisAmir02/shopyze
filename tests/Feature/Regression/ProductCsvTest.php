@@ -67,6 +67,22 @@ class ProductCsvTest extends StoreTestCase
         $this->assertSame('only-there', $scarf->fresh()->slug);
     }
 
+    public function test_the_short_description_goes_out_and_comes_in(): void
+    {
+        $product = Product::first();
+        $product->update(['short_description' => 'In short', 'description' => 'At length']);
+        $row = iterator_to_array(app(\App\Services\Catalog\ProductCsv::class)->rows(Product::with(['category.parent', 'images', 'variants'])->whereKey($product->id)->get()), false)[0];
+        $columns = array_keys(\App\Services\Catalog\ProductCsv::COLUMNS);
+        $this->assertCount(count($columns), $row);
+        $this->assertSame(['In short', 'At length'], [$row[array_search('short_description', $columns)], $row[array_search('description', $columns)]]);
+
+        $this->import("SKU,Short description\n{$product->sku},Shorter")->assertSessionHasNoErrors();
+        $this->assertSame(['Shorter', 'At length'], [$product->fresh()->short_description, $product->fresh()->description]);
+        $this->import("SKU,Short description\n{$product->sku},")->assertSessionHasNoErrors();
+        $this->assertNull($product->fresh()->short_description);
+        $this->assertStringContainsString('Row 2', $this->mistakes($this->import("SKU,Short description\n{$product->sku}," . str_repeat('x', 301))));
+    }
+
     private function foreignProduct(): Product
     {
         [$other] = $this->makeStore('other');

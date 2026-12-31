@@ -46,8 +46,8 @@
                 {{ $product->name }}
             </a>
 
-            @if($product->description)
-                <p class="text-[11px] text-slate-400 font-medium line-clamp-1">{{ $product->description }}</p>
+            @if($summary = $product->short_description ?: $product->description)
+                <p class="text-[11px] text-slate-400 font-medium line-clamp-1">{{ $summary }}</p>
             @endif
 
             <!-- Rating row: grey until there are reviews -->

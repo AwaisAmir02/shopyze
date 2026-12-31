@@ -21,7 +21,7 @@ class ProductCsv
     public const COLUMNS = [
         'sku' => 'SKU', 'name' => 'Name', 'slug' => 'URL', 'category' => 'Category', 'status' => 'Status', 'price' => 'Price',
         'compare_at_price' => 'Compare-at price', 'stock_qty' => 'Stock', 'is_featured' => 'Featured', 'tags' => 'Tags',
-        'description' => 'Description', 'images' => 'Images', 'option_name' => 'Option name', 'option_value' => 'Option value',
+        'short_description' => 'Short description', 'description' => 'Description', 'images' => 'Images', 'option_name' => 'Option name', 'option_value' => 'Option value',
         'option_price' => 'Option price difference', 'option_stock' => 'Option stock',
     ];
 
@@ -30,7 +30,7 @@ class ProductCsv
     private const MAX_IMAGES = 20;
 
     /** What an empty cell clears; any other empty cell changes nothing. */
-    private const CLEARABLE = ['compare_at_price', 'tags', 'description'];
+    private const CLEARABLE = ['compare_at_price', 'tags', 'short_description', 'description'];
 
     /** @var array<int, string> */
     private array $errors = [];
@@ -45,7 +45,7 @@ class ProductCsv
             $row = [
                 $product->sku, $product->name, $product->slug, $this->categoryLabel($product->category), $product->status, $product->price,
                 $product->compare_at_price, $product->stock_qty, $product->is_featured ? 'yes' : 'no', $product->tags,
-                $product->description, $product->images->pluck('path')->join("\n"),
+                $product->short_description, $product->description, $product->images->pluck('path')->join("\n"),
             ];
             $options = $product->variants->map(fn ($v) => [$v->name, $v->value, $v->price_adjustment, $v->stock_qty])->all() ?: [['', '', '', '']];
             foreach ($options as $i => $option) {
@@ -195,6 +195,7 @@ class ProductCsv
             'is_featured' => 'in:yes,no,1,0,true,false',
             'category' => $product ? '' : 'required',
             'tags' => Product::tagRules(),
+            'short_description' => 'max:' . Product::MAX_SHORT_DESCRIPTION,
         ], [
             'slug.regex' => 'The URL may only contain lowercase letters, numbers and single hyphens.',
             'status.in' => 'The status must be active or inactive.',
@@ -269,9 +270,11 @@ class ProductCsv
     private function save(array $group, ?Product $product): void
     {
         $data = $group['data'];
-        $attributes = array_intersect_key($data, array_flip(['name', 'price', 'compare_at_price', 'stock_qty', 'status', 'description']));
-        if (array_key_exists('description', $data)) {
-            $attributes['description'] = $data['description'] ?: null;
+        $attributes = array_intersect_key($data, array_flip(['name', 'price', 'compare_at_price', 'stock_qty', 'status']));
+        foreach (['short_description', 'description'] as $column) {
+            if (array_key_exists($column, $data)) {
+                $attributes[$column] = $data[$column] ?: null;
+            }
         }
         if (array_key_exists('compare_at_price', $data)) {
             $attributes['compare_at_price'] = $data['compare_at_price'] ?: null;

@@ -97,6 +97,7 @@
                     </ul>
                 @endif
 
+                @if($product->short_description)<p class="text-sm text-slate-700 leading-relaxed pt-2 whitespace-pre-line break-words">{{ $product->short_description }}</p>@endif
                 <p class="text-sm text-slate-500 leading-relaxed pt-2">{{ $product->description }}</p>
 
                 @if($product->isBundle())

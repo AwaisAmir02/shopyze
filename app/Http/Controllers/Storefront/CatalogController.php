@@ -231,7 +231,7 @@ class CatalogController extends Controller
     /** Product page: Product + BreadcrumbList structured data from what the page shows. */
     private function productSeo(Product $product): void
     {
-        $description = $product->plainDescription();
+        $description = $product->plainDescription() ?: $product->summary();
         $images = $product->images->map(fn ($img) => $this->seo->absolute($img->path))->filter()->values()->all();
 
         $this->seo

@@ -80,7 +80,7 @@ class Checkup
     private function hasDescription(string $type, Model $subject, ?SeoMeta $meta): bool
     {
         return trim((string) match ($type) {
-            'product' => $meta?->description ?: $subject->plainDescription(),
+            'product' => $meta?->description ?: $subject->summary(),
             'category' => $subject->meta_description,
             SearchAppearance::HOME => $meta?->description ?: $subject->seoDescription(),
             default => $subject->seoDescription(),
