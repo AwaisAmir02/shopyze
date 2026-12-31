@@ -138,3 +138,7 @@ main:has(.block-styled[data-width="full"]) { container-type: inline-size; }
 /* Space between letters breaks joined scripts apart. */
 html[dir="rtl"] * { letter-spacing: normal !important; }
 html[dir="rtl"] :is(input[type="email"], input[type="tel"], input[type="url"], input[type="password"], .font-mono) { direction: ltr; text-align: right; }
+
+/* While a product's page has its buy bar at the bottom: nothing stays hidden behind it. */
+html[data-buy-bar] body > footer { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+html[data-buy-bar] [data-whatsapp-chat] { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }

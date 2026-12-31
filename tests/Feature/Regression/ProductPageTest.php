@@ -90,6 +90,14 @@ class ProductPageTest extends StoreTestCase
         $this->page()->assertSee('<span>7-day returns</span>', false);
     }
 
+    public function test_the_buy_bar_sends_the_products_own_form(): void
+    {
+        $page = $this->page()->assertSee('id="buy-form"', false)->getContent();
+        $this->assertMatchesRegularExpression('/id="buy-bar" hidden.*<button type="submit" form="buy-form" data-buy/s', $page);
+        $this->product->update(['stock_qty' => 0]);
+        $this->page()->assertDontSee('id="buy-bar"', false);
+    }
+
     public function test_only_tabs_with_something_in_them(): void
     {
         $this->page()->assertSee('data-tab="Description"', false)->assertDontSee('data-tab="Reviews', false)->assertDontSee('data-tab="Video"', false);

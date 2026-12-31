@@ -117,7 +117,7 @@
                 @include('storefront.catalog.booking')
             @else
             <!-- Form -->
-            <form action="{{ route('storefront.cart.add') }}" method="POST" class="add-to-cart-form pt-6 border-t border-slate-100 space-y-6">
+            <form action="{{ route('storefront.cart.add') }}" method="POST" id="buy-form" class="add-to-cart-form pt-6 border-t border-slate-100 space-y-6">
                 @csrf
                 <input type="hidden" name="product_id" value="{{ $product->id }}">
 
@@ -174,7 +174,7 @@
 
                     <div class="col-span-2">
                         @if($stock > 0)
-                            <button type="submit" id="add-to-bag" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all flex items-center justify-center gap-2">
+                            <button type="submit" id="add-to-bag" data-buy class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all flex items-center justify-center gap-2">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
                                 <span data-buy-text>{{ __('Add to Shopping Bag') }}</span>
                             </button>
@@ -255,6 +255,10 @@
     @endif
 </div>
 
+@if($product->isService() ? $product->staff->isNotEmpty() : $stock > 0)
+    @include('storefront.catalog.buy-bar', ['image' => $gallery[0] ?? null])
+@endif
+
 <!-- Price updates & Gallery Scripts -->
 <script>
     const basePrice = {{ \App\Support\Currency::convert($product->price) }};
@@ -282,9 +286,10 @@
         const qty = document.getElementById('qty');
         qty.max = Math.max(1, left);
         if (Number(qty.value) > qty.max) qty.value = qty.max;
-        const buy = document.getElementById('add-to-bag');
-        buy.disabled = left < 1;
-        buy.querySelector('[data-buy-text]').textContent = left < 1 ? @js(__('Out of Stock')) : @js(__('Add to Shopping Bag'));
+        document.querySelectorAll('[data-buy]').forEach((buy) => {
+            buy.disabled = left < 1;
+            buy.querySelector('[data-buy-text]').textContent = left < 1 ? @js(__('Out of Stock')) : @js(__('Add to Shopping Bag'));
+        });
         @endif
     }
 
@@ -316,6 +321,8 @@
         main.classList.toggle('hidden', !paths.length);
         document.getElementById('main-product-placeholder').classList.toggle('hidden', paths.length > 0);
         if (paths.length) main.src = paths[0];
+        const barImage = document.querySelector('[data-bar-image]');
+        if (barImage && paths.length) barImage.src = paths[0];
         const thumbs = document.getElementById('product-thumbs');
         thumbs.replaceChildren();
         thumbs.classList.toggle('hidden', paths.length < 2);
@@ -353,6 +360,8 @@
         const total = basePrice + adjustment;
         
         finalPriceElement.textContent = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const barPrice = document.querySelector('[data-bar-price]');
+        if (barPrice) barPrice.textContent = finalPriceElement.textContent;
         @if($product->hasDiscount())
         // The option changes the old price by as much as the new one.
 const oldTotal = {{ \App\Support\Currency::convert($product->compare_at_price) }} + adjustment;

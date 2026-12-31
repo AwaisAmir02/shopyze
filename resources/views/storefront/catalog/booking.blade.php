@@ -7,7 +7,7 @@
 @if($product->staff->isEmpty())
     <p class="pt-6 border-t border-slate-100 text-sm text-slate-500">{{ __('This service can\'t be booked online at the moment.') }}</p>
 @else
-<form action="{{ route('storefront.booking.store', $product->slug) }}" method="POST" data-booking data-slots="{{ \App\Support\StoreLanguage::prefix() . route('storefront.booking.slots', $product->slug, false) }}" class="pt-6 border-t border-slate-100 space-y-5">
+<form action="{{ route('storefront.booking.store', $product->slug) }}" method="POST" id="booking" data-booking data-slots="{{ \App\Support\StoreLanguage::prefix() . route('storefront.booking.slots', $product->slug, false) }}" class="scroll-mt-20 pt-6 border-t border-slate-100 space-y-5">
     @csrf
     <input type="hidden" name="start" value="{{ old('start') }}">
     @if($errors->any())
