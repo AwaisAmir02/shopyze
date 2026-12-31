@@ -92,7 +92,7 @@ class HeaderFooterTest extends StoreTestCase
         foreach (['New about', '&copy; Acme Ltd.', 'First column', 'Powered by'] as $text) {
             $this->assertStringContainsString($text, $footer);
         }
-        foreach (['Old about', 'facebook.com/x', 'JazzCash'] as $text) {
+        foreach (['Old about', 'facebook.com/x', '>COD<'] as $text) {
             $this->assertStringNotContainsString($text, $footer);
         }
     }

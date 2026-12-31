@@ -85,6 +85,18 @@ class OrderPaymentTest extends StoreTestCase
         $this->asOwner()->get($this->url('checkout'))->assertSee('Pay online now')->assertSee('Test mode');
     }
 
+    public function test_the_footer_shows_only_what_the_store_takes(): void
+    {
+        $footer = fn () => explode('<footer', $this->get($this->url('/'))->assertOk()->getContent())[1];
+        $shows = fn () => array_values(array_filter(['COD', 'VISA', 'MC', 'JazzCash', 'Easypaisa'], fn ($icon) => str_contains($footer(), ">{$icon}<")));
+        $this->assertSame(['COD'], $shows());
+        // Shoppers can't pay with test keys.
+        $this->setUpKeys(['environment' => 'sandbox']);
+        $this->assertSame(['COD'], $shows());
+        $this->setUpKeys();
+        $this->assertSame(['COD', 'VISA', 'MC'], $shows());
+    }
+
     public function test_an_order_is_paid_by_the_signed_webhook_only(): void
     {
         $this->setUpKeys();
