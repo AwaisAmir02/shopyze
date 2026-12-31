@@ -68,7 +68,7 @@ class BundleTest extends StoreTestCase
     {
         $bundle = $this->bundle();
         $this->assertSame([4, 4, 4], [$bundle->stock_qty, $bundle->availableStock(), $bundle->maxPerLine()]);
-        $this->shop('product/gift-set')->assertOk()->assertSee('In this bundle')->assertSee('Scarf (Size: Long)')->assertSee('4 left')->assertSee('schema.org/InStock', false);
+        $this->shop('product/gift-set')->assertOk()->assertSee('In this bundle')->assertSee('Scarf (Size: Long)')->assertSee('In Stock (4)')->assertSee('schema.org/InStock', false);
         $this->buy([[$bundle, 3]])->assertSessionHasNoErrors();
         $order = Order::sole();
         $item = $order->items()->sole();

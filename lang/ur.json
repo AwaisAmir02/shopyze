@@ -159,7 +159,6 @@
     "How many do you want to return?": "آپ کتنے واپس کرنا چاہتے ہیں؟",
     "How often you order :product": "آپ :product کتنی بار منگواتے ہیں",
     "If you leave before ordering, we may email you a reminder of your bag.": "اگر آپ آرڈر کیے بغیر چلے گئے تو ہم آپ کے بیگ کی یاد دہانی ای میل کر سکتے ہیں۔",
-    "In Stock (:count available)": "اسٹاک میں ہے (:count دستیاب)",
     "In this bundle": "اس بنڈل میں",
     "Invalid or expired coupon code.": "کوپن کوڈ غلط ہے یا اس کی مدت ختم ہو گئی ہے۔",
     "Invoice": "انوائس",
@@ -182,7 +181,6 @@
     "Login / My Account": "سائن اِن / میرا اکاؤنٹ",
     "Logout": "سائن آؤٹ",
     "Look up another order": "کوئی اور آرڈر دیکھیں",
-    "Low Stock (Only :count left!)": "اسٹاک کم ہے (صرف :count باقی!)",
     "MC": "MC",
     "Max": "زیادہ سے زیادہ",
     "Menu": "مینو",
@@ -504,5 +502,15 @@
     "hours": "گھنٹے",
     "minutes": "منٹ",
     "seconds": "سیکنڈ",
-    "More from this store": "اس دکان سے مزید"
+    "More from this store": "اس دکان سے مزید",
+    "Availability:": "دستیابی:",
+    "In Stock (:count)": "اسٹاک میں ہے (:count)",
+    "Only :count left! Hurry up": "صرف :count باقی ہیں! جلدی کریں",
+    "Description": "تفصیل",
+    "Reviews": "جائزے",
+    "Free delivery": "مفت ڈیلیوری",
+    "Delivery from :price": "ڈیلیوری :price سے",
+    "Delivery :price": "ڈیلیوری :price",
+    ":delivery in :time": ":delivery، :time میں",
+    ":count-day returns": ":count دن میں واپسی"
 }

@@ -25,7 +25,8 @@
             $defaultGallery = $product->images->pluck('path')->values()->all();
             $variantGalleries = $product->variants->filter(fn ($v) => $v->images->isNotEmpty())
                 ->mapWithKeys(fn ($v) => [$v->id => $v->images->pluck('path')->values()->all()])->all();
-            $startVariant = $product->variants->first();
+            // The first option that can be bought.
+            $startVariant = $product->variants->first(fn ($v) => $v->stock_qty > 0) ?? $product->variants->first();
             $gallery = ($startVariant && isset($variantGalleries[$startVariant->id])) ? $variantGalleries[$startVariant->id] : $defaultGallery;
         @endphp
         <div class="space-y-4">
@@ -54,38 +55,16 @@
                 </span>
                 
                 <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">{{ $product->name }}</h1>
-                <p class="text-xs text-slate-400 font-mono">SKU: {{ $product->sku ?? 'N/A' }}</p>
-
-                <!-- Stock Badges -->
-                @php $stock = $product->availableStock(); @endphp
-                <div class="flex items-center gap-2 py-1">
-                    @if($product->isService())
-                        <span class="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-bold rounded-full">{{ __(':length, by appointment', ['length' => \App\Support\StoreTime::shownLength($product->duration_minutes)]) }}</span>
-                    @elseif($stock > 10)
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-250">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> {{ __('In Stock (:count available)', ['count' => $stock]) }}
-                        </span>
-                    @elseif($stock > 0)
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-700 text-xs font-bold rounded-full border border-amber-250">
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> {{ __('Low Stock (Only :count left!)', ['count' => $stock]) }}
-                        </span>
-                    @else
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 text-rose-700 text-xs font-bold rounded-full border border-rose-250">
-                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> {{ __('Out of Stock') }}
-                        </span>
-                    @endif
-                </div>
-
                 @if($product->rating_count > 0)
-                    <a href="#reviews" class="inline-flex"><x-storefront.stars :rating="$product->rating_avg" class="text-xs font-semibold text-slate-600">{{ trans_choice(':count review|:count reviews', $product->rating_count) }}</x-storefront.stars></a>
+                    <a href="#reviews" class="inline-flex"><x-storefront.stars :rating="$product->rating_avg" class="text-xs font-semibold text-slate-600">({{ trans_choice(':count review|:count reviews', $product->rating_count) }})</x-storefront.stars></a>
                 @endif
 
                 <!-- Price and dynamic calculator -->
-                <div class="pt-2 border-t border-slate-100 flex items-baseline gap-2">
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-baseline gap-2">
                     <span class="text-3xl font-black text-slate-950">{{ \App\Support\Currency::prefix(\App\Support\Currency::shown()) }}<span id="final-price">{{ number_format(\App\Support\Currency::convert($product->price), 2) }}</span></span>
                     @if($product->hasDiscount())
                         <span class="text-lg text-slate-400 line-through"><span class="sr-only">{{ __('Was') }} </span>{{ \App\Support\Currency::prefix(\App\Support\Currency::shown()) }}<span id="compare-price">{{ number_format(\App\Support\Currency::convert($product->compare_at_price), 2) }}</span></span>
-                        <span class="px-2 py-0.5 bg-rose-500 text-white text-xs font-bold rounded-md">{{ __('Sale') }}</span>
+                        <span id="discount-percent" class="px-2 py-0.5 bg-rose-500 text-white text-xs font-bold rounded-md" dir="ltr">-{{ $product->discountPercent() }}%</span>
                     @endif
                     <span id="adjustment-label" class="text-xs font-medium text-slate-400 hidden">{{ __('Adjusted Price') }}</span>
                 </div>
@@ -97,8 +76,30 @@
                     </ul>
                 @endif
 
-                @if($product->short_description)<p class="text-sm text-slate-700 leading-relaxed pt-2 whitespace-pre-line break-words">{{ $product->short_description }}</p>@endif
-                <p class="text-sm text-slate-500 leading-relaxed pt-2">{{ $product->description }}</p>
+                <!-- Availability: of the chosen option -->
+                @php
+                    $stock = $product->availableStock();
+                    $shownStock = $startVariant ? (int) $startVariant->stock_qty : $stock;
+                    $canHurry = $product->hasDiscount() && ! $product->isService();
+                    $isFew = $canHurry && $shownStock > 0 && $shownStock <= \App\Models\Product::FEW_LEFT;
+                @endphp
+                <div class="space-y-1.5 text-sm">
+                    @if($product->isService())
+                        <span class="inline-flex px-3 py-1 bg-slate-100 text-slate-700 text-xs font-bold rounded-full">{{ __(':length, by appointment', ['length' => \App\Support\StoreTime::shownLength($product->duration_minutes)]) }}</span>
+                    @else
+                        <p class="text-slate-600" aria-live="polite">
+                            {{ __('Availability:') }}
+                            <strong id="stock-in" class="text-emerald-700" @if(! $shownStock) hidden @endif>{{ __('In Stock (:count)', ['count' => $shownStock]) }}</strong>
+                            <strong id="stock-out" class="text-rose-700" @if($shownStock) hidden @endif>{{ __('Out of Stock') }}</strong>
+                        </p>
+                    @endif
+                    @if($canHurry)
+                        <p id="stock-few" class="font-bold text-rose-700" @if(! $isFew) hidden @endif>{{ __('Only :count left! Hurry up', ['count' => $shownStock]) }}</p>
+                    @endif
+                    @if($product->sku)<p class="text-xs text-slate-500 font-mono">SKU: {{ $product->sku }}</p>@endif
+                </div>
+
+                @if($product->short_description)<p dir="auto" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line break-words">{{ $product->short_description }}</p>@endif
 
                 @if($product->isBundle())
                     <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700">
@@ -123,7 +124,7 @@
                 <!-- Variants: color options as swatches, text options in a dropdown; one choice (variant_id) -->
                 @if($product->variants->count() > 0)
                     @php
-                        $defaultVariant = $product->variants->first();
+                        $defaultVariant = $startVariant;
                         $colorGroups = $product->variants->filter->isColor()->groupBy('name');
                         $textVariants = $product->variants->reject->isColor();
                         // In the shopper's currency: the difference of two converted prices, so that it adds up to what the bag says.
@@ -168,14 +169,14 @@
                 <div class="grid grid-cols-3 gap-4 items-end">
                     <div class="col-span-1">
                         <label for="qty" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">{{ __('Quantity') }}</label>
-                        <input type="number" name="qty" id="qty" min="1" value="1" max="{{ $product->maxPerLine() }}" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="number" name="qty" id="qty" min="1" value="1" max="{{ max(1, $shownStock) }}" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
 
                     <div class="col-span-2">
                         @if($stock > 0)
-                            <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all flex items-center justify-center gap-2">
+                            <button type="submit" id="add-to-bag" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-100 hover:shadow-indigo-200 transition-all flex items-center justify-center gap-2">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
-                                {{ __('Add to Shopping Bag') }}
+                                <span data-buy-text>{{ __('Add to Shopping Bag') }}</span>
                             </button>
                         @else
                             <button type="button" disabled class="w-full py-2.5 bg-slate-100 text-slate-400 text-sm font-bold rounded-xl border border-slate-200 cursor-not-allowed">
@@ -195,10 +196,25 @@
                     {{ $inWishlist ? __('Remove from Wishlist') : __('Add to Wishlist') }}
                 </button>
             </form>
+
+            <!-- Delivery and returns, as the store set them -->
+            @php
+                $delivery = $product->isService() ? null : \App\Support\DeliveryPromise::delivery();
+                $returns = $product->isService() ? null : \App\Support\DeliveryPromise::returns();
+                $returnsUrl = $returns ? \App\Support\DeliveryPromise::returnsUrl() : null;
+            @endphp
+            @if($delivery || $returns)
+                <p data-delivery-promise class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+                    <svg class="w-5 h-5 shrink-0 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6h11v10H3zM14 10h4l3 3v3h-7M7.5 18.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm12 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"></path></svg>
+                    @if($delivery)<span>{{ $delivery }}</span>@endif
+                    @if($delivery && $returns)<span aria-hidden="true">•</span>@endif
+                    @if($returnsUrl)<a href="{{ $returnsUrl }}" class="underline hover:no-underline">{{ $returns }}</a>@elseif($returns)<span>{{ $returns }}</span>@endif
+                </p>
+            @endif
         </div>
     </div>
 
-@include('storefront.catalog.reviews')
+    @include('storefront.catalog.tabs')
 
     <!-- Related Products -->
     @php
@@ -249,6 +265,29 @@
     const swatches = [...document.querySelectorAll('[data-variant-swatch]')];
     let currentAdjustment = 0;
 
+    // Stock is that of the chosen option.
+    const variantStock = @json((object) $product->variants->pluck('stock_qty', 'id')->all());
+    function showStock(id) {
+        @if($product->variants->isNotEmpty() && $stock > 0)
+        const left = Number(variantStock[id]) || 0;
+        const say = (name, text, isShown) => {
+            const el = document.getElementById(name);
+            if (!el) return;
+            if (text) el.textContent = text.replace(':count', left);
+            el.hidden = !isShown;
+        };
+        say('stock-in', @js(__('In Stock (:count)')), left > 0);
+        say('stock-out', '', left < 1);
+        say('stock-few', @js(__('Only :count left! Hurry up')), left > 0 && left <= {{ \App\Models\Product::FEW_LEFT }});
+        const qty = document.getElementById('qty');
+        qty.max = Math.max(1, left);
+        if (Number(qty.value) > qty.max) qty.value = qty.max;
+        const buy = document.getElementById('add-to-bag');
+        buy.disabled = left < 1;
+        buy.querySelector('[data-buy-text]').textContent = left < 1 ? @js(__('Out of Stock')) : @js(__('Add to Shopping Bag'));
+        @endif
+    }
+
     // One choice across swatches and the dropdown: the hidden variant_id.
     function chooseVariant(id, adjustment) {
         variantInput.value = id;
@@ -261,6 +300,7 @@
         showVariantGallery(id);
         if (variantSelect && variantSelect.value !== String(id)) variantSelect.value = [...variantSelect.options].some((o) => o.value === String(id)) ? String(id) : '';
         calculatePrice();
+        showStock(id);
     }
     // Gallery: a variant with its own images shows them; any other choice shows the product's images.
     const defaultGallery = @json($defaultGallery);
@@ -304,6 +344,7 @@
         const start = swatches.find((s) => s.dataset.variantId === variantInput.value) || (variantSelect && variantSelect.options[variantSelect.selectedIndex]);
         currentAdjustment = parseFloat(start?.dataset.adjustment) || 0;
         calculatePrice();
+        showStock(variantInput.value);
     }
 
     function calculatePrice() {
@@ -314,7 +355,9 @@
         finalPriceElement.textContent = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         @if($product->hasDiscount())
         // The option changes the old price by as much as the new one.
-        document.getElementById('compare-price').textContent = ({{ \App\Support\Currency::convert($product->compare_at_price) }} + adjustment).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const oldTotal = {{ \App\Support\Currency::convert($product->compare_at_price) }} + adjustment;
+        document.getElementById('compare-price').textContent = oldTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById('discount-percent').textContent = `-${Math.round((oldTotal - total) / oldTotal * 100)}%`;
         @endif
         if (adjustment !== 0) {
             adjustmentLabel.classList.remove('hidden');

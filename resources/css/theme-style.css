@@ -38,7 +38,7 @@ html[data-button-corners] [data-section="button"] a,
 html[data-button-corners] header input[name="search"],
 html[data-button-corners] form[action] input.rounded-full[name="search"] { border-radius: var(--theme-button-radius); }
 
-html[data-button-style="outline"] main :is(a, button):is(.bg-indigo-600, .bg-accent, .bg-brand-button) {
+html[data-button-style="outline"] main :is(a, button):is(.bg-indigo-600, .bg-accent, .bg-brand-button):where(:not(:disabled)) {
     background-color: white !important;
     color: var(--button-ink) !important;
     box-shadow: inset 0 0 0 2px var(--brand-button);

@@ -168,7 +168,7 @@ class LanguageTest extends StoreTestCase
         $urdu = json_decode(file_get_contents(base_path('lang/ur.json')), true, flags: JSON_THROW_ON_ERROR);
         $missing = [];
         $files = Finder::create()->files()->name('*.php')->in([resource_path('views/storefront'), resource_path('views/components/storefront'), app_path('Http/Controllers/Storefront')])
-            ->append([resource_path('views/components/product-card.blade.php'), resource_path('views/layouts/storefront.blade.php'), app_path('Models/Coupon.php'), app_path('Models/GiftCard.php'), app_path('Services/Orders/Returns.php'), app_path('Support/StoreTime.php')]);
+            ->append([resource_path('views/components/product-card.blade.php'), resource_path('views/layouts/storefront.blade.php'), app_path('Models/Coupon.php'), app_path('Models/GiftCard.php'), app_path('Services/Orders/Returns.php'), app_path('Support/StoreTime.php'), app_path('Support/DeliveryPromise.php')]);
         foreach ($files as $file) {
             preg_match_all("/(?:__|trans_choice)\(\s*(?:[^'()]*(?:\(\))?[^'()]*\? )?'((?:[^'\\\\]|\\\\.)*)'(?: : '((?:[^'\\\\]|\\\\.)*)')?(?! \.)/", file_get_contents((string) $file), $found);
             foreach (array_filter([...$found[1], ...$found[2]]) as $text) {

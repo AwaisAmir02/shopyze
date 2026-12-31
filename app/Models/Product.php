@@ -235,6 +235,9 @@ class Product extends Model
         return (int) ($this->variants->isNotEmpty() ? $this->variants->max('stock_qty') : $this->stock_qty);
     }
 
+    /** On sale, and this few left: the page may say to hurry. */
+    public const FEW_LEFT = 5;
+
     public function hasDiscount(): bool
     {
         return $this->compare_at_price !== null && $this->compare_at_price > $this->price;

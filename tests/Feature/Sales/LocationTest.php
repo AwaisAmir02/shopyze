@@ -54,7 +54,7 @@ class LocationTest extends StoreTestCase
 
         $this->asOwner()->patch($this->url("admin/locations/{$warehouse->id}/default"));
         $this->assertSame(1, Location::where('is_default', true)->count());
-        $this->shop("product/{$this->product->slug}")->assertSee('Only 7 left');
+        $this->shop("product/{$this->product->slug}")->assertSee('In Stock (7)');
         $this->assertCount(1, OrderWriter::lockStock([['product_id' => $this->product->id, 'variant_id' => null, 'qty' => 8, 'name' => 'x']]));
         OrderWriter::takeOut([['product_id' => $this->product->id, 'variant_id' => null, 'qty' => 2]]);
         $this->assertSame([0, 5], [$this->at($this->main), $this->at($warehouse)]);

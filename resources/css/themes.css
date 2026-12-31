@@ -70,11 +70,11 @@ html[data-theme] .cms-content :is(blockquote, pre, hr) { border-color: var(--col
 html[data-theme] .cms-content :is(img, pre) { border-radius: var(--radius-lg); }
 
 /* ---- Buttons: the store's button colors and the theme's corners ---- */
-html[data-theme] :is(a, button):is(.bg-indigo-600, .bg-accent) {
+html[data-theme] :is(a, button):is(.bg-indigo-600, .bg-accent):where(:not(:disabled)) {
     background-color: var(--brand-button) !important;
     color: var(--brand-button-text) !important;
 }
-html[data-theme] :is(a, button):is(.bg-indigo-600, .bg-accent):hover { opacity: 0.9; }
+html[data-theme] :is(a, button):is(.bg-indigo-600, .bg-accent):where(:not(:disabled)):hover { opacity: 0.9; }
 html[data-theme] :is(a, button):is(.bg-indigo-600, .bg-accent, .bg-accent-light, .bg-brand-button, .bg-slate-800),
 html[data-theme] [data-section="button"] a,
 html[data-theme] header input[name="search"],

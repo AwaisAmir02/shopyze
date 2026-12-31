@@ -50,11 +50,11 @@ class VariantsTest extends StoreTestCase
 
         $large = $product->variants()->create(['name' => 'Size', 'value' => 'Large', 'price_adjustment' => 0, 'stock_qty' => 9]);
         $small = $product->variants()->create(['name' => 'Size', 'value' => 'Small', 'price_adjustment' => 0, 'stock_qty' => 4]);
-        $see('InStock', 'In Stock (13 available)', true)->assertSee('max="9"', false);
+        $see('InStock', 'In Stock (9)', true)->assertSee('max="9"', false);
 
         $product->update(['stock_qty' => 50]);
         $large->update(['stock_qty' => 0]);
-        $see('InStock', 'Only 4 left', true);
+        $see('InStock', 'In Stock (4)', true)->assertSee('name="variant_id" id="variant_id" value="' . $small->id . '"', false);
         $small->update(['stock_qty' => 0]);
         $see('OutOfStock', 'Out of Stock', false);
     }

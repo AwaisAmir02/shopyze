@@ -1,7 +1,7 @@
 {{-- What customers say of the product. Without reviews there is nothing to show. --}}
 @if($product->rating_count > 0)
     @php $reviews = $product->reviews()->approved()->latest()->latest('id')->paginate(10, pageName: 'reviews')->withQueryString()->fragment('reviews'); @endphp
-    <section id="reviews" class="space-y-6 pt-8 border-t border-slate-100" aria-labelledby="reviews-title">
+    <section id="reviews" data-tab="{{ __('Reviews') }} ({{ $product->rating_count }})" class="scroll-mt-20 space-y-6" aria-labelledby="reviews-title">
         <div class="space-y-1">
             <h2 id="reviews-title" class="text-xl font-bold text-slate-900">{{ __('Customer Reviews') }}</h2>
             <x-storefront.stars :rating="$product->rating_avg" size="w-5 h-5" class="text-sm text-slate-600"><span aria-hidden="true">{{ __(':rating out of 5', ['rating' => number_format($product->rating_avg, 1)]) }}</span> · {{ trans_choice(':count review|:count reviews', $product->rating_count) }}</x-storefront.stars>
