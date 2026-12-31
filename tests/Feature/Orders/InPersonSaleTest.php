@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Orders;
 
+use App\Mail\Orders\NewOrder;
 use App\Mail\Orders\OrderPlaced;
 use App\Models\Order;
 use App\Models\Product;
@@ -40,6 +41,7 @@ class InPersonSaleTest extends StoreTestCase
         $this->assertSame(3, $this->product->fresh()->stock_qty);
         $this->assertSame(36.0, (new SalesReport(now()->startOfDay(), now()))->totals()['revenue']);
         Mail::assertNotQueued(OrderPlaced::class);
+        Mail::assertQueued(NewOrder::class, fn ($mail) => (bool) $mail->assertSeeInHtml('Walk-in customer')->assertSeeInHtml('36.00'));
         $this->get($this->url('admin/orders/in-person'))->assertSee('Sale recorded')->assertSee($order->order_number);
         $this->get($this->url('admin/orders'))->assertSee('In person')->assertSee('Walk-in customer');
         $this->get($this->url('admin/orders?source=in_person'))->assertSee($order->order_number);
@@ -64,6 +66,7 @@ class InPersonSaleTest extends StoreTestCase
         $this->sell(['key' => $key, 'lines' => [['product_id' => $this->product->id, 'qty' => 6, 'price' => 20]]])->assertSessionHasErrors('lines');
         $this->sell(['key' => $key])->assertSessionHasNoErrors();
         $this->sell(['key' => $key])->assertSessionHas('error');
+        Mail::assertQueued(NewOrder::class, 1);
         $this->assertSame([1, 3], [Order::count(), $this->product->fresh()->stock_qty]);
         $this->sell(['payment_method' => 'crypto'])->assertSessionHasErrors('payment_method');
         $this->sell(['email' => 'x@shopper.test'])->assertSessionHasErrors('name');

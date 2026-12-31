@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Mail\Orders\NewOrder;
 use App\Mail\Orders\OrderPlaced;
 use App\Models\Order;
 use App\Plugins\StorePlugins;
@@ -87,6 +88,7 @@ class PaymentController extends Controller
         if ($order->customer?->email) {
             Mail::to($order->customer->email)->send(new OrderPlaced($order, app('tenant')));
         }
+        NewOrder::tell($order, app('tenant'));
 
         return $this->placed($order, $plugins, __('Order placed successfully!'));
     }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Client\Concerns\ListsRecords;
 use App\Http\Controllers\Controller;
 use App\Mail\Orders\OrderInvoice;
+use App\Mail\Orders\NewOrder;
 use App\Mail\Orders\OrderPlaced;
 use App\Models\ActivityLog;
 use App\Models\Customer;
@@ -128,6 +129,7 @@ class DraftOrderController extends Controller
         }
 
         Mail::to($order->customer->email)->send($paid ? new OrderPlaced($order, app('tenant')) : new OrderInvoice($order, app('tenant')));
+        NewOrder::tell($order, app('tenant'));
 
         return redirect()->route('client.orders.show', $order)->with('success', $paid
             ? "Order created and marked as paid. {$order->customer->email} gets a confirmation."

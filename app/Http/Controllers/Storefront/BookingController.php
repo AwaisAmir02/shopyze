@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Mail\Bookings\BookingConfirmed;
+use App\Mail\Orders\NewOrder;
 use App\Models\Product;
 use App\Plugins\StorePlugins;
 use App\Services\Bookings\Booker;
@@ -60,6 +61,7 @@ class BookingController extends Controller
         }
 
         Mail::to($data['email'])->send(new BookingConfirmed($order, app('tenant')));
+        NewOrder::tell($order, app('tenant'));
         session()->push(CheckoutController::PLACED_ORDERS, $order->id);
 
         return redirect()->route('storefront.checkout.confirmation', $order->order_number)->with('plugin_events', $plugins->tell(fn () => ShopEvent::orderPlaced($order)));

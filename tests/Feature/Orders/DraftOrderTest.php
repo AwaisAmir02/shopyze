@@ -3,6 +3,7 @@
 namespace Tests\Feature\Orders;
 
 use App\Mail\Orders\OrderInvoice;
+use App\Mail\Orders\NewOrder;
 use App\Mail\Orders\OrderPlaced;
 use App\Models\Customer;
 use App\Models\DraftOrder;
@@ -67,6 +68,7 @@ class DraftOrderTest extends StoreTestCase
         $this->assertSame("Hina Shah\nStreet 4\nLahore\nUS\nPhone: 0300 1234567", $order->shipping_address);
         $this->assertSame(['address' => "Street 4\nLahore", 'country_code' => 'US'], $order->addressParts());
         $this->assertSame([8, 0, 'hina@shopper.test'], [$this->product->fresh()->stock_qty, DraftOrder::count(), $order->customer->email]);
+        Mail::assertQueued(NewOrder::class, 1);
         Mail::assertQueued(OrderInvoice::class, function ($mail) {
             $mail->assertHasSubject('Invoice for order ' . $mail->order->order_number);
             $mail->assertSeeInHtml('Here is your order')->assertSeeInHtml('Cash on Delivery');
@@ -85,6 +87,7 @@ class DraftOrderTest extends StoreTestCase
         $order = Order::sole();
         $this->assertSame(['paid', Order::PICKUP, '0.00', "Hina Shah\nUS\nPhone: 0300 1234567", 1], [$order->payment_status, $order->shipping_method, $order->shipping_cost, $order->shipping_address, Customer::count()]);
         Mail::assertQueued(OrderPlaced::class);
+        Mail::assertQueued(NewOrder::class, 1);
         Mail::assertNotQueued(OrderInvoice::class);
         $this->get($this->url("admin/orders/{$order->id}"))->assertDontSee('Mark as Paid');
     }

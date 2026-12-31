@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Orders;
 
+use App\Mail\Orders\NewOrder;
 use App\Mail\Orders\OrderPlaced;
 use App\Mail\Orders\OrderStatusChanged;
 use App\Models\Coupon;
@@ -58,6 +59,16 @@ class CashOnDeliveryTest extends StoreTestCase
         $this->asOwner()->get($this->url("admin/orders/{$order->id}"))->assertSee('Phone: 0300 1234567');
         $this->get($this->url('admin/orders?search=1234567'))->assertSee($order->order_number);
         Mail::assertQueued(OrderPlaced::class, fn ($mail) => str_contains($mail->render(), 'Phone: 0300 1234567'));
+        // The store hears of it as well: at its contact address, or else its owner's.
+        Mail::assertQueued(NewOrder::class, 1);
+        Mail::assertQueued(NewOrder::class, function ($mail) use ($order, $total) {
+            $mail->assertSeeInHtml("#{$order->order_number}")->assertSeeInHtml($total)->assertSeeInHtml('Sana')->assertHasSubject("New order {$order->order_number}: {$total}");
+
+            return $mail->hasTo($this->tenant->owner_email) && ! $mail->hasTo('sana@shopper.test');
+        });
+        $this->tenant->update(['contact_email' => 'shop@store.test']);
+        NewOrder::tell($order, $this->tenant);
+        Mail::assertQueued(NewOrder::class, fn ($mail) => $mail->hasTo('shop@store.test') && ! $mail->hasTo($this->tenant->owner_email));
         Mail::assertQueued(OrderPlaced::class, fn ($mail) => str_contains($mail->render(), 'Cash on Delivery: please have <strong>' . e($total)));
     }
 

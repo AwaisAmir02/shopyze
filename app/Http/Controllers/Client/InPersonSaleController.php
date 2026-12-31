@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Mail\Orders\NewOrder;
 use App\Mail\Orders\OrderPlaced;
 use App\Models\ActivityLog;
 use App\Models\Order;
@@ -66,6 +67,9 @@ class InPersonSaleController extends Controller
         }
         if ($isNew && $order->customer) {
             Mail::to($order->customer->email)->send(new OrderPlaced($order, app('tenant')));
+        }
+        if ($isNew) {
+            NewOrder::tell($order, app('tenant'));
         }
         // The next page is about this sale, unless the browser sent it by itself.
         if (! isset($data['sold_at'])) {

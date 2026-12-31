@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Payments;
 
+use App\Mail\Orders\NewOrder;
 use App\Mail\Orders\OrderPlaced;
 use App\Models\Order;
 use App\Models\OrderPayment;
@@ -94,6 +95,7 @@ class OrderPaymentTest extends StoreTestCase
         $this->assertStringContainsString(urlencode("checkout/paid/{$order->order_number}"), $location);
         Http::assertSent(fn ($r) => str_ends_with($r->url(), '/order/payments/v3/') && $r['amount'] === 20000 && $r['merchant_api_key'] === 'sec_store' && $r->hasHeader('X-SFPY-MERCHANT-SECRET', 'store-secret'));
         Mail::assertNotQueued(OrderPlaced::class);
+        Mail::assertNotQueued(NewOrder::class);
         $this->get($this->url("checkout/confirmation/{$order->order_number}"))->assertRedirect($this->url("checkout/pay/{$order->order_number}"));
         $this->get($this->url("checkout/paid/{$order->order_number}"))->assertRedirect($this->url("checkout/pay/{$order->order_number}"));
         $this->get($this->url("checkout/pay/{$order->order_number}"))->assertOk()->assertSee('not paid yet');
@@ -109,6 +111,7 @@ class OrderPaymentTest extends StoreTestCase
         $this->webhook('payment.succeeded', 'TRACKER_ENDED')->assertOk();
         $this->assertSame('paid', $order->fresh()->payment_status);
         Mail::assertQueued(OrderPlaced::class, 1);
+        Mail::assertQueued(NewOrder::class, 1);
         Mail::assertQueued(OrderPlaced::class, fn ($mail) => (bool) $mail->assertSeeInHtml('We received your online payment')->assertDontSeeInHtml('Cash on Delivery'));
         $this->get($this->url("checkout/confirmation/{$order->order_number}"))->assertOk()->assertSee('Amount Paid');
     }
@@ -142,6 +145,7 @@ class OrderPaymentTest extends StoreTestCase
         $order = Order::latest('id')->first();
         $this->post($this->url("checkout/pay/{$order->order_number}/cash"))->assertRedirect($this->url("checkout/confirmation/{$order->order_number}"));
         $this->assertSame([null, 'pending'], [$order->fresh()->payment_method, $order->fresh()->payment_status]);
+        Mail::assertQueued(NewOrder::class, 2);
         $this->flushSession();
         $this->get($this->url("checkout/pay/{$order->order_number}"))->assertNotFound();
     }

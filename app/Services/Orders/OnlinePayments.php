@@ -4,6 +4,7 @@ namespace App\Services\Orders;
 
 use App\Exceptions\OrderStatusRefused;
 use App\Exceptions\RefundRefused;
+use App\Mail\Orders\NewOrder;
 use App\Mail\Orders\OrderPlaced;
 use App\Models\ActivityLog;
 use App\Models\Order;
@@ -134,6 +135,7 @@ final class OnlinePayments
         if ($order->customer?->email) {
             Mail::to($order->customer->email)->send(new OrderPlaced($order, app('tenant')));
         }
+        NewOrder::tell($order, app('tenant'));
     }
 
     /** The payment that a refund of this order goes back on. */

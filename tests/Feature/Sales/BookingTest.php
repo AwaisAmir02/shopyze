@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sales;
 
 use App\Mail\Bookings\BookingConfirmed;
+use App\Mail\Orders\NewOrder;
 use App\Models\Booking;
 use App\Models\Category;
 use App\Models\ClientUser;
@@ -80,6 +81,7 @@ class BookingTest extends StoreTestCase
         $this->assertSame('2027-01-04 05:00', $order->booking->starts_at->format('Y-m-d H:i'));
         $this->assertSame(0, $this->service->fresh()->stock_qty);
         $this->get($this->url("checkout/confirmation/{$order->order_number}"))->assertOk()->assertSee('You are booked!')->assertSee('Mon, Jan 4, 2027 at 10:00 AM')->assertDontSee('on Delivery')->assertDontSee('Shipping To');
+        Mail::assertQueued(NewOrder::class, 1);
         Mail::assertQueued(BookingConfirmed::class, function ($mail) {
             $mail->assertSeeInHtml('Mon, Jan 4, 2027 at 10:00 AM')->assertSeeInHtml('Haircut (1 h)');
 

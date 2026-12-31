@@ -18,6 +18,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductSubscription;
+use App\Mail\Orders\NewOrder;
 use App\Mail\Orders\OrderPlaced;
 use App\Plugins\StorePlugins;
 use App\Services\Checkout\AbandonedCheckouts;
@@ -388,6 +389,9 @@ class CheckoutController extends Controller
         // One that is paid online is confirmed once it is paid.
         if ($order->customer?->email && ! $order->awaitsOnlinePayment()) {
             Mail::to($order->customer->email)->send(new OrderPlaced($order, app('tenant')));
+        }
+        if (! $order->awaitsOnlinePayment()) {
+            NewOrder::tell($order, app('tenant'));
         }
 
         if ($newAccountWithPassword) {
