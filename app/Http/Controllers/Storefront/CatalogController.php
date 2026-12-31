@@ -48,7 +48,8 @@ class CatalogController extends Controller
     }
 
     /**
-     * A category's product listing: /category/{slug}. Search, price and sort
+     * A category's product listing: /category/{slug}, with the products of the
+     * categories under it. Search, price and sort
      * parameters narrow it like they do the main listing.
      */
     public function category(Request $request, string $slug)
@@ -102,7 +103,7 @@ class CatalogController extends Controller
         }
 
         if ($category) {
-            $query->where('category_id', $category->id);
+            $query->inCategory($category->id);
         }
 
         // Typed in the currency the shopper sees.

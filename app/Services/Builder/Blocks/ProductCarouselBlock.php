@@ -90,7 +90,7 @@ class ProductCarouselBlock extends Block
         match ($source) {
             'featured' => $query->where('is_featured', true),
             'best_seller' => $query->withSum('orderItems as total_sold', 'qty')->orderByDesc('total_sold'),
-            'category' => ($config['category_id'] ?? null) ? $query->where('category_id', $config['category_id']) : null,
+            'category' => ($config['category_id'] ?? null) ? $query->inCategory((int) $config['category_id']) : null,
             default => null,
         };
 

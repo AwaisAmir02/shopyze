@@ -81,7 +81,7 @@ class TabbedProductGroupBlock extends Block
             }
 
             $products = Product::where('status', 'active')
-                ->where('category_id', $tab['category_id'])
+                ->inCategory((int) $tab['category_id'])
                 ->with(['images', 'category', 'variants'])
                 ->orderBy('created_at', 'desc')
                 ->take((int) ($tab['limit'] ?? 8))

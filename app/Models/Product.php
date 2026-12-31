@@ -144,6 +144,12 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    /** In this category or one under it, as the category's page shows them. */
+    public function scopeInCategory($query, int $id): void
+    {
+        $query->whereIn('category_id', Category::withDescendants([$id]));
+    }
+
     /** By name, SKU or tag. */
     public function scopeSearch($query, string $text): void
     {
