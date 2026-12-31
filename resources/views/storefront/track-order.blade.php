@@ -12,7 +12,7 @@
         @endphp
         <div class="space-y-1">
             <h1 class="text-2xl font-bold text-slate-900 break-words">{{ __('Order #:number', ['number' => $order->order_number]) }}</h1>
-            <p class="text-sm text-slate-500">{{ __('Placed :date', ['date' => $order->created_at->translatedFormat('M j, Y')]) }} · {{ $order->money($order->total) }} · {{ $order->payment_status === 'paid' ? __('Paid') : __('Not paid yet') }}</p>
+            <p class="text-sm text-slate-500">{{ __('Placed :date', ['date' => \App\Support\StoreTime::shown($order->created_at, 'M j, Y')]) }} · {{ $order->money($order->total) }} · {{ $order->payment_status === 'paid' ? __('Paid') : __('Not paid yet') }}</p>
         </div>
         @if($order->status === 'cancelled')
             <p class="p-4 bg-rose-50 border border-rose-100 rounded-xl text-sm font-semibold text-rose-800">{{ __('This order was cancelled.') }}</p>
@@ -21,7 +21,7 @@
                 @foreach(array_values($steps) as $i => $step)
                     <li class="flex items-center gap-3 {{ $at !== false && $i <= $at ? 'font-semibold text-slate-900' : 'text-slate-400' }}" @if($i === $at) aria-current="step" @endif>
                         <span class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs {{ $at !== false && $i <= $at ? 'bg-emerald-600 text-white' : 'bg-slate-100' }}" aria-hidden="true">{{ $at !== false && $i <= $at ? '✓' : $i + 1 }}</span>
-                        <span>{{ $step }}@if($i === $at && $order->status_since)<span class="block text-xs font-medium text-slate-500">{{ __('Since :date', ['date' => $order->status_since->translatedFormat('M j, Y')]) }}</span>@endif</span>
+                        <span>{{ $step }}@if($i === $at && $order->status_since)<span class="block text-xs font-medium text-slate-500">{{ __('Since :date', ['date' => \App\Support\StoreTime::shown($order->status_since, 'M j, Y')]) }}</span>@endif</span>
                     </li>
                 @endforeach
             </ol>

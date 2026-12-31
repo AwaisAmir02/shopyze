@@ -90,7 +90,7 @@
                         <a @if($me->mayUse('orders')) href="{{ route('client.orders.show', $order) }}" @endif class="px-6 py-4 flex flex-wrap items-center gap-x-4 gap-y-2 hover:bg-surface">
                             <span class="flex-1 min-w-40">
                                 <span class="block text-sm font-bold text-accent-text">#{{ $order->order_number }}</span>
-                                <span class="block text-xs text-muted">{{ $order->created_at->format('M d, Y') }}{{ $order->due_on ? ' · due ' . $order->due_on->format('M d, Y') : '' }}</span>
+                                <span class="block text-xs text-muted">{{ \App\Support\StoreTime::format($order->created_at, null, 'M d, Y') }}{{ $order->due_on ? ' · due ' . $order->due_on->format('M d, Y') : '' }}</span>
                             </span>
                             @include('client.orders.status')
                             @include('client.orders.payment-status')

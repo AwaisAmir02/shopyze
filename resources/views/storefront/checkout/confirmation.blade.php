@@ -38,7 +38,7 @@
         </div>
         <div class="flex justify-between">
             <span>{{ __('Date Placed:') }}</span>
-            <span class="text-slate-950 font-semibold">{{ $order->created_at->translatedFormat('M d, Y H:i') }}</span>
+            <span class="text-slate-950 font-semibold">{{ \App\Support\StoreTime::shown($order->created_at, 'M d, Y H:i') }}</span>
         </div>
         @if($order->gift_card_amount > 0)
             <div class="flex justify-between">

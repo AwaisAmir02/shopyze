@@ -147,7 +147,7 @@
                                 <td class="py-3.5">
                                     @include('client.orders.payment-status', ['order' => $o])
                                 </td>
-                                <td class="py-3.5 text-muted">{{ $o->created_at->format('M d, Y') }}</td>
+                                <td class="py-3.5 text-muted">{{ \App\Support\StoreTime::format($o->created_at, null, 'M d, Y') }}</td>
                             </tr>
                         @empty
                             <tr>

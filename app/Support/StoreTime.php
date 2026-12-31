@@ -6,7 +6,7 @@ use App\Models\Tenant;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
-/** The clock on the wall of a store. Appointments are kept in UTC and shown on it. */
+/** The clock on the wall of a store. Times are kept in UTC and shown on it. */
 final class StoreTime
 {
     /** What a store starts with, going by its currency, until the owner chooses. */
@@ -29,9 +29,9 @@ final class StoreTime
     }
 
     /** The same in the language of the page; format() is always English, for emails and the dashboard. */
-    public static function shown(CarbonInterface $time): string
+    public static function shown(CarbonInterface $time, ?string $format = null): string
     {
-        return $time->copy()->setTimezone(self::zone())->translatedFormat(__('D, M j, Y \a\t g:i A'));
+        return $time->copy()->setTimezone(self::zone())->translatedFormat($format ?? __('D, M j, Y \a\t g:i A'));
     }
 
     /** The date in the store, as a day without a zone. */

@@ -21,7 +21,7 @@
                 @if($product->images->first())<img src="{{ $product->images->first()->path }}" alt="" class="w-14 h-14 rounded-xl object-cover shrink-0">@endif
                 <h2 class="font-bold text-slate-900 min-w-0 break-words">{{ $product->name }}</h2>
             </div>
-            @if($mine)<p class="text-xs text-slate-500">{{ __('You reviewed this on :date. You can change it.', ['date' => $mine->updated_at->translatedFormat('M j, Y')]) }}</p>@endif
+            @if($mine)<p class="text-xs text-slate-500">{{ __('You reviewed this on :date. You can change it.', ['date' => \App\Support\StoreTime::shown($mine->updated_at, 'M j, Y')]) }}</p>@endif
             <fieldset>
                 <legend class="text-sm font-semibold text-slate-700">{{ __('Your rating') }}</legend>
                 <div class="mt-2 flex flex-wrap gap-2">

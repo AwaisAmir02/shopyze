@@ -22,7 +22,7 @@
             <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">{{ $post->title }}</h1>
             <p class="text-sm text-slate-500" data-byline>
                 @if($post->published_at)
-                    <time datetime="{{ $post->published_at->toIso8601String() }}">{{ $post->published_at->translatedFormat('j F Y') }}</time>
+                    <time datetime="{{ $post->published_at->toIso8601String() }}">{{ \App\Support\StoreTime::shown($post->published_at, 'j F Y') }}</time>
                 @endif
                 @if($post->authorName())
                     · {{ __('By :author', ['author' => $post->authorName()]) }}

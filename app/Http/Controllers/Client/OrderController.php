@@ -54,14 +54,14 @@ class OrderController extends Controller
             ->when($payment !== '', fn ($q) => $payment === 'overdue' ? $q->unpaidInvoice()->where('due_on', '<', StoreTime::today()) : $q->where('payment_status', $payment))
             ->when($source !== '', fn ($q) => $q->where('source', $source))
             ->when($returns !== '', fn ($q) => $q->whereHas('returns', fn ($q) => $q->whereIn('status', $returns === 'open' ? OrderReturn::OPEN : [$returns])))
-            ->when($this->day($from), fn ($q, $day) => $q->where('created_at', '>=', $day))
-            ->when($this->day($to), fn ($q, $day) => $q->where('created_at', '<', $day->addDay()));
+            ->when($this->day($from), fn ($q, $day) => $q->where('created_at', '>=', $day->utc()))
+            ->when($this->day($to), fn ($q, $day) => $q->where('created_at', '<', $day->addDay()->utc()));
     }
 
-    /** The start of a day given as 2026-12-31; null for anything else. */
+    /** The start of a day of the store, given as 2026-12-31; null for anything else. */
     private function day(string $text): ?Carbon
     {
-        return Carbon::hasFormat($text, 'Y-m-d') ? Carbon::createFromFormat('!Y-m-d', $text) : null;
+        return Carbon::hasFormat($text, 'Y-m-d') ? Carbon::createFromFormat('!Y-m-d', $text, StoreTime::zone()) : null;
     }
 
     /** The filtered orders as a CSV file, newest first. */
@@ -70,7 +70,7 @@ class OrderController extends Controller
         $rows = function () use ($request) {
             foreach ($this->filtered($request)->with('customer', 'items.product', 'items.variant')->lazyByIdDesc(200) as $order) {
                 yield [
-                    $order->order_number, $order->created_at->format('Y-m-d H:i'), $order->status, $order->payment_status,
+                    $order->order_number, StoreTime::format($order->created_at, null, 'Y-m-d H:i'), $order->status, $order->payment_status,
                     $order->customer?->name, $order->customer?->email, $order->phone(), $order->shipping_address,
                     $order->items->map(fn ($item) => "{$item->qty} x {$item->label()}")->join('; '),
                     $order->subtotal, $order->coupon_discount, $order->shipping_cost, $order->tax_cost, $order->total, $order->gift_card_amount, $order->refunded_amount + $order->gift_card_refunded,

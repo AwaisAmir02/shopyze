@@ -10,6 +10,7 @@ use App\Services\Storefront\SectionRenderer;
 use App\Models\Wishlist;
 use App\Services\Companies\CompanyPrices;
 use App\Support\Currency;
+use App\Support\StoreTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
@@ -262,7 +263,7 @@ class CatalogController extends Controller
             'review' => $product->rating_count > 0 ? $product->reviews()->approved()->latest()->latest('id')->limit(5)->get()->map(fn ($review) => array_filter([
                 '@type' => 'Review',
                 'author' => ['@type' => 'Person', 'name' => $review->name],
-                'datePublished' => $review->created_at->toDateString(),
+                'datePublished' => StoreTime::format($review->created_at, null, 'Y-m-d'),
                 'reviewRating' => ['@type' => 'Rating', 'ratingValue' => $review->rating],
                 'reviewBody' => $review->body,
             ]))->all() : null,

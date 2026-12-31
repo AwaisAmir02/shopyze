@@ -15,7 +15,7 @@
     @foreach($order->returns as $return)
         <section class="border border-line rounded-xl p-4 space-y-3 text-sm">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-xs text-muted">Asked by {{ $return->requested_by === 'customer' ? 'the customer' : 'you' }} on {{ $return->created_at->format('M d, Y H:i') }}</p>
+                <p class="text-xs text-muted">Asked by {{ $return->requested_by === 'customer' ? 'the customer' : 'you' }} on {{ \App\Support\StoreTime::format($return->created_at, null, 'M d, Y H:i') }}</p>
                 <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full border {{ $colors[$return->status] }}">{{ ucfirst($return->status) }}{{ $return->refund_amount > 0 ? ' ' . $order->money($return->refund_amount) : '' }}</span>
             </div>
             <ul class="text-ink font-semibold">

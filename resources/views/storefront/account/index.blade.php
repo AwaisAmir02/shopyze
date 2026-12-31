@@ -78,7 +78,7 @@
                         <tr class="hover:bg-slate-50/50 transition-colors">
                             <td class="px-6 py-4">
                                 <span class="font-mono font-bold text-indigo-600 block">#{{ $o->order_number }}</span>
-                                <span class="text-xs text-slate-400 block mt-0.5">{{ __('Placed :date', ['date' => $o->created_at->translatedFormat('M d, Y')]) }}</span>
+                                <span class="text-xs text-slate-400 block mt-0.5">{{ __('Placed :date', ['date' => \App\Support\StoreTime::shown($o->created_at, 'M d, Y')]) }}</span>
                                 @if($o->booking)
                                     <span class="text-xs text-slate-600 block mt-0.5">{{ $o->booking->product->name }}: {{ \App\Support\StoreTime::shown($o->booking->starts_at) }}</span>
                                 @endif

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Orders;
 
+use App\Mail\Orders\OrderPlaced;
 use App\Mail\Orders\OrderStatusChanged;
 use App\Models\ActivityLog;
 use App\Models\Customer;
@@ -41,6 +42,31 @@ class OrderManagementTest extends StoreTestCase
             $this->order("MORE-{$i}");
         }
         $list('status=pending')->assertSee('status=pending&amp;page=2', false);
+    }
+
+    public function test_an_order_has_the_day_and_time_of_the_store_everywhere(): void
+    {
+        // Half past two at night of May 11 in Karachi.
+        $this->tenant->update(['timezone' => 'Asia/Karachi']);
+        $order = $this->order('NIGHT', day: '2026-05-10 21:30');
+        $list = fn (string $query) => $this->asOwner()->get($this->url("admin/orders?{$query}"))->assertOk();
+        $list('from=2026-05-11&to=2026-05-11')->assertSee('NIGHT')->assertSee('Placed May 11, 2026 02:30');
+        $list('from=2026-05-10&to=2026-05-10')->assertDontSee('NIGHT');
+        $this->get($this->url("admin/orders/{$order->id}"))->assertSee('Placed on May 11, 2026 at 02:30 AM')->assertSee('May 11, 2026 02:30')->assertDontSee('May 10, 2026');
+        $this->get($this->url("admin/orders/{$order->id}/packing-slip"))->assertSee('May 11, 2026');
+        $this->get($this->url("admin/customers/{$order->customer_id}"))->assertSee('May 11, 2026');
+        $this->assertStringContainsString('2026-05-11 02:30', $this->get($this->url('admin/orders/export'))->streamedContent());
+
+        // The queue has no store of its own.
+        $mail = new OrderPlaced($order->fresh(), $this->tenant->fresh());
+        app()->forgetInstance('tenant');
+        $this->assertStringContainsString('was placed on May 11, 2026 at 02:30.', $mail->render());
+        app()->instance('tenant', $this->tenant);
+
+        auth('client')->forgetUser();
+        $this->flushSession();
+        $this->actingAs(Customer::first(), 'customer')->get($this->url('account'))->assertSee('Placed May 11, 2026');
+        $this->get($this->url('checkout/confirmation/NIGHT'))->assertSee('May 11, 2026 02:30');
     }
 
     public function test_tracking_note_and_timeline(): void

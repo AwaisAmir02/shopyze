@@ -11,7 +11,7 @@
                 <li class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm space-y-2 min-w-0">
                     <x-storefront.stars :rating="$review->rating" />
                     @if($review->body)<p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">{{ $review->body }}</p>@endif
-                    <p class="text-xs text-slate-500 break-words"><strong class="text-slate-700">{{ $review->name }}</strong> · {{ $review->created_at->translatedFormat('M j, Y') }} · {{ __('bought it here') }}</p>
+                    <p class="text-xs text-slate-500 break-words"><strong class="text-slate-700">{{ $review->name }}</strong> · {{ \App\Support\StoreTime::shown($review->created_at, 'M j, Y') }} · {{ __('bought it here') }}</p>
                 </li>
             @endforeach
         </ul>

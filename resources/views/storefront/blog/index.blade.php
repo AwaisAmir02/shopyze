@@ -22,7 +22,7 @@
                     </a>
                     <div class="p-5 flex flex-col gap-2 flex-1">
                         <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                            <time datetime="{{ $post->published_at?->toDateString() }}">{{ $post->published_at?->translatedFormat('j M Y') }}</time>
+                            <time datetime="{{ $post->published_at?->toIso8601String() }}">{{ $post->published_at ? \App\Support\StoreTime::shown($post->published_at, 'j M Y') : '' }}</time>
                             @if($post->authorName()) · {{ $post->authorName() }} @endif
                         </p>
                         <h2 class="text-lg font-extrabold text-slate-900 leading-snug">

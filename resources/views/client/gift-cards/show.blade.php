@@ -48,7 +48,7 @@
                         @else
                             <span class="font-bold text-ink">#{{ $order->order_number }}</span>
                         @endif
-                        <span class="block text-xs text-muted">{{ $order->created_at->format('M d, Y') }}{{ $order->customer ? " · {$order->customer->name}" : '' }}</span>
+                        <span class="block text-xs text-muted">{{ \App\Support\StoreTime::format($order->created_at, null, 'M d, Y') }}{{ $order->customer ? " · {$order->customer->name}" : '' }}</span>
                     </span>
                     @if($order->gift_card_returned_at)<span class="text-xs text-muted">Cancelled: the credit came back</span>@endif
                     <span class="font-bold text-ink whitespace-nowrap {{ $order->gift_card_returned_at ? 'line-through' : '' }}">{{ $order->money($order->gift_card_amount) }}</span>

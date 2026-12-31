@@ -25,7 +25,7 @@
                 <div class="text-right shrink-0">
                     <h1 class="text-lg font-bold">Packing slip</h1>
                     <p class="text-sm font-semibold">#{{ $order->order_number }}</p>
-                    <p class="text-xs text-muted">{{ $order->created_at->format('M d, Y') }}</p>
+                    <p class="text-xs text-muted">{{ \App\Support\StoreTime::format($order->created_at, null, 'M d, Y') }}</p>
                     @if($order->po_number)<p class="text-xs text-muted">PO number: <strong class="text-ink break-all">{{ $order->po_number }}</strong></p>@endif
                 </div>
             </header>

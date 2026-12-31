@@ -98,7 +98,7 @@
                             </td>
                             <td class="px-6 py-4 text-muted whitespace-nowrap">{{ $c->contactPhone() ?? '—' }}</td>
                             <td class="px-6 py-4 font-semibold">{{ $c->orders_count }}</td>
-                            <td class="px-6 py-4 text-muted whitespace-nowrap">{{ $c->latestOrder?->created_at->format('M d, Y') ?? '—' }}</td>
+                            <td class="px-6 py-4 text-muted whitespace-nowrap">{{ $c->latestOrder ? \App\Support\StoreTime::format($c->latestOrder->created_at, null, 'M d, Y') : '—' }}</td>
                             <td class="px-6 py-4 text-muted whitespace-nowrap">{{ $c->created_at?->format('M d, Y') }}</td>
                             <td class="px-6 py-4 text-right">
                                 <a href="{{ route('client.customers.show', $c) }}" class="inline-flex px-3 py-1.5 bg-surface hover:bg-line text-ink text-xs font-semibold rounded-lg transition-colors">View</a>

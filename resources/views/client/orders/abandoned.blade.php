@@ -14,7 +14,7 @@
             <div class="px-6 py-5 flex flex-wrap items-start gap-x-6 gap-y-3">
                 <div class="flex-1 min-w-60">
                     <p class="text-sm font-semibold text-ink break-all">{{ $checkout->email }}</p>
-                    <p class="text-xs text-muted" title="{{ $checkout->last_active_at->format('M d, Y H:i') }}">{{ $checkout->last_active_at->diffForHumans() }}</p>
+                    <p class="text-xs text-muted" title="{{ \App\Support\StoreTime::format($checkout->last_active_at, null, 'M d, Y H:i') }}">{{ $checkout->last_active_at->diffForHumans() }}</p>
                     <ul class="mt-2 text-sm text-muted space-y-0.5">
                         @foreach(array_slice($checkout->cart, 0, 5) as $line)
                             <li>{{ $line['qty'] }} × {{ $line['name'] }}{{ $line['variant_name'] ? " ({$line['variant_name']})" : '' }}</li>

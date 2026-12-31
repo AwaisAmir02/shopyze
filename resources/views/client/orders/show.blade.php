@@ -12,7 +12,7 @@
                 Back to Orders
             </a>
             <h1 class="text-2xl font-bold text-ink">Order #{{ $order->order_number }}</h1>
-            <p class="text-sm text-muted">Placed on {{ $order->created_at->format('F d, Y \a\t h:i A') }}{{ $order->source === 'online' ? '' : ' · ' . (\App\Models\Order::SOURCES[$order->source] ?? $order->source) }}</p>
+            <p class="text-sm text-muted">Placed on {{ \App\Support\StoreTime::format($order->created_at, null, 'F d, Y \a\t h:i A') }}{{ $order->source === 'online' ? '' : ' · ' . (\App\Models\Order::SOURCES[$order->source] ?? $order->source) }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
         <a href="{{ route('client.orders.invoice', $order) }}" target="_blank" class="px-4 py-2 border border-line bg-white text-ink text-sm font-semibold rounded-lg hover:bg-surface text-center">Invoice</a>

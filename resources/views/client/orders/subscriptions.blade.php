@@ -32,7 +32,7 @@
                     @if($status === 'active')
                         <p>@if($subscription->paused_at)<strong>Paused</strong> by the customer @else Next order <strong>{{ $subscription->next_on->format('M j, Y') }}</strong>@endif</p>
                     @elseif($subscription->cancelled_at)
-                        <p>Ended {{ $subscription->cancelled_at->format('M j, Y') }}</p>
+                        <p>Ended {{ \App\Support\StoreTime::format($subscription->cancelled_at, null, 'M j, Y') }}</p>
                     @else
                         <p>Its order was cancelled</p>
                     @endif

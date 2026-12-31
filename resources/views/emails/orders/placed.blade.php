@@ -11,7 +11,7 @@
         <div style="background:#ffffff; border:1px solid #e3e5df; border-radius:12px; padding:24px;">
             <h2 style="font-size:16px; margin:0 0 4px;">{{ empty($invoice) ? 'Thanks for your order' : 'Here is your order' }}, {{ $order->customer?->name ?? 'valued customer' }}!</h2>
             <p style="font-size:13px; color:#5c655e; margin:0 0 20px;">
-                Order <strong>#{{ $order->order_number }}</strong> was placed on {{ $order->created_at->format('M d, Y \a\t H:i') }}.
+                Order <strong>#{{ $order->order_number }}</strong> was placed on {{ \App\Support\StoreTime::format($order->created_at, $tenant, 'M d, Y \a\t H:i') }}.
             </p>
 
             <table style="width:100%; border-collapse:collapse; font-size:13px;">

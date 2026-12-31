@@ -93,7 +93,7 @@
                             <td class="pl-6 py-4"><input type="checkbox" name="ids[]" value="{{ $o->id }}" form="bulk" data-bulk-item aria-label="Select order {{ $o->order_number }}" class="w-4 h-4 align-middle accent-accent-deep"></td>
                             <td class="px-6 py-4 font-bold text-accent-text">
                                 <span class="whitespace-nowrap">#{{ $o->order_number }}</span>
-                                <span class="block text-[10px] font-normal text-muted mt-0.5">Placed {{ $o->created_at->format('M d, Y H:i') }}</span>
+                                <span class="block text-[10px] font-normal text-muted mt-0.5">Placed {{ \App\Support\StoreTime::format($o->created_at, null, 'M d, Y H:i') }}</span>
                                 @if($o->source !== 'online')<span class="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-surface text-ink border border-line">{{ \App\Models\Order::SOURCES[$o->source] ?? $o->source }}</span>@endif
                             </td>
                             <td class="px-6 py-4">

@@ -11,7 +11,7 @@
                     </a>
                 @endif
                 <div class="p-5 flex flex-col gap-2 flex-1">
-                    <p class="text-xs font-semibold text-slate-500"><time datetime="{{ $post->published_at?->toDateString() }}">{{ $post->published_at?->translatedFormat('j M Y') }}</time></p>
+                    <p class="text-xs font-semibold text-slate-500"><time datetime="{{ $post->published_at?->toIso8601String() }}">{{ $post->published_at ? \App\Support\StoreTime::shown($post->published_at, 'j M Y') : '' }}</time></p>
                     <h3 class="text-lg font-extrabold text-slate-900 leading-snug"><a href="{{ route('storefront.blog.show', $post->slug) }}" class="hover:text-accent">{{ $post->title }}</a></h3>
                     <p class="text-sm text-slate-500 leading-relaxed">{{ $post->excerptText(140) }}</p>
                 </div>
