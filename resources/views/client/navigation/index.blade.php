@@ -8,7 +8,7 @@
         <h1 class="text-2xl font-bold text-ink">Navigation</h1>
         <p class="text-sm text-muted">
             The links in your store's header and footer. Drag rows or use the arrows to reorder (saved automatically);
-            use the position menu on each row to put it under another item, up to {{ \App\Models\Menu::MAX_DEPTH }} levels. New categories, pages and products are <strong>not</strong> added here automatically.
+            use the position menu on each row to put it under another item, up to {{ \App\Models\Menu::MAX_DEPTH }} levels. New categories, pages and products are <strong>not</strong> added here automatically, but a category can show its subcategories by itself.
         </p>
     </div>
 

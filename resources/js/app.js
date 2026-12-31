@@ -12,6 +12,7 @@ import { initOrderForms } from './order-form';
 import { initCountdowns } from './countdown';
 import { initCustomHtml } from './custom-html';
 import { initDrawers } from './drawers';
+import { initNavDropdowns } from './nav-dropdowns';
 import { initShowWhen, initCheckLists } from './form-options';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -28,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initCountdowns();
     initCustomHtml();
     initDrawers();
+    initNavDropdowns();
     initShowWhen();
     initCheckLists();
 });

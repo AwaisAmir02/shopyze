@@ -43,6 +43,11 @@
                 <option value="{{ $c->id }}" @selected((string) old('category_id', $item->category_id) === (string) $c->id)>{{ $c->parent ? $c->parent->name . ' › ' : '' }}{{ $c->name }}</option>
             @endforeach
         </select>
+        <label class="mt-3 flex items-start gap-2 text-sm text-ink">
+            <input type="hidden" name="show_subcategories" value="0">
+            <input type="checkbox" name="show_subcategories" value="1" @checked(old('show_subcategories', $item->show_subcategories)) class="mt-0.5 h-4 w-4 rounded border-field">
+            <span><strong class="font-semibold">Show its subcategories</strong><span class="block text-xs text-muted">The categories that have this one as their parent appear under it in the menu by themselves, new ones too.</span></span>
+        </label>
     </div>
 
     <div data-target="product" class="{{ $type === 'product' ? '' : 'hidden' }}">

@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * One link in a navigation Menu. It targets a Page, Category, Product or Post by
  * id, or a raw URL; a heading has no link. It is top-level (parent_id null) or
  * below another item, up to Menu::MAX_DEPTH levels. In the header the items
- * below a top-level one are its dropdown, in the footer they are its column.
+ * below a top-level one are its dropdown, in the footer they are its column. A
+ * category with show_subcategories has its subcategories there by itself.
  */
 class MenuItem extends Model
 {
@@ -45,8 +46,10 @@ class MenuItem extends Model
 
     protected $fillable = [
         'tenant_id', 'menu_id', 'parent_id', 'type', 'label',
-        'page_id', 'category_id', 'product_id', 'post_id', 'url', 'sort_order',
+        'page_id', 'category_id', 'product_id', 'post_id', 'url', 'sort_order', 'show_subcategories',
     ];
+
+    protected $casts = ['show_subcategories' => 'boolean'];
 
     public function menu(): BelongsTo
     {

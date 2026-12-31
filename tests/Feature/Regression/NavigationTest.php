@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Regression;
 
+use App\Models\Category;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\Page;
+use App\Services\Storefront\NavigationMenu;
 use Tests\Support\StoreTestCase;
 
 class NavigationTest extends StoreTestCase
@@ -50,6 +52,39 @@ class NavigationTest extends StoreTestCase
         $this->asOwner()->delete($this->url("admin/navigation/items/{$parent->id}"));
         $this->assertNull(MenuItem::find($child->id));
         $this->assertNull(MenuItem::find($third->id));
+    }
+
+    public function test_a_category_can_show_its_subcategories_by_itself(): void
+    {
+        $lights = Category::create(['name' => 'Zed Lights']);
+        $flasher = Category::create(['name' => 'Flasher Lights', 'parent_id' => $lights->id, 'nav_badge' => 'NEW']);
+        $deep = Category::create(['name' => 'Tiny Flashers', 'parent_id' => $flasher->id]);
+        Category::create(['name' => 'Fourth Level', 'parent_id' => $deep->id]);
+        $menu = function () {
+            $this->freshHome();
+
+            return collect(app(NavigationMenu::class)->items())->firstWhere('label', 'Zed Lights');
+        };
+
+        $this->add(['type' => 'category', 'category_id' => $lights->id, 'show_subcategories' => 0])->assertSessionHasNoErrors();
+        $item = MenuItem::latest('id')->first();
+        $this->assertSame([], $menu()['children']);
+
+        $edit = fn (array $data) => $this->asOwner()->put($this->url("admin/navigation/items/{$item->id}"), $data + ['type' => 'category', 'category_id' => $lights->id])->assertSessionHasNoErrors();
+        $edit(['show_subcategories' => 1]);
+        $children = $menu()['children'];
+        $this->assertSame([['Flasher Lights'], 'NEW', ['Tiny Flashers'], []], [array_column($children, 'label'), $children[0]['badge'], array_column($children[0]['children'], 'label'), $children[0]['children'][0]['children']]);
+        $this->freshHome()->assertSee('data-nav-toggle', false)->assertSee($flasher->url(), false)->assertDontSee('Fourth Level');
+        $this->asOwner()->get($this->url('admin/navigation'))->assertSee('+ 1 subcategory');
+
+        // A new one is there at once; one that the owner put there stays first, and once.
+        Category::create(['name' => 'Beacons', 'parent_id' => $lights->id]);
+        $this->add(['type' => 'category', 'category_id' => $flasher->id, 'label' => 'Our flashers', 'parent_id' => $item->id])->assertSessionHasNoErrors();
+        $this->assertSame(['Our flashers', 'Beacons'], array_column($menu()['children'], 'label'));
+
+        // Only for categories
+        $edit(['type' => 'url', 'label' => 'Zed Lights', 'url' => '/cart', 'show_subcategories' => 1]);
+        $this->assertFalse($item->fresh()->show_subcategories);
     }
 
     public function test_the_footer_has_its_own_menu(): void

@@ -60,7 +60,7 @@
         </div>
         <div class="p-3">
             @forelse($headerMenu as $navItem)
-                <details class="border-b border-slate-50" @if(! $navItem['children']) open @endif>
+                <details data-nav-item="{{ $loop->index }}" class="border-b border-slate-50" @if(! $navItem['children']) open @endif>
                     <summary class="flex items-center justify-between px-3 py-3 cursor-pointer text-sm font-bold text-slate-800 hover:text-accent">
                         <a{!! $navItem['url'] ? ' href="' . e($navItem['url']) . '"' : '' !!} class="hover:text-accent flex items-center gap-1.5">
                             {{ $navItem['label'] }}

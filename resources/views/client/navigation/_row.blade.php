@@ -32,6 +32,10 @@
             <div class="flex flex-wrap items-center gap-2">
                 <span class="font-semibold text-sm text-ink truncate">{{ $item->displayLabel() }}</span>
                 <span class="text-[10px] font-bold text-accent-text bg-accent-soft border border-accent-line px-1.5 py-0.5 rounded">{{ $typeLabel }}</span>
+                @if($item->show_subcategories && ! $missing)
+                    @php($subcategories = $categories->firstWhere('id', $item->category_id)?->children_count ?? 0)
+                    <span class="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded">{{ $subcategories ? "+ {$subcategories} " . Str::plural('subcategory', $subcategories) : 'No subcategories yet' }}</span>
+                @endif
                 @if($missing)
                     <span class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded">Linked {{ strtolower($typeLabel) }} was deleted · hidden on store</span>
                 @elseif($hidden)

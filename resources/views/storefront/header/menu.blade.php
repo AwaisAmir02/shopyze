@@ -11,18 +11,18 @@
                 {{-- A scrolling bar would cut the dropdowns off, so with dropdowns it wraps instead. --}}
                 <nav class="flex items-center gap-1 overflow-x-auto{{ collect($headerMenu)->contains(fn ($item) => $item['children']) ? ' md:flex-wrap md:overflow-visible' : '' }} py-1 no-scrollbar text-xs font-bold text-slate-600 min-w-0">
                     @foreach($headerMenu as $navItem)
-                        <div class="relative group shrink-0">
-                            <a{!! $navItem['url'] ? ' href="' . e($navItem['url']) . '"' : '' !!} class="flex items-center gap-1.5 px-3 py-2.5 hover:text-accent transition-colors whitespace-nowrap {{ $navItem['active'] ? 'text-accent' : '' }}">
+                        <div class="relative group shrink-0 flex items-center"{!! $navItem['children'] ? ' data-nav-dropdown' : '' !!}>
+                            <a{!! $navItem['url'] ? ' href="' . e($navItem['url']) . '"' : '' !!} class="flex items-center gap-1.5 {{ $navItem['children'] ? 'ps-3 pe-1.5' : 'px-3' }} py-2.5 hover:text-accent transition-colors whitespace-nowrap {{ $navItem['active'] ? 'text-accent' : '' }}">
                                 {{ $navItem['label'] }}
                                 @if($navItem['badge'])
                                     <span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white leading-none">{{ $navItem['badge'] }}</span>
                                 @endif
-                                @if($navItem['children'])
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
-                                @endif
                             </a>
                             @if($navItem['children'])
-                                <div class="absolute start-0 top-full hidden group-hover:block group-focus-within:block bg-white border border-slate-100 rounded-xl shadow-lg py-2 min-w-[180px] z-50">
+                                <button type="button" data-nav-toggle="{{ $loop->index }}" aria-expanded="false" aria-label="{{ __('What is under :name', ['name' => $navItem['label']]) }}" class="self-stretch pe-3 hover:text-accent transition-colors">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="absolute start-0 top-full hidden group-hover:block group-data-open:block bg-white border border-slate-100 rounded-xl shadow-lg py-2 min-w-[180px] z-50">
                                     @foreach($navItem['children'] as $child)
                                         <a{!! $child['url'] ? ' href="' . e($child['url']) . '"' : '' !!} class="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-accent whitespace-nowrap {{ $child['active'] ? 'text-accent' : '' }}">
                                             {{ $child['label'] }}
