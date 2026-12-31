@@ -398,14 +398,18 @@
     <!-- ==================== CATEGORY / FILTER LISTING LAYOUT ==================== -->
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
         
-        <!-- Left Sidebar filters -->
-        <aside class="space-y-6">
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm space-y-6">
+        <!-- Left Sidebar filters; below lg a panel that the Filter button opens -->
+        <div data-drawer-backdrop="filters" class="fixed inset-0 bg-slate-950/50 z-50 lg:hidden"></div>
+        <aside id="filters" data-drawer="left" data-drawer-until-lg aria-labelledby="filters-title" class="space-y-6 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:w-80 max-lg:max-w-[85vw] max-lg:overflow-y-auto max-lg:bg-white max-lg:shadow-2xl">
+            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm space-y-6 max-lg:border-0 max-lg:rounded-none max-lg:shadow-none">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider">{{ __('Filters') }}</h4>
+                    <h4 id="filters-title" class="text-sm font-bold text-slate-900 uppercase tracking-wider">{{ __('Filters') }}</h4>
                     @if($isFiltering)
-                        <a href="{{ route('storefront.catalog.index') }}" class="text-[10px] font-bold text-rose-600 hover:underline">{{ __('Reset All') }}</a>
+                        <a href="{{ route('storefront.catalog.index') }}" class="text-[10px] font-bold text-rose-600 hover:underline max-lg:ms-auto">{{ __('Reset All') }}</a>
                     @endif
+                    <button type="button" data-drawer-close class="lg:hidden ms-3 -me-1.5 p-1.5 text-slate-500 hover:text-slate-800" aria-label="{{ __('Close filters') }}">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
                 </div>
 
                 <!-- Form for filters -->
@@ -464,6 +468,11 @@
 
         <!-- Right Side product catalog grid -->
         <div class="lg:col-span-3 space-y-6">
+            <button type="button" data-drawer-open="filters" aria-controls="filters" aria-expanded="false" class="lg:hidden w-full py-2.5 flex items-center justify-center gap-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 shadow-sm hover:border-slate-300">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M7 12h10M10 18h4"></path></svg>
+                {{ __('Filter') }}
+            </button>
+
             <!-- Top search context / count -->
             <div class="bg-white border border-slate-100 rounded-2xl px-6 py-3 flex items-center justify-between text-xs font-semibold text-slate-500 shadow-sm">
                 <div>

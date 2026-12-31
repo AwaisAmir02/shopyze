@@ -11,6 +11,7 @@ import { initGoodsLists } from './goods-list';
 import { initOrderForms } from './order-form';
 import { initCountdowns } from './countdown';
 import { initCustomHtml } from './custom-html';
+import { initDrawers } from './drawers';
 import { initShowWhen, initCheckLists } from './form-options';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -26,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initOrderForms();
     initCountdowns();
     initCustomHtml();
+    initDrawers();
     initShowWhen();
     initCheckLists();
 });

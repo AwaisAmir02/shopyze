@@ -142,3 +142,12 @@ html[dir="rtl"] :is(input[type="email"], input[type="tel"], input[type="url"], i
 /* While a product's page has its buy bar at the bottom: nothing stays hidden behind it. */
 html[data-buy-bar] body > footer { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
 html[data-buy-bar] [data-whatsapp-chat] { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+
+/* Panels from the side (resources/js/drawers.js). A closed one is invisible instead of display: none, which could not slide in. */
+[data-drawer] { visibility: hidden; transform: translateX(100%); transition: transform 250ms ease, visibility 0s 250ms; }
+[data-drawer="left"] { transform: translateX(-100%); }
+[data-drawer][data-open] { visibility: visible; transform: none; outline: none; transition: transform 250ms ease; }
+[data-drawer-backdrop] { visibility: hidden; opacity: 0; transition: opacity 250ms ease, visibility 0s 250ms; }
+[data-drawer-backdrop][data-open] { visibility: visible; opacity: 1; transition: opacity 250ms ease; }
+@media (min-width: 64rem) { [data-drawer-until-lg] { visibility: visible; transform: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { [data-drawer], [data-drawer][data-open], [data-drawer-backdrop], [data-drawer-backdrop][data-open] { transition: none; } }
