@@ -1,3 +1,4 @@
+@php $status ??= $return->status; @endphp
 <!DOCTYPE html>
 <html>
 <head>
@@ -11,9 +12,9 @@
         <div style="background:#ffffff; border:1px solid #e3e5df; border-radius:12px; padding:24px; font-size:13px;">
             <h2 style="font-size:16px; margin:0 0 12px;">Order #{{ $return->order->order_number }}</h2>
             <p style="margin:0 0 12px;">
-                @if($return->status === 'approved')
+                @if($status === 'approved')
                     Your return was <strong>approved</strong>.
-                @elseif($return->status === 'rejected')
+                @elseif($status === 'rejected')
                     Your return was <strong>not approved</strong>.
                 @elseif($return->refund_amount > 0)
                     Your return is complete. We refunded <strong>{{ $return->order->money($return->refund_amount) }}</strong>.
@@ -26,7 +27,7 @@
                     <li>{{ $line['item']->label() }} &times; {{ $line['qty'] }}</li>
                 @endforeach
             </ul>
-            @if($return->note && $return->status !== 'refunded')
+            @if($return->note && $status !== 'refunded')
                 <p style="margin:16px 0 0; padding:12px; background:#f4f5f1; border-radius:8px;">{!! nl2br(e($return->note)) !!}</p>
             @endif
         </div>

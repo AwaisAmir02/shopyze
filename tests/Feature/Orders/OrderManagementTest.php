@@ -65,6 +65,26 @@ class OrderManagementTest extends StoreTestCase
         $this->actingAs(Customer::first(), 'customer')->get($this->url('account'))->assertOk()->assertSee('Tracking: TCS-99')->assertDontSee('Fragile');
     }
 
+    public function test_each_email_says_the_status_it_was_sent_for(): void
+    {
+        $order = $this->order('ORD-1');
+        $this->asOwner();
+        foreach (['processing', 'shipped', 'completed'] as $status) {
+            $this->put($this->url("admin/orders/{$order->id}"), ['status' => $status, 'payment_status' => 'pending'])->assertSessionHasNoErrors();
+        }
+
+        // The queue runs only now, and reads the order again.
+        $mails = Mail::queued(OrderStatusChanged::class)->values()->map(fn ($mail) => unserialize(serialize($mail)));
+        $this->assertSame(['completed'], $mails->map(fn ($mail) => $mail->order->status)->unique()->all());
+        $this->assertSame(['Order ORD-1 is now processing', 'Order ORD-1 is now shipped', 'Order ORD-1 is now completed'], $mails->map(fn ($mail) => $mail->envelope()->subject)->all());
+        $this->assertStringContainsString('<strong>Processing</strong> to <strong>Shipped</strong>', $mails[1]->render());
+
+        // One that was queued before the status was kept.
+        $mails[0]->status = null;
+        $this->assertSame('Order ORD-1 is now completed', $mails[0]->envelope()->subject);
+        $this->assertStringContainsString('<strong>Completed</strong>', $mails[0]->render());
+    }
+
     public function test_bulk_status_emails_only_the_changed_orders_of_this_store(): void
     {
         [$a, $b] = [$this->order('A'), $this->order('B', ['status' => 'shipped'])];

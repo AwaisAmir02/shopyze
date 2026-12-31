@@ -16,18 +16,22 @@ class OrderStatusChanged extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
+    /** As it was when this was sent: the order may have moved on before the queue gets to it. Null in a mail queued before this was kept. */
+    public ?string $status = null;
+
     public function __construct(
         public Order $order,
         public Tenant $tenant,
         public string $previousStatus,
     ) {
+        $this->status = $order->status;
     }
 
     public function envelope(): Envelope
     {
         return new Envelope(
             from: new Address($this->tenant->contact_email ?: config('mail.from.address'), $this->tenant->name),
-            subject: "Order {$this->order->order_number} is now {$this->order->status}",
+            subject: "Order {$this->order->order_number} is now " . ($this->status ?? $this->order->status),
         );
     }
 

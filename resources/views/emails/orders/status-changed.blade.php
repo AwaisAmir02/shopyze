@@ -1,3 +1,4 @@
+@php $status ??= $order->status; @endphp
 <!DOCTYPE html>
 <html>
 <head>
@@ -11,9 +12,9 @@
         <div style="background:#ffffff; border:1px solid #e3e5df; border-radius:12px; padding:24px;">
             <h2 style="font-size:16px; margin:0 0 12px;">Order #{{ $order->order_number }}</h2>
             <p style="font-size:13px; color:#1c211d; margin:0 0 4px;">
-                Status changed from <strong>{{ ucfirst($previousStatus) }}</strong> to <strong>{{ ucfirst($order->status) }}</strong>.
+                Status changed from <strong>{{ ucfirst($previousStatus) }}</strong> to <strong>{{ ucfirst($status) }}</strong>.
             </p>
-            @if($order->status === 'cancelled' && $order->payment_method === \App\Models\Order::ONLINE && $order->payment_status !== 'paid')
+            @if($status === 'cancelled' && $order->payment_method === \App\Models\Order::ONLINE && $order->payment_status !== 'paid')
                 <p style="font-size:13px; color:#1c211d; margin:12px 0 0;">It was not paid online, so you have not been charged.</p>
             @endif
             @if($order->booking)

@@ -77,12 +77,18 @@ class ReturnTest extends StoreTestCase
             return $mail->hasTo('omar@shopper.test');
         });
 
+        // Refunded before the queue runs: the first email still says approved.
+        $approved = Mail::queued(ReturnUpdated::class)->sole();
+
         // Half of (100 - 20 + 8), without delivery.
         $this->get($this->url("admin/orders/{$order->id}"))->assertSee('value="44.00"', false);
         $this->patch($this->url("admin/returns/{$return->id}/refund"), ['refund_amount' => 100.01])->assertSessionHasErrors('refund_amount');
         $this->patch($this->url("admin/returns/{$return->id}/refund"), ['refund_amount' => 44, 'restock' => 1])->assertSessionHas('success');
         $this->patch($this->url("admin/returns/{$return->id}/refund"), ['refund_amount' => 44, 'restock' => 1])->assertSessionHas('error');
         $this->assertSame(['44.00', 9, 'refunded'], [$order->fresh()->refunded_amount, $this->product->fresh()->stock_qty, $return->fresh()->status]);
+        $approved = unserialize(serialize($approved));
+        $this->assertSame(['refunded', "Your return for order {$order->order_number} was approved"], [$approved->return->status, $approved->envelope()->subject]);
+        $approved->assertSeeInHtml('approved')->assertSeeInHtml('Send it to our shop')->assertDontSeeInHtml('We refunded');
         $this->get($this->url("admin/orders/{$order->id}"))->assertSee('Partly refunded')->assertSee('$44.00');
         $this->assertSame(56.0, (new SalesReport(now()->startOfDay(), now()))->totals()['revenue']);
     }
