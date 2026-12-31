@@ -2,12 +2,12 @@
      cart-drawer.js from the JSON the cart routes return; this markup is
      just the shell (backdrop, panel, empty/loading states) plus the
      line-item row template used by the script. --}}
-<div id="cart-drawer-backdrop" class="hidden fixed inset-0 bg-slate-950/50 z-[60] transition-opacity duration-300" onclick="closeCartDrawer()"></div>
+<div data-drawer-backdrop="cart-drawer" class="fixed inset-0 bg-slate-950/50 z-[60]"></div>
 
-<aside id="cart-drawer" class="hidden fixed top-0 right-0 h-full w-full max-w-md bg-white z-[60] shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col" aria-hidden="true">
+<aside id="cart-drawer" data-drawer="right" aria-label="{{ __('Your Cart') }}" class="fixed top-0 right-0 h-full w-full max-w-md bg-white z-[60] shadow-2xl flex flex-col">
     <div class="flex items-center justify-between p-5 border-b border-slate-100 shrink-0">
         <h3 class="font-extrabold text-slate-900 text-base">{{ __('Your Cart') }}</h3>
-        <button type="button" onclick="closeCartDrawer()" class="p-1.5 text-slate-400 hover:text-slate-700 transition-colors" aria-label="{{ __('Close cart') }}">
+        <button type="button" data-drawer-close class="p-1.5 text-slate-400 hover:text-slate-700 transition-colors" aria-label="{{ __('Close cart') }}">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>
     </div>

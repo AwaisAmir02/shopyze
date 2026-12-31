@@ -2,7 +2,7 @@
         <div class="border-t border-slate-100 bg-white sticky top-0 z-40 shadow-sm">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2">
                 <!-- All Categories drawer trigger -->
-                <button type="button" onclick="document.getElementById('categories-drawer').classList.remove('hidden', '-translate-x-full'); document.getElementById('categories-drawer-overlay').classList.remove('hidden');"
+                <button type="button" data-drawer-open="categories-drawer" aria-controls="categories-drawer" aria-expanded="false"
                     class="flex items-center gap-1.5 py-3 pe-4 border-e border-slate-100 text-xs font-bold text-slate-700 hover:text-accent transition-colors shrink-0 whitespace-nowrap">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                     {{ __('Menu') }}

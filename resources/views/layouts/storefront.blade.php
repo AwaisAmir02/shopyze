@@ -50,11 +50,11 @@
     </header>
 
     <!-- All Categories Drawer -->
-    <div id="categories-drawer-overlay" onclick="document.getElementById('categories-drawer').classList.add('hidden', '-translate-x-full'); this.classList.add('hidden');" class="hidden fixed inset-0 bg-slate-950/50 z-50"></div>
-    <aside id="categories-drawer" class="hidden fixed top-0 left-0 h-full w-80 max-w-[85vw] bg-white z-50 shadow-2xl transform -translate-x-full transition-transform duration-300 ease-in-out overflow-y-auto">
+    <div data-drawer-backdrop="categories-drawer" class="fixed inset-0 bg-slate-950/50 z-50"></div>
+    <aside id="categories-drawer" data-drawer="left" aria-label="{{ __('Menu') }}" class="fixed top-0 left-0 h-full w-80 max-w-[85vw] bg-white z-50 shadow-2xl overflow-y-auto">
         <div class="flex items-center justify-between p-5 border-b border-slate-100 sticky top-0 bg-white z-10">
             <h3 class="font-extrabold text-slate-900 text-sm">{{ __('Menu') }}</h3>
-            <button type="button" onclick="document.getElementById('categories-drawer').classList.add('hidden', '-translate-x-full'); document.getElementById('categories-drawer-overlay').classList.add('hidden');" class="p-1.5 text-slate-400 hover:text-slate-700">
+            <button type="button" data-drawer-close class="p-1.5 text-slate-400 hover:text-slate-700" aria-label="{{ __('Close menu') }}">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
@@ -151,8 +151,6 @@
     <script>
         (function() {
             var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-            var drawer = document.getElementById('cart-drawer');
-            var backdrop = document.getElementById('cart-drawer-backdrop');
             var body = document.getElementById('cart-drawer-body');
             var footer = document.getElementById('cart-drawer-footer');
             var subtotalEl = document.getElementById('cart-drawer-subtotal');
@@ -161,21 +159,14 @@
             var cartLoaded = false;
 
             window.openCartDrawer = function() {
-                drawer.classList.remove('hidden', 'translate-x-full');
-                backdrop.classList.remove('hidden');
-                drawer.setAttribute('aria-hidden', 'false');
-                document.body.style.overflow = 'hidden';
+                window.ShopyzeDrawers.open('cart-drawer');
                 if (!cartLoaded) {
                     refreshCartDrawer();
                 }
             };
 
             window.closeCartDrawer = function() {
-                drawer.classList.add('translate-x-full');
-                backdrop.classList.add('hidden');
-                drawer.setAttribute('aria-hidden', 'true');
-                document.body.style.overflow = '';
-                setTimeout(function() { drawer.classList.add('hidden'); }, 300);
+                window.ShopyzeDrawers.close();
             };
 
             // Same output as App\Support\Currency::format() in the shopper's currency.
@@ -281,14 +272,6 @@
             document.getElementById('cart-icon-trigger').addEventListener('click', function(e) {
                 e.preventDefault();
                 openCartDrawer();
-            });
-
-            backdrop.addEventListener('click', closeCartDrawer);
-
-            document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape' && !drawer.classList.contains('hidden')) {
-                    closeCartDrawer();
-                }
             });
 
             // Quantity +/- and remove inside the drawer (event delegation - rows are rebuilt on every render).

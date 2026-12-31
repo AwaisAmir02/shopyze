@@ -53,7 +53,8 @@ export function initDrawers() {
         // The keyboard stays in the open panel.
         const stops = [...current.querySelectorAll('a[href], button, input, select, summary')].filter((el) => !el.disabled && el.getClientRects().length);
         if (!stops.length) return;
-        const isAtEnd = event.shiftKey ? [stops[0], current].includes(document.activeElement) : document.activeElement === stops.at(-1);
+        const here = document.activeElement;
+        const isAtEnd = !current.contains(here) || (event.shiftKey ? [stops[0], current].includes(here) : here === stops.at(-1));
         if (isAtEnd) {
             event.preventDefault();
             stops.at(event.shiftKey ? -1 : 0).focus();
