@@ -67,15 +67,14 @@
                 <div class="md:col-span-2 space-y-4">
                     <div class="flex items-center gap-6">
                         <div class="w-20 h-20 bg-surface border border-line rounded-2xl flex items-center justify-center p-2 shrink-0">
-                            @if($tenant->logo_path)
-                                <img src="{{ $tenant->logo_path }}" alt="Logo Preview" class="max-h-full max-w-full object-contain">
-                            @else
+                            <img @if($tenant->logo_path) src="{{ $tenant->logo_path }}" @else hidden @endif alt="Logo Preview" data-image-preview="logo_file" class="max-h-full max-w-full object-contain">
+                            @unless($tenant->logo_path)
                                 <span class="text-xs text-muted">No Logo</span>
-                            @endif
+                            @endunless
                         </div>
                         <div class="flex-1 space-y-2">
-                            <label class="block text-xs font-semibold text-muted">Upload Logo File</label>
-                            <input type="file" name="logo_file" class="block w-full text-xs text-muted file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-surface file:text-ink hover:file:bg-line">
+                            <label for="logo_file" class="block text-xs font-semibold text-muted">Upload Logo File</label>
+                            <input type="file" name="logo_file" id="logo_file" accept="image/*" class="block w-full text-xs text-muted file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-surface file:text-ink hover:file:bg-line">
                         </div>
                     </div>
                     <div>
@@ -93,15 +92,15 @@
                 <div class="md:col-span-2 space-y-4">
                     <div class="flex items-center gap-6">
                         <div class="w-12 h-12 bg-surface border border-line rounded-xl flex items-center justify-center p-1.5 shrink-0">
-                            @if($tenant->favicon_path)
-                                <img src="{{ $tenant->favicon_path }}" alt="Favicon Preview" class="max-h-full max-w-full object-contain">
-                            @else
+                            <img @if($tenant->favicon_path) src="{{ $tenant->favicon_path }}" @else hidden @endif alt="Favicon Preview" data-image-preview="favicon_file" class="max-h-full max-w-full object-contain">
+                            @unless($tenant->favicon_path)
                                 <span class="text-[9px] text-muted">None</span>
-                            @endif
+                            @endunless
                         </div>
                         <div class="flex-1 space-y-2">
-                            <label class="block text-xs font-semibold text-muted">Upload Favicon File</label>
-                            <input type="file" name="favicon_file" class="block w-full text-xs text-muted file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-surface file:text-ink hover:file:bg-line">
+                            <label for="favicon_file" class="block text-xs font-semibold text-muted">Upload Favicon File</label>
+                            <input type="file" name="favicon_file" id="favicon_file" accept="{{ implode(',', array_map(fn ($type) => ".{$type}", \App\Http\Controllers\Client\AppearanceController::FAVICON_TYPES)) }}" aria-describedby="favicon-help" class="block w-full text-xs text-muted file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-surface file:text-ink hover:file:bg-line">
+                            <p id="favicon-help" class="text-xs text-muted">ICO, PNG, JPG, GIF or WebP, up to 512 KB. Square, at least 48 × 48 pixels, looks best.</p>
                         </div>
                     </div>
                     <div>
@@ -510,6 +509,17 @@
         if (hash && document.getElementById('tab-' + hash)) {
             showAppearanceTab(hash);
         }
+    });
+
+    // A chosen logo or favicon shows before it is saved.
+    document.querySelectorAll('[data-image-preview]').forEach((preview) => {
+        document.getElementById(preview.dataset.imagePreview).addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            preview.src = URL.createObjectURL(file);
+            preview.hidden = false;
+            preview.nextElementSibling?.remove(); // "No Logo"
+        });
     });
 
     function updateSwatchPreview() {

@@ -17,6 +17,8 @@ use Illuminate\Validation\Rule;
 
 class AppearanceController extends Controller
 {
+    public const FAVICON_TYPES = ['ico', 'png', 'jpg', 'jpeg', 'gif', 'webp'];
+
     private const CODE = ['custom_css' => 'nullable|string|max:' . StoreCode::MAX_LENGTH, 'custom_js' => 'nullable|string|max:' . StoreCode::MAX_LENGTH];
 
     /**
@@ -94,7 +96,8 @@ class AppearanceController extends Controller
             'about_text' => 'nullable|string|max:2000',
             'logo_file' => 'nullable|image|max:2048',
             'banner_file' => 'nullable|image|max:4096',
-            'favicon_file' => 'nullable|image|max:512',
+            // Not the 'image' rule: it refuses .ico. No SVG, which can carry scripts.
+            'favicon_file' => 'nullable|file|mimes:' . implode(',', self::FAVICON_TYPES) . '|max:512',
 
             'announcement_bar_enabled' => 'nullable|boolean',
             'announcement_bar_text' => 'nullable|string|max:255',
@@ -114,6 +117,9 @@ class AppearanceController extends Controller
             'youtube_url' => 'nullable|url|max:255',
             'tiktok_url' => 'nullable|url|max:255',
             'newsletter_enabled' => 'nullable|boolean',
+        ], [
+            'favicon_file.mimes' => 'The favicon must be an ICO, PNG, JPG, GIF or WebP file.',
+            'favicon_file.max' => 'The favicon can be at most 512 KB.',
         ]);
 
         // File uploads override the corresponding *_path field, if provided.
