@@ -94,6 +94,14 @@ class ProductPageTest extends StoreTestCase
     {
         $page = $this->page()->assertSee('id="buy-form"', false)->getContent();
         $this->assertMatchesRegularExpression('/id="buy-bar" hidden.*<button type="submit" form="buy-form" data-buy/s', $page);
+        // Quantity, but nothing to choose yet.
+        $this->assertStringContainsString('data-bar-qty', $page);
+        $this->assertStringNotContainsString('<select data-variant-select', $page);
+        $this->product->variants()->create(['name' => 'Color', 'option_type' => 'color', 'value' => '#ff0000', 'price_adjustment' => 0, 'stock_qty' => 4]);
+        $large = $this->product->variants()->create(['name' => 'Size', 'value' => 'L', 'price_adjustment' => 50, 'stock_qty' => 4]);
+        $bar = explode('id="buy-bar"', $this->page()->getContent())[1];
+        $this->assertMatchesRegularExpression('/data-variant-swatch.*<select data-variant-select.*<option value="' . $large->id . '" data-adjustment="50[.0]*"/s', $bar);
+        $this->product->variants()->delete();
         $this->product->update(['stock_qty' => 0]);
         $this->page()->assertDontSee('id="buy-bar"', false);
     }

@@ -140,8 +140,8 @@ html[dir="rtl"] * { letter-spacing: normal !important; }
 html[dir="rtl"] :is(input[type="email"], input[type="tel"], input[type="url"], input[type="password"], .font-mono) { direction: ltr; text-align: right; }
 
 /* While a product's page has its buy bar at the bottom: nothing stays hidden behind it. */
-html[data-buy-bar] body > footer { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
-html[data-buy-bar] [data-whatsapp-chat] { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+html[data-buy-bar] body > footer { padding-bottom: var(--buy-bar, 4.5rem); }
+html[data-buy-bar] [data-whatsapp-chat] { bottom: calc(var(--buy-bar, 4.5rem) + 1rem); }
 
 /* Panels from the side (resources/js/drawers.js). A closed one is invisible instead of display: none, which could not slide in. */
 [data-drawer] { visibility: hidden; transform: translateX(100%); transition: transform 250ms ease, visibility 0s 250ms; }

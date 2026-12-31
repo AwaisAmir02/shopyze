@@ -150,12 +150,7 @@
                             <div class="space-y-2">
                                 <label for="variant_select" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">{{ __('Choose Options') }}</label>
                                 <select id="variant_select" data-variant-select class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-shadow">
-                                    @if($colorGroups->isNotEmpty())
-                                        <option value="" data-adjustment="0" @selected($defaultVariant->isColor())>{{ $defaultVariant->isColor() ? __('Color chosen above') : __('Choose…') }}</option>
-                                    @endif
-                                    @foreach($textVariants as $v)
-                                        <option value="{{ $v->id }}" data-adjustment="{{ $shift($v) }}" @selected($v->is($defaultVariant))>{{ $v->name }}: {{ $v->value . $adjust($v) }}</option>
-                                    @endforeach
+                                    @include('storefront.catalog.variant-options')
                                 </select>
                             </div>
                         @endif
@@ -265,7 +260,8 @@
     const finalPriceElement = document.getElementById('final-price');
     const adjustmentLabel = document.getElementById('adjustment-label');
     const variantInput = document.getElementById('variant_id');
-    const variantSelect = document.querySelector('[data-variant-select]');
+    // The form and the buy bar each have the options.
+    const variantSelects = [...document.querySelectorAll('[data-variant-select]')];
     const swatches = [...document.querySelectorAll('[data-variant-swatch]')];
     let currentAdjustment = 0;
 
@@ -286,6 +282,7 @@
         const qty = document.getElementById('qty');
         qty.max = Math.max(1, left);
         if (Number(qty.value) > qty.max) qty.value = qty.max;
+        qty.dispatchEvent(new Event('shopyze:stock'));
         document.querySelectorAll('[data-buy]').forEach((buy) => {
             buy.disabled = left < 1;
             buy.querySelector('[data-buy-text]').textContent = left < 1 ? @js(__('Out of Stock')) : @js(__('Add to Shopping Bag'));
@@ -303,7 +300,7 @@
             s.classList.toggle('ring-2', on); s.classList.toggle('ring-offset-2', on); s.classList.toggle('ring-indigo-600', on);
         });
         showVariantGallery(id);
-        if (variantSelect && variantSelect.value !== String(id)) variantSelect.value = [...variantSelect.options].some((o) => o.value === String(id)) ? String(id) : '';
+        variantSelects.forEach((select) => { select.value = [...select.options].some((o) => o.value === String(id)) ? String(id) : ''; });
         calculatePrice();
         showStock(id);
     }
@@ -340,15 +337,15 @@
         });
     }
     swatches.forEach((s) => s.addEventListener('click', () => chooseVariant(s.dataset.variantId, s.dataset.adjustment)));
-    if (variantSelect) {
+    variantSelects.forEach((variantSelect) => {
         variantSelect.addEventListener('change', () => {
             const o = variantSelect.options[variantSelect.selectedIndex];
             if (o.value) chooseVariant(o.value, o.dataset.adjustment);
             else if (swatches[0]) chooseVariant(swatches[0].dataset.variantId, swatches[0].dataset.adjustment);
         });
-    }
+    });
     if (variantInput) {
-        const start = swatches.find((s) => s.dataset.variantId === variantInput.value) || (variantSelect && variantSelect.options[variantSelect.selectedIndex]);
+        const start = swatches.find((s) => s.dataset.variantId === variantInput.value) || variantSelects[0]?.options[variantSelects[0].selectedIndex];
         currentAdjustment = parseFloat(start?.dataset.adjustment) || 0;
         calculatePrice();
         showStock(variantInput.value);
