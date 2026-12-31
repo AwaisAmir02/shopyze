@@ -84,7 +84,7 @@ class StaffAreasTest extends StoreTestCase
         $staff->forceFill(['areas' => ['orders']])->save();
         $this->actingAs($staff->fresh(), 'client')->get($this->url('admin'))->assertSee('SECRET1')->assertDontSee('Average paid order')->assertDontSee('Add New Product');
         $staff->forceFill(['areas' => ['support']])->save();
-        $this->actingAs($staff->fresh(), 'client')->get($this->url('admin'))->assertOk()->assertDontSee('data-admin-search', false);
+        $this->actingAs($staff->fresh(), 'client')->get($this->url('admin'))->assertOk()->assertDontSee('data-live-search', false);
     }
 
     /** The product form picks its images from the library. */

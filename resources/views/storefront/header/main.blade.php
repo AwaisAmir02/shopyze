@@ -18,9 +18,9 @@
 
             <!-- Prominent Search Bar (desktop/tablet; a dedicated mobile search bar renders separately below the header) -->
 @if(($part['search'] ?? 'show') === 'show')
-            <form action="{{ route('storefront.catalog.index') }}" method="GET" class="hidden md:flex flex-1 min-w-0 max-w-2xl mx-auto relative">
+            <form action="{{ route('storefront.catalog.index') }}" method="GET" role="search" data-live-search="{{ route('storefront.search.suggest') }}" class="hidden md:flex flex-1 min-w-0 max-w-2xl mx-auto relative">
                 <div class="relative w-full">
-                    <input type="text" name="search" placeholder="{{ filled($part['search_text'] ?? null) ? $part['search_text'] : __('Search for products, brands and categories...') }}" value="{{ request('search') }}"
+                    <input type="text" name="search" autocomplete="off" placeholder="{{ filled($part['search_text'] ?? null) ? $part['search_text'] : __('Search for products, brands and categories...') }}" value="{{ request('search') }}"
                         class="w-full ps-11 pe-4 py-3 border border-slate-200 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all">
                     <div class="absolute inset-y-0 start-0 ps-4 flex items-center pointer-events-none text-slate-400">
                         <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
@@ -29,6 +29,7 @@
                         {{ __('Search') }}
                     </button>
                 </div>
+                <div data-search-results hidden role="region" aria-live="polite" aria-label="{{ __('Search results') }}" class="absolute z-50 top-full inset-x-0 mt-2 max-h-[70vh] overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-xl divide-y divide-slate-100 text-start"></div>
             </form>
 @else
             <div class="flex-1"></div>

@@ -17,6 +17,7 @@ use App\Http\Controllers\Storefront\NewsletterController;
 use App\Http\Controllers\Storefront\PageController;
 use App\Http\Controllers\Storefront\BlogController;
 use App\Http\Controllers\Storefront\ReviewController;
+use App\Http\Controllers\Storefront\SearchController;
 use App\Http\Controllers\Storefront\SeoController;
 use App\Http\Controllers\Storefront\SubscriptionController;
 use App\Http\Controllers\Storefront\UnsubscribeController;
@@ -26,6 +27,7 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 // Catalog Routes
 Route::get('/', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('/product/{slug}', [CatalogController::class, 'show'])->name('catalog.show');
+Route::get('/search/suggest', SearchController::class)->middleware('throttle:120,1,search-suggest')->name('search.suggest');
 Route::get('/category/{slug}', [CatalogController::class, 'category'])->name('catalog.category');
 
 // Appointments for services

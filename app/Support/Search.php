@@ -4,7 +4,7 @@ namespace App\Support;
 
 use Illuminate\Contracts\Database\Query\Builder;
 
-/** Search text for the lists of the store admin. */
+/** Search text for the lists of the store admin and the storefront. */
 final class Search
 {
     /** A LIKE pattern for "contains $text", with % and _ taken literally. */

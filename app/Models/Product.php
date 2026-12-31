@@ -171,10 +171,11 @@ class Product extends Model
         $query->whereIn('category_id', Category::withDescendants([$id]));
     }
 
-    /** By name, SKU or tag. */
+    /** By name, SKU or tag, or the SKU of one of its options. */
     public function scopeSearch($query, string $text): void
     {
-        $query->whereAny(['name', 'sku', 'tags'], 'like', Search::contains($text));
+        $like = Search::contains($text);
+        $query->where(fn ($q) => $q->whereAny(['name', 'sku', 'tags'], 'like', $like)->orWhereHas('variants', fn ($q) => $q->where('sku', 'like', $like)));
     }
 
     /** By customers who bought it. The approved ones are counted in rating_avg and rating_count. */

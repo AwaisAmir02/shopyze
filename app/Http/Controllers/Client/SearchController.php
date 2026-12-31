@@ -16,7 +16,7 @@ class SearchController extends Controller
 
     private const PER_GROUP = 5;
 
-    /** The whole page, or with ?list only the results (resources/js/admin-search.js). */
+    /** The whole page, or with ?list only the results (resources/js/live-search.js). */
     public function __invoke(Request $request)
     {
         $text = $this->filterText($request, 'q');

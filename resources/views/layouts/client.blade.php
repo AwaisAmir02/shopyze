@@ -79,7 +79,7 @@
         @auth('client')
         <header class="h-16 shrink-0 border-b border-line bg-white flex items-center justify-between gap-3 px-4 md:px-6">
             @if($searches = array_keys(array_filter(['orders' => $me->mayUse('orders'), 'products' => $me->mayUse('products'), 'customers' => $me->mayUse('customers')])))
-            <form action="{{ route('client.search') }}" method="GET" role="search" data-admin-search class="relative flex-1 max-w-md">
+            <form action="{{ route('client.search') }}" method="GET" role="search" data-live-search="{{ route('client.search') }}" class="relative flex-1 max-w-md">
                 <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
                 <input type="search" name="q" autocomplete="off" aria-label="Search {{ \Illuminate\Support\Arr::join($searches, ', ', ' and ') }}" placeholder="Search {{ implode(', ', $searches) }}" value="{{ request()->routeIs('client.search') && is_string(request('q')) ? request('q') : '' }}"
                     class="block w-full pl-9 pr-3 py-2 border border-field rounded-xl text-sm text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent-deep">
