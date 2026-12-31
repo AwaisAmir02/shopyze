@@ -1,3 +1,4 @@
+<div class="space-y-6">
 @php($rows = is_array(old('rows')) ? old('rows') : $shippingMethods->map->only('name', 'cost', 'estimated_days')->all())
 <form action="{{ route('client.settings.shipping') }}" method="POST" data-rows class="bg-white border border-line rounded-2xl p-6 sm:p-8 space-y-4">
     @csrf
@@ -21,3 +22,23 @@
         <button type="submit" class="px-6 py-2.5 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl">Save Shipping</button>
     </div>
 </form>
+
+<form id="returns" action="{{ route('client.settings.returns') }}" method="POST" class="scroll-mt-24 bg-white border border-line rounded-2xl p-6 sm:p-8 space-y-4">
+    @csrf
+    @method('PUT')
+    <div class="border-b border-line pb-4">
+        <h2 class="text-base font-bold text-ink">Returns</h2>
+        <p class="text-xs text-muted">Shown on every product page next to the delivery, such as “7-day returns”. Leave it empty to say nothing.</p>
+    </div>
+    <div>
+        <label for="return_days" class="block text-sm font-semibold text-ink">Days to return a product</label>
+        <input type="number" name="return_days" id="return_days" min="1" max="365" value="{{ old('return_days', app('tenant')->return_days) }}" aria-describedby="return-days-help" @error('return_days', 'returns') aria-invalid="true" @enderror
+            class="mt-1 w-32 px-3.5 py-2 border border-field rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-deep">
+        @error('return_days', 'returns')<p class="mt-1 text-xs text-rose-700">{{ $message }}</p>@enderror
+        <p id="return-days-help" class="mt-1 text-xs text-muted">Make sure your Returns page says the same. This doesn't stop customers from asking for a return later: you decide on each one.</p>
+    </div>
+    <div class="flex justify-end">
+        <button type="submit" class="px-6 py-2.5 bg-accent hover:bg-accent-hover text-ink text-sm font-bold rounded-xl">Save Returns</button>
+    </div>
+</form>
+</div>

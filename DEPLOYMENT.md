@@ -156,6 +156,8 @@ Without the link, every uploaded image returns 404, while images given as URLs k
 - `post_max_size` must be at least `5M`, or about `100M` to allow a full batch of 20.
 - `max_file_uploads` must be at least `20`.
 
+**Product videos.** An owner can upload a video of up to 30 MB (MP4 or WebM) for a product. For that, `upload_max_filesize` must be at least `30M` and `post_max_size` at least `35M`. With lower limits the form asks for smaller files, as small as PHP takes. The files go to `storage/app/public/uploads/<store id>/videos/`.
+
 On shared hosting these are in hPanel → Advanced → PHP Configuration. SVG is deliberately not accepted, because an SVG can carry script.
 
 **Store currency.** The migration gives every existing store the currency USD ($), which is what all storefronts showed before, and records USD on every existing order. A store owner changes it under Store admin → Settings → Currency. Changing it does not convert prices: the owner re-enters prices in the new currency. Orders keep the currency they were placed in. To offer another currency, add one line to `App\Support\Currency::CURRENCIES`.

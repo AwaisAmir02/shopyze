@@ -16,7 +16,7 @@
 
     <!-- Form Card -->
     <div class="bg-white border border-line rounded-2xl overflow-hidden p-6 sm:p-8">
-        <form action="{{ route('client.products.store') }}" method="POST" class="space-y-6">
+        <form action="{{ route('client.products.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
             @csrf
 
             @if ($errors->any())

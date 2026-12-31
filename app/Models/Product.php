@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Support\Search;
+use App\Support\TenantUploads;
+use App\Support\VideoEmbed;
 use App\Traits\BelongsToTenant;
 use App\Traits\HasStock;
 use App\Traits\HasTags;
@@ -51,6 +53,8 @@ class Product extends Model
         'repeat_is_flexible',
         'short_description',
         'description',
+        'video_url',
+        'video_path',
         'price',
         'compare_at_price',
         'sku',
@@ -70,6 +74,20 @@ class Product extends Model
         'rating_avg' => 'float',
         'rating_count' => 'integer',
     ];
+
+    /** The file of its video goes with it. */
+    protected static function booted(): void
+    {
+        static::deleted(fn (self $product) => self::deleteVideoFile($product->video_path));
+    }
+
+    /** Unless another product shows it too: a copy has the video of the original. */
+    public static function deleteVideoFile(?string $path): void
+    {
+        if ($path && self::where('video_path', $path)->doesntExist()) {
+            TenantUploads::delete($path);
+        }
+    }
 
     /** The store's price, or that of the company the shopper buys for (CompanyPrices). */
     protected function price(): Attribute
@@ -180,6 +198,14 @@ class Product extends Model
     public function summary(): string
     {
         return trim(preg_replace('/\s+/u', ' ', strip_tags((string) $this->short_description))) ?: $this->plainDescription();
+    }
+
+    /** The address of the player for a YouTube or Vimeo video. */
+    public function videoEmbedUrl(): ?string
+    {
+        $video = VideoEmbed::parse($this->video_url);
+
+        return $video ? VideoEmbed::embedUrl($video) : null;
     }
 
     /** <title> text of the product's page. */

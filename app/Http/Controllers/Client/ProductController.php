@@ -14,6 +14,7 @@ use App\Models\ProductVariant;
 use App\Models\StockLevel;
 use App\Models\ActivityLog;
 use App\Services\Catalog\ProductCsv;
+use App\Services\Catalog\ProductVideo;
 use App\Services\Inventory\GoodsList;
 use App\Services\Media\MediaLibrary;
 use App\Services\Orders\OrderForm;
@@ -232,6 +233,7 @@ class ProductController extends Controller
 
             return $product;
         });
+        ProductVideo::save($product, $request);
 
         ActivityLog::log('product.created', "Created product \"{$product->name}\"", $product);
 
@@ -271,6 +273,7 @@ class ProductController extends Controller
             $this->saveStaff($product, $request);
             $this->saveBundle($product, $request);
         });
+        ProductVideo::save($product, $request);
 
         ActivityLog::log('product.updated', "Updated product \"{$product->name}\"", $product);
 
@@ -345,6 +348,7 @@ class ProductController extends Controller
             'tags' => Product::tagRules(),
             'short_description' => 'nullable|string|max:' . Product::MAX_SHORT_DESCRIPTION,
             'description' => 'nullable|string',
+            ...ProductVideo::rules($product),
             'price' => 'required|numeric|min:0|max:99999999.99',
             // The price before a sale; the storefront shows it crossed out.
             'compare_at_price' => 'nullable|numeric|gt:price|max:99999999.99',
@@ -402,6 +406,7 @@ class ProductController extends Controller
             'staff_ids.required' => 'Choose who does this service.',
             'variant_skus.*.distinct' => 'Two variants have the same SKU.',
             'slug.unique' => 'Another product already uses this URL.',
+            ...ProductVideo::messages(),
         ]);
     }
 

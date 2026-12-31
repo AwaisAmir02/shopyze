@@ -188,6 +188,17 @@ class SettingsController extends Controller
         return redirect()->route('client.settings.index', 'shipping')->with('success', 'Shipping options saved.');
     }
 
+    /** In how many days shoppers can return something. Only what product pages say; empty says nothing. */
+    public function returns(Request $request)
+    {
+        $days = $request->validateWithBag('returns', ['return_days' => 'nullable|integer|min:1|max:365'], [], ['return_days' => 'number of days'])['return_days'] ?? null;
+        app('tenant')->update(['return_days' => $days]);
+        ActivityLog::log('settings.returns', $days ? "Days to return: {$days}" : 'Removed the days to return', app('tenant'));
+
+        return redirect()->to(route('client.settings.index', 'shipping') . '#returns')->with('success', $days
+            ? "Saved. Product pages say {$days}-day returns." : 'Saved. Product pages say nothing about returns.');
+    }
+
     /** The tax added per country. No rows: no tax. */
     public function tax(Request $request)
     {

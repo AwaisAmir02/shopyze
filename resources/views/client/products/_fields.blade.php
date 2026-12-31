@@ -148,6 +148,9 @@
                 <!-- Images -->
                 @include('client.products._images', ['images' => $product?->images->pluck('path')->all() ?? []])
 
+                <!-- Video -->
+                @include('client.products._video')
+
                 <!-- Descriptions -->
                 <div class="sm:col-span-2">
                     <label for="short_description" class="block text-sm font-semibold text-ink">Short description <span class="font-normal text-muted">(optional)</span></label>
